@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { BottomNav } from './components/BottomNav'
 import { IncomingGameInviteModal } from './components/IncomingGameInviteModal'
+import { PwaInstallPrompt } from './components/PwaInstallPrompt'
 import { WelcomeNicknameModal } from './components/WelcomeNicknameModal'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { PresenceProvider } from './context/PresenceContext'
@@ -138,6 +139,7 @@ function AppShell() {
       />
 
       {!IS_DEBUG && <WelcomeNicknameModal />}
+      {!hideBottomNav && <PwaInstallPrompt />}
       {!hideBottomNav && <BottomNav />}
     </div>
   )

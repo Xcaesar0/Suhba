@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   Camera,
   Check,
+  Download,
   Gamepad2,
   Heart,
   Loader2,
@@ -21,6 +22,7 @@ import { ChangeAvatarModal } from '../components/ChangeAvatarModal'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
 import { usePresence } from '../context/PresenceContext'
+import { usePwaInstall } from '../hooks/usePwaInstall'
 import { IS_DEBUG } from '../lib/debugMode'
 import { supabase } from '../lib/supabase'
 import { getArabicGameName } from '../lib/gamesCatalog'
@@ -42,6 +44,9 @@ export function ProfilePage() {
     incomingRequests: incoming,
     refreshFriends,
   } = usePresence()
+  const { isStandalone, canPromptInstall, isIosSafari, triggerInstall } =
+    usePwaInstall()
+  const [iosInstallHint, setIosInstallHint] = useState(false)
 
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
@@ -611,6 +616,31 @@ export function ProfilePage() {
             </button>
           </div>
         </section>
+
+        {/* Install App Button (hidden when already in standalone mode) */}
+        {!isStandalone && (canPromptInstall || isIosSafari) && (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                if (canPromptInstall) {
+                  await triggerInstall()
+                } else {
+                  setIosInstallHint((prev) => !prev)
+                }
+              }}
+              className="figma-rim-gold flex h-[46px] w-full items-center justify-center gap-[8px] rounded-[16px] bg-[#f59e0b1a] text-[12px] font-bold leading-normal text-[#fde047] transition hover:bg-[#f59e0b26]"
+            >
+              <Download className="h-[15px] w-[15px]" />
+              <span>تثبيت التطبيق</span>
+            </button>
+            {iosInstallHint && (
+              <p className="text-center text-[11px] text-[#a1a1aa]">
+                على iOS: اضغط زر المشاركة ثم اختر «إضافة إلى الشاشة الرئيسية»
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Sign Out Button */}
         <button
