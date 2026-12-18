@@ -92,7 +92,7 @@ export function ChangeAvatarModal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="figma-rim-gold relative flex w-full max-w-[350px] flex-col gap-[16px] overflow-visible rounded-[24px] bg-[#0E0E13]/[0.96] p-[20px] shadow-[0_20px_44px_rgba(0,0,0,0.88)]"
+            className="figma-rim-gold relative flex max-h-[90dvh] w-full max-w-[350px] flex-col gap-[16px] overflow-y-auto rounded-[24px] bg-[#0E0E13]/[0.96] p-[20px] shadow-[0_20px_44px_rgba(0,0,0,0.88)] md:max-w-[440px]"
           >
             {/* Hidden File Input */}
             <input

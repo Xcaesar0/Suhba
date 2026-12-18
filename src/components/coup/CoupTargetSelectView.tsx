@@ -164,7 +164,7 @@ export function CoupTargetSelectView({
   return (
     <div
       dir="rtl"
-      className="relative mx-auto min-h-dvh w-full max-w-[390px] overflow-hidden bg-[#050507]"
+      className="relative mx-auto min-h-dvh w-full max-w-[390px] overflow-hidden bg-[#050507] md:max-w-[640px]"
     >
       {/* Rotated Wood Tabletop Background */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -227,7 +227,7 @@ export function CoupTargetSelectView({
         </div>
 
         {/* Oval Table with Selectable Seats */}
-        <section className="relative -mx-[16px] h-[366px] w-[390px] shrink-0">
+        <section className="relative -mx-[16px] mx-auto h-[366px] w-[390px] shrink-0 md:my-[20px] md:scale-[1.12]">
           {/* Table_Oval_Rim */}
           <div className="absolute left-[73px] top-[58px] flex h-[240px] w-[244px] items-center justify-center rounded-full border-[1.5px] border-[#f8717159] bg-[#14101ae6] shadow-[0_12px_14px_rgba(0,0,0,0.85)]">
             <div className="relative flex h-[220px] w-[224px] flex-col items-center justify-center rounded-full border border-[#f8717126] bg-[#0b0a0f]">

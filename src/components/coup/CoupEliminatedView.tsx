@@ -16,7 +16,7 @@ export function CoupEliminatedView({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 mx-auto flex w-full max-w-[390px] flex-col items-center justify-center bg-[#050507e0] px-[19px] backdrop-blur-[7px]"
+      className="fixed inset-0 z-50 mx-auto flex w-full max-w-[390px] flex-col items-center justify-center overflow-y-auto bg-[#050507e0] px-[19px] py-[16px] backdrop-blur-[7px] md:max-w-[640px]"
     >
       <div
         className="pointer-events-none absolute left-[25px] top-[210px] h-[360px] w-[340px] rounded-full"

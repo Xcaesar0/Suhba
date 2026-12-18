@@ -38,7 +38,7 @@ export function CoupVictoryView({
   return (
     <div
       dir="rtl"
-      className="relative mx-auto flex min-h-dvh w-full max-w-[390px] flex-col items-center justify-between overflow-hidden bg-[#050507] px-[16px] pb-[18px] pt-[16px]"
+      className="relative mx-auto flex min-h-dvh w-full max-w-[390px] flex-col items-center justify-between overflow-hidden bg-[#050507] px-[16px] pb-[18px] pt-[16px] md:max-w-[640px] md:px-[24px]"
     >
       {/* Victory_Ambient_LightPool */}
       <div

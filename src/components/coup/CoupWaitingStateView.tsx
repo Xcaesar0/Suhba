@@ -29,7 +29,7 @@ export function CoupWaitingStateView({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-40 mx-auto flex w-full max-w-[390px] flex-col items-center justify-center bg-[#050507d6] px-[25px] backdrop-blur-[7px]"
+      className="fixed inset-0 z-40 mx-auto flex w-full max-w-[390px] flex-col items-center justify-center overflow-y-auto bg-[#050507d6] px-[25px] py-[16px] backdrop-blur-[7px] md:max-w-[640px]"
     >
       <div
         className="pointer-events-none absolute left-[25px] top-[200px] h-[380px] w-[340px] rounded-full"

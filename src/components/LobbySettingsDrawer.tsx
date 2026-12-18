@@ -120,7 +120,7 @@ export function LobbySettingsDrawer({
           onClick={onClose}
         >
           <motion.div
-            className={`relative flex w-full max-w-[390px] flex-col gap-[16px] rounded-t-[28px] border-t border-x px-[20px] pt-[12px] pb-[28px] shadow-[0_-12px_16px_rgba(0,0,0,0.8)] backdrop-blur-[14px] ${
+            className={`relative flex max-h-[90dvh] w-full max-w-[390px] flex-col gap-[16px] overflow-y-auto rounded-t-[28px] border-t border-x px-[20px] pt-[12px] pb-[28px] shadow-[0_-12px_16px_rgba(0,0,0,0.8)] backdrop-blur-[14px] md:max-w-[540px] ${
               gameType === 'coup'
                 ? 'border-[#f59e0ba6] bg-[#0e0e13f5]'
                 : 'border-[#ffffff61] bg-[#0e0e13f5]'

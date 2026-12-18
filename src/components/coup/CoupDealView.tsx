@@ -63,7 +63,7 @@ export function CoupDealView({
   return (
     <div
       dir="rtl"
-      className="relative mx-auto min-h-dvh w-full max-w-[390px] overflow-hidden bg-[#050507]"
+      className="relative mx-auto min-h-dvh w-full max-w-[390px] overflow-hidden bg-[#050507] md:max-w-[640px]"
     >
       {/* Rotated Wood Tabletop Background */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

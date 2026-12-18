@@ -157,7 +157,7 @@ export function CoupTableView({
   return (
     <div
       dir="rtl"
-      className="relative mx-auto min-h-dvh w-full max-w-[390px] overflow-hidden bg-[#050507]"
+      className="relative mx-auto min-h-dvh w-full max-w-[390px] overflow-hidden bg-[#050507] md:max-w-[640px]"
     >
       {/* Rotated Wood Tabletop Background */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -257,7 +257,7 @@ export function CoupTableView({
         )}
 
         {/* Coup_Oval_Table (326px height, 390px stage) */}
-        <section className="relative -mx-[16px] h-[326px] w-[390px] shrink-0">
+        <section className="relative -mx-[16px] mx-auto h-[326px] w-[390px] shrink-0 md:my-[22px] md:scale-[1.15]">
           {/* Table_Oval_Rim */}
           <div className="absolute left-[73px] top-[58px] flex h-[240px] w-[244px] items-center justify-center rounded-full border-[1.5px] border-[#fde68a80] bg-[#14101ae6] shadow-[0_12px_14px_rgba(0,0,0,0.85)]">
             {/* Table_Inner_Felt */}

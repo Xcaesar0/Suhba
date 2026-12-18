@@ -42,7 +42,7 @@ export function CoupSideDrawer({
             exit={{ x: 308 }}
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative flex h-full w-[308px] flex-col justify-between border-l border-white/10 bg-[#0c0c10f5] px-[18px] py-[24px] shadow-[-16px_0_18px_rgba(0,0,0,0.85)] backdrop-blur-[13px]"
+            className="relative flex h-full w-[308px] flex-col justify-between border-l border-white/10 bg-[#0c0c10f5] px-[18px] py-[24px] shadow-[-16px_0_18px_rgba(0,0,0,0.85)] backdrop-blur-[13px] md:w-[340px]"
           >
             {/* Top Content */}
             <div className="flex min-h-0 flex-1 flex-col">

@@ -174,7 +174,7 @@ export function HomePage() {
       }}
     >
       {/* Exact Figma Overhead_Spotlight_Group (390x560) with progressive mask */}
-      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[560px] w-full max-w-[390px] overflow-hidden">
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[560px] w-full max-w-[390px] overflow-hidden md:max-w-[720px] lg:max-w-[860px]">
         <img
           src={spotlightCone}
           alt=""
@@ -182,7 +182,7 @@ export function HomePage() {
         />
       </div>
 
-      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[16px] pt-[25px]">
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[16px] pt-[25px] md:max-w-[720px] md:px-[24px] lg:max-w-[860px]">
         {/* 1. Header_PlayerBar */}
         <header className="flex w-full items-center justify-between">
           {/* Header_RightProfile */}
@@ -423,7 +423,7 @@ export function HomePage() {
           )}
 
           {/* Grid_LaunchGames */}
-          <div className="grid w-full grid-cols-2 gap-[12px]">
+          <div className="grid w-full grid-cols-2 gap-[12px] lg:grid-cols-4">
             {visibleGridGames.map((game) => {
               const isLocked = !game.active
               return (

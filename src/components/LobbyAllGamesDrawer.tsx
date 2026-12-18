@@ -47,7 +47,7 @@ export function LobbyAllGamesDrawer({
             role="dialog"
             aria-modal="true"
             aria-label="كل الألعاب"
-            className="figma-rim-gold relative w-full max-w-[390px] rounded-t-[28px] bg-[#0E0E13] px-[18px] pb-[28px] pt-[12px] shadow-[0_-18px_50px_rgba(0,0,0,0.92)]"
+            className="figma-rim-gold relative max-h-[90dvh] w-full max-w-[390px] overflow-y-auto rounded-t-[28px] bg-[#0E0E13] px-[18px] pb-[28px] pt-[12px] shadow-[0_-18px_50px_rgba(0,0,0,0.92)] md:max-w-[540px]"
             style={{ backgroundColor: '#0E0E13' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}

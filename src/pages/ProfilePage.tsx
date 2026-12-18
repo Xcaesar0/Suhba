@@ -218,7 +218,7 @@ export function ProfilePage() {
       }}
     >
       {/* Overhead_Spotlight_Group (390x520) */}
-      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden">
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden md:max-w-[680px]">
         <img
           src={spotlightCone}
           alt=""
@@ -226,7 +226,7 @@ export function ProfilePage() {
         />
       </div>
 
-      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[20px] pt-[25px]">
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[20px] pt-[25px] md:max-w-[680px] md:px-[24px]">
         {/* Header_ProfileBar (h-[44px]) */}
         <header className="flex h-[44px] w-full items-center justify-between">
           <h1 className="text-[20px] font-extrabold leading-normal text-white">

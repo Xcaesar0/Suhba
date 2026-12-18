@@ -34,7 +34,7 @@ export function AccountLinkingModal({ open, onClose }: AccountLinkingModalProps)
           onClick={onClose}
         >
           <motion.div
-            className="figma-rim-gold relative flex w-full max-w-[358px] flex-col gap-[16px] rounded-[26px] bg-[#0d0d12f0] p-[22px] text-right shadow-[0_24px_24px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(253,230,138,0.22)] backdrop-blur-[12px]"
+            className="figma-rim-gold relative flex max-h-[90dvh] w-full max-w-[358px] flex-col gap-[16px] overflow-y-auto rounded-[26px] bg-[#0d0d12f0] p-[22px] text-right shadow-[0_24px_24px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(253,230,138,0.22)] backdrop-blur-[12px] md:max-w-[440px]"
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}

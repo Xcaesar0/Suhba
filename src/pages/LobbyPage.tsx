@@ -315,7 +315,7 @@ export function LobbyPage() {
       }}
     >
       {/* Overhead_Spotlight_Group */}
-      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden">
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden md:max-w-[720px]">
         <img
           src={spotlightCone}
           alt=""
@@ -323,7 +323,7 @@ export function LobbyPage() {
         />
       </div>
 
-      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[20px] pt-[25px]">
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[20px] pt-[25px] md:max-w-[720px] md:px-[24px]">
         {/* 1. Banner_TopRoomCode */}
         <header
           className="figma-rim flex h-[68px] w-full items-center justify-between rounded-[20px] px-[12px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[11px]"
@@ -757,7 +757,7 @@ export function LobbyPage() {
       )}
 
       {/* Sticky Bottom Bar (Bar_HostStartSticky) */}
-      <div className="fixed bottom-[14px] inset-x-0 z-30 mx-auto w-[calc(100%-32px)] max-w-[358px]">
+      <div className="fixed bottom-[14px] inset-x-0 z-30 mx-auto w-[calc(100%-32px)] max-w-[358px] md:bottom-[20px] md:max-w-[672px]">
         <div
           className="figma-rim flex h-[68px] w-full items-center justify-center rounded-[24px] px-[14px] py-[10px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[13px]"
           style={{

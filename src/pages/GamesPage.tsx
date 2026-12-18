@@ -137,7 +137,7 @@ export function GamesPage() {
       }}
     >
       {/* Overhead_Spotlight_Group */}
-      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[560px] w-full max-w-[390px] overflow-hidden">
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[560px] w-full max-w-[390px] overflow-hidden md:max-w-[720px] lg:max-w-[860px]">
         <img
           src={spotlightCone}
           alt=""
@@ -145,7 +145,7 @@ export function GamesPage() {
         />
       </div>
 
-      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[12px] px-[16px] pt-[25px]">
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[12px] px-[16px] pt-[25px] md:max-w-[720px] md:px-[24px] lg:max-w-[860px]">
         {/* Header_GamesLibraryBar */}
         <header className="flex w-full items-center justify-between">
           <div className="flex items-center gap-[8px]">
@@ -221,7 +221,7 @@ export function GamesPage() {
         </div>
 
         {/* Grid_GamesLibrary_2Col */}
-        <div className="grid w-full grid-cols-2 gap-[12px]">
+        <div className="grid w-full grid-cols-2 gap-[12px] md:grid-cols-3 lg:grid-cols-4">
           {filteredGames.map((game) => {
             const style = CARD_STYLE_MAP[game.id]
             const isLocked = !game.active

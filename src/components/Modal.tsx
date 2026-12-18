@@ -24,7 +24,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             role="dialog"
             aria-modal="true"
             aria-label={title ?? 'نافذة'}
-            className="figma-rim-gold relative w-full max-w-[390px] rounded-[28px] bg-[#0E0E13] p-6 text-right shadow-[0_24px_48px_rgba(0,0,0,0.92)]"
+            className="figma-rim-gold relative max-h-[90dvh] w-full max-w-[390px] overflow-y-auto rounded-[28px] bg-[#0E0E13] p-6 text-right shadow-[0_24px_48px_rgba(0,0,0,0.92)] md:max-w-[460px]"
             style={{ backgroundColor: '#0E0E13' }}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}

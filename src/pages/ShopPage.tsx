@@ -13,7 +13,7 @@ export function ShopPage() {
       }}
     >
       {/* Overhead Spotlight */}
-      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden">
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden md:max-w-[680px]">
         <img
           src={spotlightCone}
           alt=""
@@ -30,7 +30,7 @@ export function ShopPage() {
         }}
       />
 
-      <main className="relative mx-auto flex w-full max-w-[390px] flex-col px-[20px] pt-[25px]">
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col px-[20px] pt-[25px] md:max-w-[680px] md:px-[24px]">
         {/* Top_Header (h-[44px]) */}
         <header className="flex h-[44px] w-full items-center justify-between">
           <h1 className="text-[20px] font-bold leading-normal text-white">المتجر</h1>
@@ -39,7 +39,7 @@ export function ShopPage() {
 
         {/* Shop_Center_Stage */}
         <div className="flex min-h-[calc(100dvh-190px)] items-center justify-center py-[24px]">
-          <div className="figma-rim-gold relative flex w-full flex-col items-center justify-center gap-[16px] rounded-[26px] bg-[#0d0d12e6] px-[22px] py-[28px] text-center shadow-[0_20px_20px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(253,230,138,0.22)] backdrop-blur-[12px]">
+          <div className="figma-rim-gold relative flex w-full flex-col items-center justify-center gap-[16px] rounded-[26px] bg-[#0d0d12e6] px-[22px] py-[28px] text-center shadow-[0_20px_20px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(253,230,138,0.22)] backdrop-blur-[12px] md:mx-auto md:max-w-[460px]">
             {/* Icon_Medallion (76px) */}
             <div className="relative flex h-[76px] w-[76px] items-center justify-center rounded-full border border-[#f59e0b66] bg-gradient-to-b from-[#f59e0b24] to-transparent text-[#FBBF24] shadow-[0_0_28px_rgba(245,158,11,0.18)]">
               <ShoppingBag className="h-[32px] w-[32px]" strokeWidth={1.75} />
