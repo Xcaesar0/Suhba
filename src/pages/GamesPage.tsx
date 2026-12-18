@@ -11,6 +11,7 @@ import spotlightCone from '../assets/spotlight-cone.svg'
 import { CashPill } from '../components/CashPill'
 import { Modal } from '../components/Modal'
 import { CoupRulebookModal } from '../components/coup/CoupRulebookModal'
+import { SecretHitlerRulebookModal } from '../components/secret-hitler/SecretHitlerRulebookModal'
 import { useAuth } from '../context/AuthContext'
 import {
   GAME_CATEGORIES,
@@ -306,8 +307,13 @@ export function GamesPage() {
         onClose={() => setRulesGame(null)}
       />
 
+      <SecretHitlerRulebookModal
+        open={rulesGame?.id === 'hitler'}
+        onClose={() => setRulesGame(null)}
+      />
+
       <Modal
-        open={rulesGame !== null && rulesGame.id !== 'coup'}
+        open={rulesGame !== null && rulesGame.id !== 'coup' && rulesGame.id !== 'hitler'}
         onClose={() => setRulesGame(null)}
         title={rulesGame ? `قوانين ${rulesGame.titleAr}` : undefined}
       >

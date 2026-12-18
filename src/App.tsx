@@ -23,6 +23,7 @@ import { HitlerMatchPage } from './pages/HitlerMatchPage'
 import { HomePage } from './pages/HomePage'
 import { LobbyPage } from './pages/LobbyPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { SecretHitlerMatchPage } from './pages/SecretHitlerMatchPage'
 import { ShopPage } from './pages/ShopPage'
 
 function AppShell() {
@@ -193,6 +194,7 @@ function AppShell() {
         <Route path="/lobby/:code" element={<LobbyPage />} />
         <Route path="/game/coup/:matchId" element={<CoupMatchPage />} />
         <Route path="/game/hitler/:matchId" element={<HitlerMatchPage />} />
+        <Route path="/game/secret-hitler/:matchId" element={<SecretHitlerMatchPage />} />
       </Routes>
 
       {inviteToast && (

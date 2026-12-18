@@ -26,6 +26,7 @@ import { LobbyAllGamesDrawer } from '../components/LobbyAllGamesDrawer'
 import { LobbySettingsDrawer } from '../components/LobbySettingsDrawer'
 import { Modal } from '../components/Modal'
 import { CoupRulebookModal } from '../components/coup/CoupRulebookModal'
+import { SecretHitlerRulebookModal } from '../components/secret-hitler/SecretHitlerRulebookModal'
 import { PlayerContextMenu } from '../components/PlayerContextMenu'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
 import { RoomQrModal } from '../components/RoomQrModal'
@@ -856,8 +857,13 @@ export function LobbyPage() {
         onClose={() => setRulesOpen(false)}
       />
 
+      <SecretHitlerRulebookModal
+        open={rulesOpen && activeGame === 'hitler'}
+        onClose={() => setRulesOpen(false)}
+      />
+
       <Modal
-        open={rulesOpen && activeGame !== 'coup'}
+        open={rulesOpen && activeGame !== 'coup' && activeGame !== 'hitler'}
         onClose={() => setRulesOpen(false)}
         title={`قوانين ${activeGameMeta.titleAr}`}
       >
