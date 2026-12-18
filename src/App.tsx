@@ -14,7 +14,8 @@ import { ShopPage } from './pages/ShopPage'
 
 function AppShell() {
   const { pathname } = useLocation()
-  const isMatchRoute = pathname.startsWith('/game/')
+  const hideBottomNav =
+    pathname.startsWith('/game/') || pathname.startsWith('/lobby/')
 
   return (
     <div className="min-h-dvh bg-[#050507] text-slate-100">
@@ -29,7 +30,7 @@ function AppShell() {
         <Route path="/game/hitler/:matchId" element={<HitlerMatchPage />} />
       </Routes>
       <WelcomeNicknameModal />
-      {!isMatchRoute && <BottomNav />}
+      {!hideBottomNav && <BottomNav />}
     </div>
   )
 }
