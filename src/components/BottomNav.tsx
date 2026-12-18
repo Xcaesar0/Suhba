@@ -72,7 +72,21 @@ export function BottomNav() {
           >
             {({ isActive }) => (
               <>
-                <LayoutGrid className="h-[20px] w-[20px]" />
+                {isActive ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-[20px] w-[20px] text-[#FCD34D]"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="8" height="8" rx="2" />
+                    <rect x="13" y="3" width="8" height="8" rx="2" />
+                    <rect x="3" y="13" width="8" height="8" rx="2" />
+                    <rect x="13" y="13" width="8" height="8" rx="2" />
+                  </svg>
+                ) : (
+                  <LayoutGrid className="h-[20px] w-[20px]" />
+                )}
                 <span>الألعاب</span>
                 {isActive && (
                   <span className="h-[4px] w-[4px] rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
@@ -100,7 +114,33 @@ export function BottomNav() {
           >
             {({ isActive }) => (
               <>
-                <ShoppingBag className="h-[20px] w-[20px]" />
+                {isActive ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-[20px] w-[20px] text-[#FCD34D]"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M6 7h12l1.2 12.2A2 2 0 0 1 17.2 21H6.8a2 2 0 0 1-2-1.8L6 7Z"
+                      fill="currentColor"
+                    />
+                    <path
+                      d="M8.5 7V6a3.5 3.5 0 0 1 7 0v1"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M9.5 11.5a2.5 2.5 0 0 0 5 0"
+                      stroke="#0A0A0D"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <ShoppingBag className="h-[20px] w-[20px]" />
+                )}
                 <span>المتجر</span>
                 {isActive && (
                   <span className="h-[4px] w-[4px] rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
@@ -119,7 +159,19 @@ export function BottomNav() {
           >
             {({ isActive }) => (
               <>
-                <UserRound className="h-[20px] w-[20px]" />
+                {isActive ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-[20px] w-[20px] text-[#FCD34D]"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="8" r="4.5" />
+                    <path d="M4.5 20.2c0-3.6 3.4-6.2 7.5-6.2s7.5 2.6 7.5 6.2c0 .5-.4.8-.9.8H5.4c-.5 0-.9-.3-.9-.8Z" />
+                  </svg>
+                ) : (
+                  <UserRound className="h-[20px] w-[20px]" />
+                )}
                 <span>حسابي</span>
                 {isActive && (
                   <span className="h-[4px] w-[4px] rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
