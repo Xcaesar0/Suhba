@@ -20,6 +20,7 @@ export function SecretHitlerRulebookModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-label="دليل قوانين المجلس"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#050507]/[0.88] px-[16px] backdrop-blur-sm"
       onClick={onClose}
     >

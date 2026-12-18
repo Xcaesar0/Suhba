@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { CouncilSideDrawer } from '../components/secret-hitler/CouncilSideDrawer'
 import { CouncilTableView } from '../components/secret-hitler/CouncilTableView'
 import { ExecutivePowerModal } from '../components/secret-hitler/ExecutivePowerModal'
 import { LegislativeChancellorModal } from '../components/secret-hitler/LegislativeChancellorModal'
@@ -7,7 +8,6 @@ import { LegislativePresidentModal } from '../components/secret-hitler/Legislati
 import { PolicyEnactedOverlay } from '../components/secret-hitler/PolicyEnactedOverlay'
 import { RoleRevealView } from '../components/secret-hitler/RoleRevealView'
 import { SecretHitlerRulebookModal } from '../components/secret-hitler/SecretHitlerRulebookModal'
-import { SecretHitlerSideDrawer } from '../components/secret-hitler/SecretHitlerSideDrawer'
 import { SecretHitlerVictoryModal } from '../components/secret-hitler/SecretHitlerVictoryModal'
 import { VoteResultsModal } from '../components/secret-hitler/VoteResultsModal'
 import { VotingBallotModal } from '../components/secret-hitler/VotingBallotModal'
@@ -205,7 +205,7 @@ export function SecretHitlerMatchPage() {
         onExitLobby={handleExitLobby}
       />
 
-      <SecretHitlerSideDrawer
+      <CouncilSideDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         publicState={publicState}
@@ -214,6 +214,8 @@ export function SecretHitlerMatchPage() {
         onOpenRulebook={() => setRulebookOpen(true)}
         onLeaveMatch={handleExitLobby}
         onResetDebugMatch={(cnt) => game.resetMatch(cnt)}
+        onDebugForcePower={IS_DEBUG ? game.forceExecutivePower : undefined}
+        onDebugForceVictory={IS_DEBUG ? game.forceVictory : undefined}
       />
 
       <SecretHitlerRulebookModal

@@ -13,11 +13,12 @@ import {
   applyRequestVeto,
   applyRespondVeto,
   createInitialHitlerMatch,
+  ensureDrawPile,
   getEligibleChancellors,
   getSecretStateForPlayer,
   type HitlerFullState,
 } from '../lib/secretHitler/engine'
-import type { VoteChoice } from '../lib/secretHitler/types'
+import type { ExecutivePowerType, HitlerParty, VoteChoice } from '../lib/secretHitler/types'
 
 const EXTRA_BOTS = [
   { id: 'bot-8', nickname: 'مها', avatar_id: 'default' },
@@ -197,6 +198,47 @@ export function useLocalSecretHitlerGame(
   const finishInvestigate = useCallback(
     () => runMutation((draft) => applyFinishInvestigate(draft, humanId)),
     [humanId, runMutation]
+  )
+
+  const forceExecutivePower = useCallback(
+    (power: ExecutivePowerType) => {
+      clearTimers()
+      runMutation((draft) => {
+        const myIdx = Math.max(
+          0,
+          draft.publicState.players.findIndex((p) => p.playerId === humanId)
+        )
+        draft.publicState.players[myIdx].alive = true
+        draft.publicState.players[myIdx].roleConfirmed = true
+        draft.publicState.presidentIndex = myIdx
+        draft.publicState.phase = 'executive_power'
+        draft.publicState.activePower = power
+        delete draft.server.investigatedResults[humanId]
+        if (power === 'policy_peek') {
+          ensureDrawPile(draft.server, 3)
+          draft.server.peekedPolicies = draft.server.drawPile.slice(0, 3)
+        }
+      })
+    },
+    [clearTimers, humanId, runMutation]
+  )
+
+  const forceVictory = useCallback(
+    (winner: HitlerParty) => {
+      clearTimers()
+      runMutation((draft) => {
+        draft.publicState.phase = 'game_over'
+        draft.publicState.winner = winner
+        if (winner === 'liberal') {
+          draft.publicState.liberalPolicies = 5
+          draft.publicState.winReason = 'تم إقرار 5 قوانين ليبرالية!'
+        } else {
+          draft.publicState.fascistPolicies = 6
+          draft.publicState.winReason = 'تم إقرار 6 قوانين فاشية!'
+        }
+      })
+    },
+    [clearTimers, runMutation]
   )
 
   // Bot automation loop
@@ -460,5 +502,7 @@ export function useLocalSecretHitlerGame(
     useExecutivePower,
     finishInvestigate,
     resetMatch,
+    forceExecutivePower,
+    forceVictory,
   }
 }
