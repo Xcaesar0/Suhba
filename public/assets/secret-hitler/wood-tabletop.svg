@@ -1,0 +1,96 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="844" height="390" viewBox="0 0 844 390" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="BG_Vector_Wood_Tabletop" clip-path="url(#clip0_0_10)">
+<rect width="844" height="390" fill="#0B0B0D"/>
+<rect id="Wood_Plank_1" width="78" height="390" fill="url(#paint0_linear_0_10)"/>
+<path id="Wood_Grain_1" d="M14 0C22.048 64.6919 9.976 129.384 18.024 203.318C25.066 277.251 11.988 332.701 16.012 390M34.12 9.24171C26.072 83.1754 44.18 147.867 36.132 221.801C28.084 295.735 42.168 341.943 35.126 390M58.264 0C64.3 73.9336 50.216 157.109 60.276 240.284C66.312 304.976 54.24 351.185 58.264 390M28.084 97.0379C38.144 115.521 38.144 147.867 28.084 166.351C18.024 147.867 18.024 115.521 28.084 97.0379ZM48.204 249.526C56.252 265.699 56.252 293.424 48.204 309.597C40.156 293.424 40.156 265.699 48.204 249.526Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_2" x="78" width="78" height="390" fill="url(#paint1_linear_0_10)"/>
+<rect id="Plank_Seam_1" x="78" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_1" x="79" y="-3.47614e-06" width="1.00006" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_2" d="M92 0C100.048 64.6919 87.976 129.384 96.024 203.318C103.066 277.251 89.988 332.701 94.012 390M112.12 17.5592C104.072 83.1754 122.18 147.867 114.132 221.801C106.084 295.735 120.168 341.943 113.126 390M136.264 0C142.3 73.9336 128.216 157.109 138.276 240.284C144.312 304.976 132.24 351.185 136.264 390M106.084 121.991C116.144 140.474 116.144 172.82 106.084 191.303C96.024 172.82 96.024 140.474 106.084 121.991ZM126.204 232.891C134.252 249.064 134.252 276.789 126.204 292.962C118.156 276.789 118.156 249.064 126.204 232.891Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_3" x="156" width="78" height="390" fill="url(#paint2_linear_0_10)"/>
+<rect id="Plank_Seam_2" x="156" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_2" x="158" y="-6.9064e-06" width="3.70762e-05" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_3" d="M170 0C178.048 64.6919 165.976 129.384 174.024 203.318C181.066 277.251 167.988 332.701 172.012 390M190.12 9.24171C182.072 83.1754 200.18 147.867 192.132 221.801C184.084 295.735 198.168 341.943 191.126 390M214.264 0C220.3 73.9336 206.216 157.109 216.276 240.284C222.312 304.976 210.24 351.185 214.264 390M184.084 97.0379C194.144 115.521 194.144 147.867 184.084 166.351C174.024 147.867 174.024 115.521 184.084 97.0379ZM204.204 249.526C212.252 265.699 212.252 293.424 204.204 309.597C196.156 293.424 196.156 265.699 204.204 249.526Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_4" x="234" width="78" height="390" fill="url(#paint3_linear_0_10)"/>
+<rect id="Plank_Seam_3" x="234" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_3" x="235" y="-1.02957e-05" width="1.00006" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_4" d="M248 0C256.048 64.6919 243.976 129.384 252.024 203.318C259.066 277.251 245.988 332.701 250.012 390M268.12 17.5592C260.072 83.1754 278.18 147.867 270.132 221.801C262.084 295.735 276.168 341.943 269.126 390M292.264 0C298.3 73.9336 284.216 157.109 294.276 240.284C300.312 304.976 288.24 351.185 292.264 390M262.084 121.991C272.144 140.474 272.144 172.82 262.084 191.303C252.024 172.82 252.024 140.474 262.084 121.991ZM282.204 232.891C290.252 249.064 290.252 276.789 282.204 292.962C274.156 276.789 274.156 249.064 282.204 232.891Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_5" x="312" width="78" height="390" fill="url(#paint4_linear_0_10)"/>
+<rect id="Plank_Seam_4" x="312" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_4" x="314" y="-1.37254e-05" width="3.70762e-05" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_5" d="M326 0C334.048 64.6919 321.976 129.384 330.024 203.318C337.066 277.251 323.988 332.701 328.012 390M346.12 9.24171C338.072 83.1754 356.18 147.867 348.132 221.801C340.084 295.735 354.168 341.943 347.126 390M370.264 0C376.3 73.9336 362.216 157.109 372.276 240.284C378.312 304.976 366.24 351.185 370.264 390M340.084 97.0379C350.144 115.521 350.144 147.867 340.084 166.351C330.024 147.867 330.024 115.521 340.084 97.0379ZM360.204 249.526C368.252 265.699 368.252 293.424 360.204 309.597C352.156 293.424 352.156 265.699 360.204 249.526Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_1_2" x="390" y="-2.04569e-05" width="78" height="390" fill="url(#paint5_linear_0_10)"/>
+<path id="Wood_Grain_1_2" d="M404 -2.10689e-05C412.048 64.6919 399.976 129.384 408.024 203.318C415.066 277.251 401.988 332.701 406.012 390M424.12 9.24169C416.072 83.1753 434.18 147.867 426.132 221.801C418.084 295.735 432.168 341.943 425.126 390M448.264 -2.10689e-05C454.3 73.9336 440.216 157.109 450.276 240.284C456.312 304.976 444.24 351.185 448.264 390M418.084 97.0379C428.144 115.521 428.144 147.867 418.084 166.351C408.024 147.867 408.024 115.521 418.084 97.0379ZM438.204 249.526C446.252 265.699 446.252 293.424 438.204 309.597C430.156 293.424 430.156 265.699 438.204 249.526Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_2_2" x="468" y="-2.38664e-05" width="78" height="390" fill="url(#paint6_linear_0_10)"/>
+<rect id="Plank_Seam_1_2" x="468" y="-2.38664e-05" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_1_2" x="469" y="-2.39331e-05" width="1.00006" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_2_2" d="M482 -2.44784e-05C490.048 64.6919 477.976 129.384 486.024 203.318C493.066 277.251 479.988 332.701 484.012 390M502.12 17.5592C494.072 83.1753 512.18 147.867 504.132 221.801C496.084 295.735 510.168 341.943 503.126 390M526.264 -2.44784e-05C532.3 73.9336 518.216 157.109 528.276 240.284C534.312 304.976 522.24 351.185 526.264 390M496.084 121.99C506.144 140.474 506.144 172.82 496.084 191.303C486.024 172.82 486.024 140.474 496.084 121.99ZM516.204 232.891C524.252 249.064 524.252 276.789 516.204 292.962C508.156 276.789 508.156 249.064 516.204 232.891Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_3_2" x="546" y="-2.72759e-05" width="78" height="390" fill="url(#paint7_linear_0_10)"/>
+<rect id="Plank_Seam_2_2" x="546" y="-2.72759e-05" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_2_2" x="548" y="-2.73633e-05" width="3.70762e-05" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_3_2" d="M560 -2.78879e-05C568.048 64.6919 555.976 129.384 564.024 203.318C571.066 277.251 557.988 332.701 562.012 390M580.12 9.24168C572.072 83.1753 590.18 147.867 582.132 221.801C574.084 295.735 588.168 341.943 581.126 390M604.264 -2.78879e-05C610.3 73.9336 596.216 157.109 606.276 240.284C612.312 304.976 600.24 351.185 604.264 390M574.084 97.0379C584.144 115.521 584.144 147.867 574.084 166.351C564.024 147.867 564.024 115.521 574.084 97.0379ZM594.204 249.526C602.252 265.699 602.252 293.424 594.204 309.597C586.156 293.424 586.156 265.699 594.204 249.526Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_4_2" x="624" y="-3.06854e-05" width="78" height="390" fill="url(#paint8_linear_0_10)"/>
+<rect id="Plank_Seam_3_2" x="624" y="-3.06854e-05" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_3_2" x="625" y="-3.07526e-05" width="1.00006" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_4_2" d="M638 -3.12974e-05C646.048 64.6919 633.976 129.384 642.024 203.318C649.066 277.251 635.988 332.701 640.012 390M658.12 17.5592C650.072 83.1753 668.18 147.867 660.132 221.801C652.084 295.735 666.168 341.943 659.126 390M682.264 -3.12974e-05C688.3 73.9336 674.216 157.109 684.276 240.284C690.312 304.976 678.24 351.185 682.264 390M652.084 121.99C662.144 140.474 662.144 172.82 652.084 191.303C642.024 172.82 642.024 140.474 652.084 121.99ZM672.204 232.891C680.252 249.064 680.252 276.789 672.204 292.962C664.156 276.789 664.156 249.064 672.204 232.891Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+<rect id="Wood_Plank_5_2" x="702" y="-3.40949e-05" width="78" height="390" fill="url(#paint9_linear_0_10)"/>
+<rect id="Plank_Seam_4_2" x="702" y="-3.40949e-05" width="1.00004" height="390" fill="#050507" fill-opacity="0.85"/>
+<rect id="Plank_Edge_4_2" x="704" y="-3.41823e-05" width="3.70762e-05" height="390" fill="#26262C" fill-opacity="0.35"/>
+<path id="Wood_Grain_5_2" d="M716 -3.47068e-05C724.048 64.6919 711.976 129.384 720.024 203.318C727.066 277.251 713.988 332.701 718.012 390M736.12 9.24167C728.072 83.1753 746.18 147.867 738.132 221.801C730.084 295.735 744.168 341.943 737.126 390M760.264 -3.47068e-05C766.3 73.9336 752.216 157.109 762.276 240.284C768.312 304.976 756.24 351.185 760.264 390M730.084 97.0379C740.144 115.521 740.144 147.867 730.084 166.351C720.024 147.867 720.024 115.521 730.084 97.0379ZM750.204 249.526C758.252 265.699 758.252 293.424 750.204 309.597C742.156 293.424 742.156 265.699 750.204 249.526Z" stroke-width="1.2" stroke-linecap="round" stroke="#202026" stroke-opacity="0.45"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_10" x1="0" y1="195" x2="78" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0B0B0D"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.25"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_10" x1="78" y1="195" x2="156" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#121215"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.65"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_10" x1="156" y1="195" x2="234" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0E0E11"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.25"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint3_linear_0_10" x1="234" y1="195" x2="312" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#151518"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.65"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint4_linear_0_10" x1="312" y1="195" x2="390" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0C0C0F"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.25"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint5_linear_0_10" x1="390" y1="195" x2="468" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0B0B0D"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.25"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint6_linear_0_10" x1="468" y1="195" x2="546" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#121215"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.65"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint7_linear_0_10" x1="546" y1="195" x2="624" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0E0E11"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.25"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint8_linear_0_10" x1="624" y1="195" x2="702" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#151518"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.65"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<linearGradient id="paint9_linear_0_10" x1="702" y1="195" x2="780" y2="195" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0C0C0F"/>
+<stop offset="0.5" stop-color="#151518" stop-opacity="0.25"/>
+<stop offset="1" stop-color="#09090B"/>
+</linearGradient>
+<clipPath id="clip0_0_10">
+<rect width="844" height="390" fill="white"/>
+</clipPath>
+</defs>
+</svg>
