@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Loader2, Lock } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, Loader2, Lock, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Modal } from './Modal'
 
@@ -24,51 +24,62 @@ export function AccountLinkingModal({ open, onClose }: AccountLinkingModalProps)
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="ربط الحساب">
-      <p className="mb-4 text-xs leading-relaxed text-slate-400">
-        احفظ تقدمك ومستواك وأصدقاءك عبر ربط حسابك بمنصة خارجية.
-      </p>
+    <Modal open={open} onClose={onClose}>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-[#FBBF24]" />
+          <h2 className="text-lg font-extrabold text-white">ربط الحساب</h2>
+        </div>
 
-      <div className="space-y-3">
-        <button
-          type="button"
-          onClick={handleGoogleLink}
-          disabled={loading || isGoogleLinked}
-          className="glass-card flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-semibold text-white transition hover:border-[#E5C158]/40 disabled:opacity-75"
-        >
-          <span className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-bold text-black">
-              G
+        <p className="text-xs leading-relaxed text-slate-400">
+          اربط حسابك لحفظ مستواك، أصدقائك، ورصيدك واللعب من أي جهاز.
+        </p>
+
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={handleGoogleLink}
+            disabled={loading || isGoogleLinked}
+            className="flex w-full items-center justify-between rounded-2xl border border-white/20 bg-[#14141C] px-4 py-3.5 text-sm font-bold text-white transition hover:border-white/40 disabled:opacity-75"
+          >
+            <span className="flex items-center gap-3">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-sm font-extrabold text-black">
+                G
+              </span>
+              <span>
+                {isGoogleLinked
+                  ? 'مرتبط بحساب Google'
+                  : 'المتابعة باستخدام Google'}
+              </span>
             </span>
-            <span>{isGoogleLinked ? 'مرتبط بحساب Google' : 'الربط عبر Google'}</span>
-          </span>
 
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-[#E5C158]" />
-          ) : isGoogleLinked ? (
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-          ) : (
-            <span className="text-xs text-[#E5C158]">ربط</span>
-          )}
-        </button>
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#FBBF24]" />
+            ) : isGoogleLinked ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            ) : (
+              <ChevronLeft className="h-4 w-4 text-slate-400" />
+            )}
+          </button>
 
-        <button
-          type="button"
-          disabled
-          className="glass-card flex w-full cursor-not-allowed items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-300 opacity-[0.58]"
-        >
-          <span className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#1877F2]/30 text-xs font-bold text-blue-300">
-              f
+          <button
+            type="button"
+            disabled
+            className="flex w-full cursor-not-allowed items-center justify-between rounded-2xl border border-white/10 bg-[#0B0B10] px-4 py-3.5 text-sm font-semibold text-slate-400 opacity-[0.58]"
+          >
+            <span className="flex items-center gap-3">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#1877F2]/30 text-sm font-extrabold text-blue-300">
+                f
+              </span>
+              <span>المتابعة باستخدام Facebook</span>
             </span>
-            <span>الربط عبر Facebook</span>
-          </span>
 
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-slate-300">
-            <Lock className="h-3 w-3" />
-            <span>قريباً</span>
-          </span>
-        </button>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#FCD34D]">
+              <Lock className="h-3 w-3" />
+              <span>قريباً</span>
+            </span>
+          </button>
+        </div>
 
         {error && (
           <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
@@ -76,13 +87,18 @@ export function AccountLinkingModal({ open, onClose }: AccountLinkingModalProps)
           </p>
         )}
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-1 w-full rounded-2xl border border-white/10 py-3 text-xs font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white"
-        >
-          المتابعة كضيف حالياً
-        </button>
+        <div className="border-t border-white/10 pt-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-full border border-white/15 bg-[#08080C] py-3 text-xs font-bold text-slate-200 transition hover:border-white/30"
+          >
+            المتابعة كضيف حالياً
+          </button>
+          <p className="mt-2.5 text-center text-[10px] text-slate-500">
+            لن ننشر أي شيء على حسابك • بياناتك محفوظة بأمان
+          </p>
+        </div>
       </div>
     </Modal>
   )

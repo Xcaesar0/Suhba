@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Loader2, Sparkles } from 'lucide-react'
+import { ArrowLeft, Loader2, UserPlus, UserRound } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export function WelcomeNicknameModal() {
@@ -30,50 +30,61 @@ export function WelcomeNicknameModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        initial={{ opacity: 0, scale: 0.96, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        className="glass-overlay w-full max-w-md rounded-3xl p-6 text-right"
+        className="glass-overlay w-full max-w-[390px] rounded-[28px] border border-[#F3DA99]/30 p-6 text-center"
       >
-        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#E5C158]/30 bg-[#E5C158]/10 px-3 py-1 text-xs font-semibold text-[#E5C158]">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>مرحباً بك في صُحْبَة</span>
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#F59E0B]/45 bg-[#F59E0B]/10 text-[#FBBF24] shadow-[0_0_24px_rgba(245,158,11,0.25)]">
+          <UserPlus className="h-6 w-6" />
         </div>
 
-        <h2 className="text-2xl font-bold text-white">اختر اسمك للّعب</h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-          سيظهر هذا الاسم لأصدقائك داخل الغرف، ويمكنك تغييره لاحقاً من ملفك الشخصي.
+        <div className="mt-4 inline-flex items-center rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3.5 py-1 text-[11px] font-bold text-[#FCD34D]">
+          مرحباً بك في صُحْبَة
+        </div>
+
+        <h2 className="mt-3 text-2xl font-extrabold text-white">اختر اسمك للّعب</h2>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+          سيظهر هذا الاسم لأصدقائك داخل الغرف والطاولة. يمكنك تغييره لاحقاً من حسابك.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3 text-right">
           <div>
-            <div className="mb-1.5 flex items-center justify-between text-xs">
-              <label htmlFor="welcome-nickname" className="font-medium text-slate-300">
-                الاسم المستعار
-              </label>
-              <span className="tabular-nums text-slate-400">
+            <label
+              htmlFor="welcome-nickname"
+              className="mb-1.5 block text-xs font-semibold text-slate-300"
+            >
+              الاسم المستعار
+            </label>
+
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#F59E0B]/45 bg-[#08080C] px-3.5 py-3 focus-within:border-[#FBBF24]">
+              <UserRound className="h-4 w-4 shrink-0 text-[#FBBF24]" />
+              <input
+                id="welcome-nickname"
+                type="text"
+                maxLength={16}
+                autoFocus
+                value={nickname}
+                onChange={(e) => {
+                  setNickname(e.target.value)
+                  if (error) setError(null)
+                }}
+                placeholder="اكتب اسمك هنا..."
+                className="w-full bg-transparent text-sm text-white placeholder:text-[#71717A] focus:outline-none"
+              />
+              <span dir="ltr" className="tabular-nums shrink-0 text-xs text-slate-400">
                 {nickname.length} / 16
               </span>
             </div>
 
-            <input
-              id="welcome-nickname"
-              type="text"
-              maxLength={16}
-              autoFocus
-              value={nickname}
-              onChange={(e) => {
-                setNickname(e.target.value)
-                if (error) setError(null)
-              }}
-              placeholder="مثال: أبو فهد"
-              className="w-full rounded-2xl border border-white/12 bg-[#08080C] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#E5C158]/60 focus:outline-none"
-            />
-
-            {error && (
-              <p className="mt-2 text-xs font-medium text-rose-400">{error}</p>
+            {error ? (
+              <p className="mt-1.5 text-xs font-medium text-rose-400">{error}</p>
+            ) : (
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                بين 2 و 16 حرفاً بدون رموز خاصة
+              </p>
             )}
           </div>
 
@@ -93,8 +104,8 @@ export function WelcomeNicknameModal() {
           </button>
         </form>
 
-        <p className="mt-4 text-center text-[11px] text-slate-400">
-          لا يلزم إنشاء حساب للبدء — يمكنك ربط حسابك لاحقاً
+        <p className="mt-4 text-center text-[11px] text-slate-500">
+          لا يلزم إنشاء حساب للبدء – يمكنك ربط حسابك لاحقاً
         </p>
       </motion.div>
     </div>

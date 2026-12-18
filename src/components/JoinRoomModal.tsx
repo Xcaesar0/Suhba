@@ -1,5 +1,5 @@
 import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { ClipboardPaste, Loader2, QrCode } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ClipboardPaste, Loader2, LogIn, QrCode } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { joinRoomByCode } from '../lib/roomActions'
@@ -111,79 +111,96 @@ export function JoinRoomModal({ open, onClose }: JoinRoomModalProps) {
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title="الانضمام إلى غرفة">
-      <p className="mb-4 text-xs text-slate-400">
-        أدخل رمز الغرفة المكوّن من 6 أحرف أو أرقام إنجليزية.
-      </p>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div dir="ltr" className="grid grid-cols-6 gap-2">
-          {chars.map((char, index) => (
-            <input
-              key={index}
-              ref={(el) => {
-                inputRefs.current[index] = el
-              }}
-              type="text"
-              inputMode="text"
-              maxLength={6}
-              value={char}
-              onChange={(e) => setCharAt(index, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(index, e)}
-              onPaste={handlePaste}
-              aria-label={`حرف ${index + 1}`}
-              className={`tabular-nums h-12 w-full rounded-xl border bg-[#08080C] text-center text-lg font-bold uppercase text-white transition focus:outline-none ${
-                error
-                  ? 'border-rose-500/80 ring-1 ring-rose-500/40'
-                  : 'border-white/15 focus:border-[#E5C158]/70'
-              }`}
-            />
-          ))}
+    <Modal open={open} onClose={handleClose}>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <LogIn className="h-5 w-5 text-[#FBBF24]" />
+          <h2 className="text-lg font-extrabold text-white">الانضمام إلى غرفة</h2>
         </div>
 
-        {error && (
-          <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300">
-            {error}
-          </p>
-        )}
+        <p className="text-xs leading-relaxed text-slate-400">
+          أدخل رمز الغرفة المكوّن من 6 أحرف أو أرقام للانضمام إلى أصدقائك.
+        </p>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={handlePasteButton}
-            className="glass-card flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/20"
-          >
-            <ClipboardPaste className="h-4 w-4 text-[#E5C158]" />
-            <span>لصق الرمز</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setQrNotice(true)}
-            className="glass-card flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/20"
-          >
-            <QrCode className="h-4 w-4 text-slate-400" />
-            <span>مسح QR</span>
-          </button>
-        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <div dir="ltr" className="grid grid-cols-6 gap-2">
+              {chars.map((char, index) => (
+                <input
+                  key={index}
+                  ref={(el) => {
+                    inputRefs.current[index] = el
+                  }}
+                  type="text"
+                  inputMode="text"
+                  maxLength={6}
+                  value={char}
+                  onChange={(e) => setCharAt(index, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(index, e)}
+                  onPaste={handlePaste}
+                  aria-label={`حرف ${index + 1}`}
+                  className={`tabular-nums h-12 w-full rounded-xl border text-center text-lg font-extrabold uppercase text-white transition focus:outline-none ${
+                    error
+                      ? 'border-rose-500/80 bg-rose-500/10 ring-1 ring-rose-500/40'
+                      : 'border-white/15 bg-[#08080C] focus:border-[#F59E0B]'
+                  }`}
+                />
+              ))}
+            </div>
 
-        {qrNotice && (
-          <p className="text-center text-[11px] text-slate-400">
-            ماسح رمز QR سيكون متاحاً في التحديث القادم.
-          </p>
-        )}
+            {error ? (
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-rose-400">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                <span>{error}</span>
+              </p>
+            ) : (
+              <p className="mt-2 text-[11px] text-slate-500">
+                تأكد من صحة الرمز أو اطلبه من المضيف
+              </p>
+            )}
+          </div>
 
-        <button
-          type="submit"
-          disabled={submitting || code.length < 6}
-          className="btn-gold-3d flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"
-        >
-          {submitting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <span>دخول الغرفة</span>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={handlePasteButton}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-[#14141C] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25"
+            >
+              <ClipboardPaste className="h-4 w-4 text-[#FBBF24]" />
+              <span>لصق الرمز</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setQrNotice(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-[#14141C] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25"
+            >
+              <QrCode className="h-4 w-4 text-[#FBBF24]" />
+              <span>مسح QR</span>
+            </button>
+          </div>
+
+          {qrNotice && (
+            <p className="text-center text-[11px] text-slate-400">
+              ماسح رمز QR سيكون متاحاً في التحديث القادم.
+            </p>
           )}
-        </button>
-      </form>
+
+          <button
+            type="submit"
+            disabled={submitting || code.length < 6}
+            className="btn-gold-3d flex w-full items-center justify-center gap-2 py-3.5 text-sm disabled:opacity-50"
+          >
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <>
+                <span>انضمام إلى الغرفة</span>
+                <ArrowLeft className="h-4 w-4" />
+              </>
+            )}
+          </button>
+        </form>
+      </div>
     </Modal>
   )
 }

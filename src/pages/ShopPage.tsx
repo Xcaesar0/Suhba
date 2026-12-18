@@ -1,47 +1,44 @@
-import { Lock, ShoppingBag, Sparkles } from 'lucide-react'
+import { Clock, LayoutGrid, Lock, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CashPill } from '../components/CashPill'
-import { GlassCard } from '../components/GlassCard'
 
 export function ShopPage() {
   return (
-    <div className="relative min-h-dvh pb-28">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-64 ambient-gold" />
+    <div className="relative min-h-dvh bg-[#050507] pb-28">
+      <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[420px] max-w-[430px] spotlight-white" />
 
-      <main className="relative mx-auto max-w-md space-y-6 px-4 pt-6">
+      <main className="relative mx-auto flex max-w-[430px] flex-col px-4 pt-6">
         <header className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-white">المتجر</h1>
+          <h1 className="text-xl font-extrabold text-white">المتجر</h1>
           <CashPill />
         </header>
 
-        <GlassCard
-          accent="gold"
-          className="flex flex-col items-center px-6 py-12 text-center"
-        >
-          <div className="relative mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E5C158]/30 bg-[#E5C158]/10 text-[#E5C158]">
-            <ShoppingBag className="h-8 w-8" />
-            <span className="absolute -bottom-1 -left-1 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-[#0D0D12] text-slate-300">
-              <Lock className="h-3 w-3" />
+        <div className="mt-16 rounded-[28px] border border-[#F3DA99]/25 bg-[#0B0B10]/90 px-6 py-10 text-center shadow-2xl">
+          <div className="relative mx-auto flex h-[74px] w-[74px] items-center justify-center rounded-full border border-[#F59E0B]/40 bg-gradient-to-b from-[#F59E0B]/15 to-transparent text-[#FBBF24]">
+            <ShoppingBag className="h-8 w-8" strokeWidth={1.75} />
+            <span className="absolute -bottom-1 -left-1 flex h-7 w-7 items-center justify-center rounded-full border border-[#F59E0B]/50 bg-[#0A0A0E] text-[#FBBF24] shadow">
+              <Lock className="h-3.5 w-3.5" />
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C158]/30 bg-[#E5C158]/10 px-3 py-1 text-xs font-semibold text-[#E5C158]">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3.5 py-1 text-xs font-bold text-[#FCD34D]">
+            <Clock className="h-3.5 w-3.5" />
             <span>قريباً</span>
-          </span>
+          </div>
 
-          <h2 className="mt-4 text-xl font-bold text-white">المتجر قيد التجهيز</h2>
-          <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-400">
+          <h2 className="mt-4 text-xl font-extrabold text-white">المتجر قيد التجهيز</h2>
+          <p className="mt-2 text-xs leading-relaxed text-[#A1A1AA]">
             نعمل حالياً على تجهيز المتجر، وسيكون متاحاً في تحديث قريب. يمكنك الاستمرار في اللعب مع أصدقائك!
           </p>
 
           <Link
             to="/games"
-            className="btn-gold-3d mt-6 inline-flex items-center justify-center px-7 py-3 text-sm"
+            className="btn-gold-3d mt-6 flex w-full items-center justify-center gap-2 py-3.5 text-sm"
           >
-            العودة إلى الألعاب
+            <LayoutGrid className="h-4 w-4" />
+            <span>العودة إلى الألعاب</span>
           </Link>
-        </GlassCard>
+        </div>
       </main>
     </div>
   )

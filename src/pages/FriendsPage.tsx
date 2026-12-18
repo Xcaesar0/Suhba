@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Search, UserPlus, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AddFriendModal } from '../components/AddFriendModal'
 import { Avatar } from '../components/Avatar'
 import { FriendProfileModal } from '../components/FriendProfileModal'
-import { GlassCard } from '../components/GlassCard'
 import { useAuth } from '../context/AuthContext'
 import { usePresence } from '../context/PresenceContext'
 import {
@@ -38,6 +37,18 @@ export function FriendsPage() {
 
   const onlineSet = useMemo(() => new Set(onlinePlayerIds), [onlinePlayerIds])
 
+  const counts = useMemo(() => {
+    let online = 0
+    for (const f of friends) {
+      if (onlineSet.has(f.profile.id)) online += 1
+    }
+    return {
+      all: friends.length,
+      online,
+      offline: friends.length - online,
+    }
+  }, [friends, onlineSet])
+
   const filteredFriends = useMemo(() => {
     const q = search.trim().toLowerCase()
     return friends.filter((item) => {
@@ -52,119 +63,171 @@ export function FriendsPage() {
     })
   }, [friends, onlineSet, search, tab])
 
+  const onlineList = useMemo(
+    () => filteredFriends.filter((f) => onlineSet.has(f.profile.id)),
+    [filteredFriends, onlineSet]
+  )
+  const offlineList = useMemo(
+    () => filteredFriends.filter((f) => !onlineSet.has(f.profile.id)),
+    [filteredFriends, onlineSet]
+  )
+
   return (
-    <div className="relative min-h-dvh pb-28">
-      <main className="mx-auto max-w-md space-y-4 px-4 pt-6">
+    <div className="relative min-h-dvh bg-[#050507] pb-28">
+      <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[420px] max-w-[430px] spotlight-white" />
+
+      <main className="relative mx-auto max-w-[430px] space-y-3.5 px-4 pt-6">
+        {/* Header */}
         <header className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Link
               to="/profile"
               aria-label="العودة"
-              className="rounded-xl border border-white/10 bg-[#0D0D12] p-2 text-slate-300 hover:text-white"
+              className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-[#0A0A0D]/80 text-white transition hover:border-white/40"
             >
-              <ArrowRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" />
             </Link>
-            <h1 className="text-xl font-bold text-white">الأصدقاء</h1>
+            <h1 className="text-xl font-extrabold text-white">الأصدقاء</h1>
+            <span className="tabular-nums rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+              {counts.all}
+            </span>
           </div>
 
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="btn-gold-3d inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+            className="tabular-nums inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/45 bg-[#F59E0B]/10 px-3 py-1 text-xs font-bold text-[#FCD34D] transition hover:bg-[#F59E0B]/20"
           >
-            <UserPlus className="h-3.5 w-3.5" />
-            <span>إضافة صديق</span>
-            {incoming.length > 0 && (
-              <span className="tabular-nums rounded-full bg-black/25 px-1.5 py-0.5 text-[10px] font-bold">
-                {incoming.length}
-              </span>
-            )}
+            <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
+            <span>طلبات ({incoming.length})</span>
           </button>
         </header>
 
-        {/* Search */}
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        {/* Search Pill */}
+        <div className="relative flex h-[46px] items-center rounded-full border border-white/25 bg-[#0A0A0D]/80 px-4">
+          <Search className="h-4 w-4 shrink-0 text-slate-400" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ابحث بالاسم أو #SUH-XXXX..."
-            className="w-full rounded-2xl border border-white/10 bg-[#0D0D12] py-2.5 pr-10 pl-4 text-sm text-white placeholder:text-slate-500 focus:border-[#E5C158]/50 focus:outline-none"
+            placeholder="ابحث بالاسم أو الرمز #SUH..."
+            className="w-full bg-transparent px-3 text-xs text-white placeholder:text-[#71717A] focus:outline-none"
           />
         </div>
 
-        {/* Segmented Tabs */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-[#0D0D12] p-1">
+        {/* Filter Chips */}
+        <div className="flex items-center gap-2">
           {(
             [
-              { id: 'all', label: 'الكل' },
-              { id: 'online', label: 'متصل الآن' },
-              { id: 'offline', label: 'غير متصل' },
+              { id: 'all', label: `الكل (${counts.all})` },
+              { id: 'online', label: `متصل الآن (${counts.online})` },
+              { id: 'offline', label: `غير متصل (${counts.offline})` },
             ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`rounded-xl py-2 text-xs font-semibold transition ${
-                tab === item.id
-                  ? 'bg-[#E5C158]/15 text-[#E5C158]'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          ).map((item) => {
+            const isActive = tab === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={
+                  isActive
+                    ? 'btn-gold-3d tabular-nums px-3.5 py-1.5 text-[11px]'
+                    : 'tabular-nums rounded-full border border-white/20 bg-[#0A0A0D]/80 px-3.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-white/40'
+                }
+              >
+                {item.label}
+              </button>
+            )
+          })}
         </div>
 
-        {/* Friends List */}
+        {/* Friends Sections */}
         {filteredFriends.length === 0 ? (
-          <GlassCard className="flex flex-col items-center py-10 text-center">
-            <Users className="mb-3 h-8 w-8 text-slate-500" />
-            <p className="text-sm font-semibold text-white">لا يوجد أصدقاء مطابقون</p>
+          <div className="rounded-[24px] border border-white/15 bg-[#0B0B10]/90 px-6 py-10 text-center">
+            <Users className="mx-auto mb-3 h-8 w-8 text-slate-500" />
+            <p className="text-sm font-bold text-white">لا يوجد أصدقاء مطابقون</p>
             <p className="mt-1 text-xs text-slate-400">
-              أضف أصدقاءك عبر وسم <code className="tabular-nums text-[#E5C158]">#SUH-XXXX</code>.
+              أضف أصدقاءك عبر وسم{' '}
+              <code className="tabular-nums text-[#FBBF24]">#SUH-XXXX</code>.
             </p>
-          </GlassCard>
+          </div>
         ) : (
-          <div className="space-y-2.5">
-            {filteredFriends.map((item) => {
-              const isOnline = onlineSet.has(item.profile.id)
-              return (
-                <button
-                  key={item.friendshipId}
-                  type="button"
-                  onClick={() => setSelectedFriend(item)}
-                  className="glass-card flex w-full items-center justify-between rounded-2xl p-3.5 text-right transition hover:border-white/20"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar
-                      avatarId={item.profile.avatar_id}
-                      size="md"
-                      online={isOnline}
-                    />
-                    <div>
-                      <p className="text-sm font-bold text-white">
-                        {item.profile.nickname}
-                      </p>
-                      <code className="tabular-nums text-xs text-[#E5C158]">
-                        {item.profile.tag}
-                      </code>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-xs font-semibold ${
-                      isOnline ? 'text-emerald-400' : 'text-slate-500'
-                    }`}
+          <div className="space-y-4">
+            {onlineList.length > 0 && (
+              <div className="space-y-2">
+                <p className="tabular-nums text-xs font-bold text-emerald-400">
+                  متصل الآن • {onlineList.length}
+                </p>
+                {onlineList.map((item) => (
+                  <button
+                    key={item.friendshipId}
+                    type="button"
+                    onClick={() => setSelectedFriend(item)}
+                    className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-3.5 py-3 text-right transition hover:border-white/30"
                   >
-                    {isOnline ? 'متصل' : 'غير متصل'}
-                  </span>
-                </button>
-              )
-            })}
+                    <div className="flex items-center gap-3">
+                      <Avatar avatarId={item.profile.avatar_id} size="md" online />
+                      <div>
+                        <p className="text-sm font-bold text-white">
+                          {item.profile.nickname}
+                        </p>
+                        <p className="text-[11px] font-medium text-emerald-400">
+                          متصل الآن
+                        </p>
+                      </div>
+                    </div>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300">
+                      <ChevronLeft className="h-4 w-4" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {offlineList.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-slate-400">غير متصل</p>
+                {offlineList.map((item) => (
+                  <button
+                    key={item.friendshipId}
+                    type="button"
+                    onClick={() => setSelectedFriend(item)}
+                    className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-3.5 py-3 text-right transition hover:border-white/30"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar
+                        avatarId={item.profile.avatar_id}
+                        size="md"
+                        online={false}
+                      />
+                      <div>
+                        <p className="text-sm font-bold text-white">
+                          {item.profile.nickname}
+                        </p>
+                        <code className="tabular-nums text-[11px] text-slate-400">
+                          {item.profile.tag}
+                        </code>
+                      </div>
+                    </div>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300">
+                      <ChevronLeft className="h-4 w-4" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
+
+        {/* Bottom Add Friend Button */}
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          className="w-full rounded-full border border-[#F59E0B]/65 bg-[#0A0A0D]/90 py-3.5 text-sm font-bold text-[#FDE68A] transition hover:bg-[#F59E0B]/10"
+        >
+          + إضافة صديق
+        </button>
       </main>
 
       <AddFriendModal
