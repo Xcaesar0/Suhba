@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Coins, Fingerprint, Lock } from 'lucide-react'
-import { COUP_ROLES, type CoupRole } from '../../lib/coupEngine'
+import { Check, Clock, Coins, Fingerprint, Lock } from 'lucide-react'
+import { COUP_ROLES, type CoupPublicPlayer, type CoupRole } from '../../lib/coupEngine'
 import {
   COUP_CARD_BACK,
   COUP_CARD_IMAGES,
@@ -11,6 +11,8 @@ import {
 
 interface CoupDealViewProps {
   hand: CoupRole[]
+  players: CoupPublicPlayer[]
+  myPlayerId: string
   dealConfirmed: boolean
   confirmedCount: number
   totalPlayers: number
@@ -21,6 +23,8 @@ interface CoupDealViewProps {
 
 export function CoupDealView({
   hand,
+  players,
+  myPlayerId,
   dealConfirmed,
   confirmedCount,
   totalPlayers,
@@ -30,6 +34,19 @@ export function CoupDealView({
 }: CoupDealViewProps) {
   const [isRevealed, setIsRevealed] = useState(false)
   const [hasRevealedOnce, setHasRevealedOnce] = useState(false)
+
+  useEffect(() => {
+    if (!isRevealed) return
+    const hide = () => setIsRevealed(false)
+    window.addEventListener('pointerup', hide)
+    window.addEventListener('pointercancel', hide)
+    window.addEventListener('blur', hide)
+    return () => {
+      window.removeEventListener('pointerup', hide)
+      window.removeEventListener('pointercancel', hide)
+      window.removeEventListener('blur', hide)
+    }
+  }, [isRevealed])
 
   const handleRevealStart = () => {
     setIsRevealed(true)
@@ -148,7 +165,8 @@ export function CoupDealView({
                   onPointerUp={handleRevealEnd}
                   onPointerLeave={handleRevealEnd}
                   onPointerCancel={handleRevealEnd}
-                  className="flex h-[225px] w-[157px] cursor-pointer items-center justify-center select-none"
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="flex h-[225px] w-[157px] cursor-pointer items-center justify-center select-none touch-none"
                 >
                   <div className="-rotate-3">
                     <div
@@ -175,7 +193,8 @@ export function CoupDealView({
                   onPointerUp={handleRevealEnd}
                   onPointerLeave={handleRevealEnd}
                   onPointerCancel={handleRevealEnd}
-                  className="flex h-[225px] w-[157px] cursor-pointer items-center justify-center select-none"
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="flex h-[225px] w-[157px] cursor-pointer items-center justify-center select-none touch-none"
                 >
                   <div className="rotate-3">
                     <div
@@ -204,7 +223,8 @@ export function CoupDealView({
                 onPointerUp={handleRevealEnd}
                 onPointerLeave={handleRevealEnd}
                 onPointerCancel={handleRevealEnd}
-                className="flex items-center gap-[8px] rounded-full border border-white/45 bg-[#1c102adb] px-[18px] py-[10px] shadow-[0_4px_12px_rgba(126,34,206,0.35)] transition active:scale-95"
+                onContextMenu={(e) => e.preventDefault()}
+                className="flex items-center gap-[8px] rounded-full border border-white/45 bg-[#1c102adb] px-[18px] py-[10px] shadow-[0_4px_12px_rgba(126,34,206,0.35)] transition active:scale-95 select-none touch-none"
               >
                 <span className="text-[13px] font-medium leading-normal text-[#f3e8ff]">
                   اضغط مطوّلاً لكشف أوراقك
@@ -272,19 +292,60 @@ export function CoupDealView({
         <div className="flex w-full flex-col items-center gap-[12px]">
           {!isRevealed ? (
             <>
-              <div className="flex h-[52px] w-full items-center justify-between rounded-[16px] border border-[#fde68a80] bg-[#121016d1] px-[14px]">
-                <div className="flex items-center gap-[8px]">
-                  <Coins className="h-[15px] w-[15px] text-[#fbbf24]" />
-                  <span className="text-[13px] font-medium text-[#f3f4f6]">
-                    رصيدك الابتدائي
-                  </span>
+              {dealConfirmed ? (
+                <div className="w-full rounded-[16px] border border-[#fde68a59] bg-[#121016e6] p-[12px]">
+                  <div className="mb-[8px] flex items-center justify-between">
+                    <span className="text-[12px] font-bold text-white">
+                      حالة استعداد اللاعبين
+                    </span>
+                    <span className="tabular-nums rounded-full border border-[#34d39966] bg-[#10b98124] px-[8px] py-[2px] text-[10px] font-bold text-[#6ee7b7]">
+                      {confirmedCount} / {totalPlayers}
+                    </span>
+                  </div>
+                  <div className="grid max-h-[124px] grid-cols-2 gap-[6px] overflow-y-auto">
+                    {players.map((p) => (
+                      <div
+                        key={p.playerId}
+                        className={`flex items-center justify-between rounded-[10px] border px-[8px] py-[6px] ${
+                          p.dealConfirmed
+                            ? 'border-[#34d39959] bg-[#10b9811a]'
+                            : 'border-white/10 bg-white/[0.03]'
+                        }`}
+                      >
+                        <span className="max-w-[78px] truncate text-[11px] font-semibold text-white">
+                          {p.nickname}
+                          {p.playerId === myPlayerId ? ' (أنت)' : ''}
+                        </span>
+                        {p.dealConfirmed ? (
+                          <span className="inline-flex items-center gap-[3px] text-[10px] font-bold text-[#6ee7b7]">
+                            <Check className="h-[11px] w-[11px]" />
+                            جاهز
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-[3px] text-[9.5px] font-medium text-[#9ca3af]">
+                            <Clock className="h-[10px] w-[10px]" />
+                            في الانتظار...
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="rounded-full border border-[#fcd34d8c] bg-[#f59e0b33] px-[12px] py-[5px]">
-                  <span className="text-[12px] font-bold text-[#fde68a]">
-                    عملتان ذهبيتان
-                  </span>
+              ) : (
+                <div className="flex h-[52px] w-full items-center justify-between rounded-[16px] border border-[#fde68a80] bg-[#121016d1] px-[14px]">
+                  <div className="flex items-center gap-[8px]">
+                    <Coins className="h-[15px] w-[15px] text-[#fbbf24]" />
+                    <span className="text-[13px] font-medium text-[#f3f4f6]">
+                      رصيدك الابتدائي
+                    </span>
+                  </div>
+                  <div className="rounded-full border border-[#fcd34d8c] bg-[#f59e0b33] px-[12px] py-[5px]">
+                    <span className="text-[12px] font-bold text-[#fde68a]">
+                      عملتان ذهبيتان
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {hasRevealedOnce ? (
                 <button
@@ -332,7 +393,10 @@ export function CoupDealView({
                 type="button"
                 disabled={dealConfirmed || busy}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={onConfirmDeal}
+                onClick={() => {
+                  setIsRevealed(false)
+                  onConfirmDeal()
+                }}
                 className="relative flex h-[54px] w-full items-center justify-center rounded-full border border-[#fef08abf] px-[20px] transition active:scale-[0.99] disabled:opacity-65"
                 style={{
                   background:

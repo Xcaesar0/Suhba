@@ -94,7 +94,8 @@ export function CoupWaitingStateView({
           onPointerUp={() => setPeekingHand(false)}
           onPointerLeave={() => setPeekingHand(false)}
           onPointerCancel={() => setPeekingHand(false)}
-          className="flex items-center gap-[5px] rounded-full border border-[#fbbf2473] bg-[#f59e0b33] px-[10px] py-[5px] select-none"
+          onContextMenu={(e) => e.preventDefault()}
+          className="flex items-center gap-[5px] rounded-full border border-[#fbbf2473] bg-[#f59e0b33] px-[10px] py-[5px] select-none touch-none"
         >
           <EyeOff className="h-[12px] w-[12px] text-[#fde68a]" />
           <span className="text-[10.5px] font-semibold text-[#fde68a]">

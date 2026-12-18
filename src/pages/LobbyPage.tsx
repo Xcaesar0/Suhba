@@ -25,6 +25,7 @@ import { LobbySettingsDrawer } from '../components/LobbySettingsDrawer'
 import { Modal } from '../components/Modal'
 import { PlayerContextMenu } from '../components/PlayerContextMenu'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
+import { RoomQrModal } from '../components/RoomQrModal'
 import { useAuth } from '../context/AuthContext'
 import { DEBUG_BOTS } from '../data/debugBots'
 import { useLobbyRoom } from '../hooks/useLobbyRoom'
@@ -171,6 +172,7 @@ export function LobbyPage() {
 
   const [copiedCode, setCopiedCode] = useState(false)
   const [inviteCopied, setInviteCopied] = useState(false)
+  const [qrModalOpen, setQrModalOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [allGamesOpen, setAllGamesOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -348,8 +350,8 @@ export function LobbyPage() {
 
             <button
               type="button"
-              onClick={handleShareInvite}
-              aria-label="مشاركة الغرفة"
+              onClick={() => setQrModalOpen(true)}
+              aria-label="عرض رمز QR"
               className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-[#22d3ee59] bg-[#0B171B] text-[#22D3EE] transition hover:bg-[#11242A]"
             >
               <QrCode className="h-[14px] w-[14px]" />
@@ -836,6 +838,12 @@ export function LobbyPage() {
           setCarouselSlide(game)
           void updateGameType(game)
         }}
+      />
+
+      <RoomQrModal
+        open={qrModalOpen}
+        roomCode={room.code}
+        onClose={() => setQrModalOpen(false)}
       />
 
       <ReconnectingOverlay

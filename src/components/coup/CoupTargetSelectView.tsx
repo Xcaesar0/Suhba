@@ -7,10 +7,7 @@ import {
 } from '../../lib/coupEngine'
 import { CoupRulebookModal } from './CoupRulebookModal'
 import {
-  COUP_CARD_BACK,
-  COUP_CARD_IMAGES,
   COUP_WOOD_TABLETOP,
-  getCoupCardCropClass,
 } from './coupAssets'
 
 interface CoupTargetSelectViewProps {
@@ -285,27 +282,36 @@ export function CoupTargetSelectView({
                     {Array.from({ length: player.hiddenCount }).map((_, cIdx) => (
                       <div
                         key={`h-${cIdx}`}
-                        className="relative h-[26px] w-[18px] overflow-hidden rounded-[4px] border border-[#fde68a73]"
+                        className="flex h-[26px] w-[18px] items-center justify-center rounded-[4px] border border-[#fde68a80]"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, #241938 0%, #110d1b 100%)',
+                        }}
                       >
-                        <img
-                          alt=""
-                          src={COUP_CARD_BACK}
-                          className={getCoupCardCropClass()}
-                        />
+                        <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-[#fde68a]/65" />
                       </div>
                     ))}
-                    {player.revealedCards.map((role, rIdx) => (
-                      <div
-                        key={`r-${rIdx}`}
-                        className="relative h-[26px] w-[18px] overflow-hidden rounded-[4px] border border-[#ef4444a6]"
-                      >
-                        <img
-                          alt={COUP_ROLES[role].nameAr}
-                          src={COUP_CARD_IMAGES[role]}
-                          className={`${getCoupCardCropClass(role)} opacity-45`}
-                        />
-                      </div>
-                    ))}
+                    {player.revealedCards.map((role, rIdx) => {
+                      const roleMeta = COUP_ROLES[role]
+                      return (
+                        <div
+                          key={`r-${rIdx}`}
+                          title={roleMeta.nameAr}
+                          className="flex h-[26px] w-[18px] items-center justify-center rounded-[4px] border opacity-70"
+                          style={{
+                            backgroundColor: roleMeta.pillBg,
+                            borderColor: roleMeta.pillBorder,
+                          }}
+                        >
+                          <span
+                            className="text-[9px] font-extrabold leading-none"
+                            style={{ color: roleMeta.pillText }}
+                          >
+                            ×
+                          </span>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
 

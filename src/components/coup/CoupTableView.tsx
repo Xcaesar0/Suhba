@@ -326,32 +326,41 @@ export function CoupTableView({
                     )}
                   </div>
 
-                  {/* Mini_Cards_2 */}
+                  {/* Mini_Cards_2 (crisp CSS rectangles, zero raster images) */}
                   <div className="flex items-start gap-[3px]">
                     {Array.from({ length: player.hiddenCount }).map((_, cIdx) => (
                       <div
                         key={`h-${cIdx}`}
-                        className="relative h-[26px] w-[18px] overflow-hidden rounded-[4px] border border-[#fde68a73]"
+                        className="flex h-[26px] w-[18px] items-center justify-center rounded-[4px] border border-[#fde68a80]"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, #241938 0%, #110d1b 100%)',
+                        }}
                       >
-                        <img
-                          alt=""
-                          src={COUP_CARD_BACK}
-                          className={getCoupCardCropClass()}
-                        />
+                        <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-[#fde68a]/65" />
                       </div>
                     ))}
-                    {player.revealedCards.map((role, rIdx) => (
-                      <div
-                        key={`r-${rIdx}`}
-                        className="relative h-[26px] w-[18px] overflow-hidden rounded-[4px] border border-[#ef4444a6]"
-                      >
-                        <img
-                          alt={COUP_ROLES[role].nameAr}
-                          src={COUP_CARD_IMAGES[role]}
-                          className={`${getCoupCardCropClass(role)} opacity-45`}
-                        />
-                      </div>
-                    ))}
+                    {player.revealedCards.map((role, rIdx) => {
+                      const roleMeta = COUP_ROLES[role]
+                      return (
+                        <div
+                          key={`r-${rIdx}`}
+                          title={roleMeta.nameAr}
+                          className="flex h-[26px] w-[18px] items-center justify-center rounded-[4px] border opacity-70"
+                          style={{
+                            backgroundColor: roleMeta.pillBg,
+                            borderColor: roleMeta.pillBorder,
+                          }}
+                        >
+                          <span
+                            className="text-[9px] font-extrabold leading-none"
+                            style={{ color: roleMeta.pillText }}
+                          >
+                            ×
+                          </span>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
 
@@ -386,14 +395,15 @@ export function CoupTableView({
 
         {/* Your_Hand_Bar */}
         <section className="flex h-[82px] w-full items-center justify-between rounded-[18px] border border-[#fde68aa6] bg-[#161020db] px-[12px] shadow-[0_6px_9px_rgba(0,0,0,0.65)]">
-          {/* My_2_Cards_Peek (press & hold or tap) */}
+          {/* My_2_Cards_Peek (strict press & hold) */}
           <button
             type="button"
             onPointerDown={() => setPeekingHand(true)}
             onPointerUp={() => setPeekingHand(false)}
             onPointerLeave={() => setPeekingHand(false)}
             onPointerCancel={() => setPeekingHand(false)}
-            className="relative h-[62px] w-[68px] shrink-0 select-none"
+            onContextMenu={(e) => e.preventDefault()}
+            className="relative h-[62px] w-[68px] shrink-0 select-none touch-none"
           >
             {[0, 1].map((idx) => {
               const role = myHand[idx]
@@ -429,13 +439,38 @@ export function CoupTableView({
           </button>
 
           {/* Hand_Center_Labels */}
-          <div className="flex flex-col items-start gap-[3px] text-right">
-            <span className="tabular-nums text-[13px] font-bold leading-normal text-white">
-              نفوذك السري ({myHand.length})
-            </span>
-            <span className="text-[9.5px] font-normal leading-normal text-[#c4c9d4]">
-              اضغط مطوّلاً على أوراقك للاطلاع
-            </span>
+          <div className="flex flex-1 flex-col items-start gap-[3px] px-[10px] text-right">
+            {peekingHand ? (
+              <>
+                <span className="text-[10px] font-semibold leading-normal text-[#fde68a]">
+                  بطاقاتك السرية:
+                </span>
+                <div className="flex flex-wrap items-center gap-[5px]">
+                  {myHand.map((role, i) => (
+                    <span
+                      key={`${role}-${i}`}
+                      className="rounded-full border px-[8px] py-[2px] text-[11px] font-bold leading-normal"
+                      style={{
+                        backgroundColor: COUP_ROLES[role].pillBg,
+                        borderColor: COUP_ROLES[role].pillBorder,
+                        color: COUP_ROLES[role].pillText,
+                      }}
+                    >
+                      {COUP_ROLES[role].nameAr}
+                    </span>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="tabular-nums text-[13px] font-bold leading-normal text-white">
+                  نفوذك السري ({myHand.length})
+                </span>
+                <span className="text-[9.5px] font-normal leading-normal text-[#c4c9d4]">
+                  اضغط مطوّلاً على أوراقك للاطلاع
+                </span>
+              </>
+            )}
           </div>
 
           {/* Pill_MyCoins */}

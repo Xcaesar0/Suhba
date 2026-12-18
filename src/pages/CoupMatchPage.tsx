@@ -122,6 +122,8 @@ export function CoupMatchPage() {
       {publicState.phase === 'deal' ? (
         <CoupDealView
           hand={secretState.hand}
+          players={publicState.players}
+          myPlayerId={effectiveUserId}
           dealConfirmed={Boolean(me?.dealConfirmed)}
           confirmedCount={confirmedCount}
           totalPlayers={publicState.players.length}
