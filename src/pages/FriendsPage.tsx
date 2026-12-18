@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Search, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import spotlightCone from '../assets/spotlight-cone.svg'
 import { AddFriendModal } from '../components/AddFriendModal'
 import { Avatar } from '../components/Avatar'
 import { FriendProfileModal } from '../components/FriendProfileModal'
@@ -73,22 +74,37 @@ export function FriendsPage() {
   )
 
   return (
-    <div className="relative min-h-dvh bg-[#050507] pb-28">
-      <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[420px] max-w-[430px] spotlight-white" />
+    <div
+      className="relative min-h-dvh overflow-x-hidden bg-[#050507] pb-[120px]"
+      style={{
+        backgroundImage:
+          'linear-gradient(180deg, #050507 0%, #08080A 50%, #050507 100%)',
+      }}
+    >
+      {/* Overhead Spotlight */}
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden">
+        <img
+          src={spotlightCone}
+          alt=""
+          className="h-full w-full scale-[1.22] object-cover object-top"
+        />
+      </div>
 
-      <main className="relative mx-auto max-w-[430px] space-y-3.5 px-4 pt-6">
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[16px] pt-[25px]">
         {/* Header */}
-        <header className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <header className="flex w-full items-center justify-between gap-[8px]">
+          <div className="flex items-center gap-[8px]">
             <Link
               to="/profile"
               aria-label="العودة"
-              className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/20 bg-[#0A0A0D]/80 text-white transition hover:border-white/40"
+              className="figma-rim-pill flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#0A0A0D]/80 text-white shadow-[0_6px_7px_rgba(0,0,0,0.65)] transition hover:brightness-110"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-[16px] w-[16px]" />
             </Link>
-            <h1 className="text-xl font-extrabold text-white">الأصدقاء</h1>
-            <span className="tabular-nums rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+            <h1 className="text-[20px] font-bold leading-normal text-white">
+              الأصدقاء
+            </h1>
+            <span className="tabular-nums rounded-full border border-[#ffffff1f] bg-[#ffffff12] px-[9px] py-[3px] text-[12px] font-bold leading-normal text-[#a1a1aa]">
               {counts.all}
             </span>
           </div>
@@ -96,27 +112,27 @@ export function FriendsPage() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            className="tabular-nums inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/45 bg-[#F59E0B]/10 px-3 py-1 text-xs font-bold text-[#FCD34D] transition hover:bg-[#F59E0B]/20"
+            className="tabular-nums inline-flex items-center gap-[6px] rounded-full border border-[#f59e0b66] bg-[#f59e0b1f] px-[11px] py-[5px] text-[12px] font-bold leading-normal text-[#fde68a] transition hover:bg-[#f59e0b33]"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
+            <span className="h-[6px] w-[6px] rounded-full bg-[#FBBF24]" />
             <span>طلبات ({incoming.length})</span>
           </button>
         </header>
 
-        {/* Search Pill */}
-        <div className="relative flex h-[46px] items-center rounded-full border border-white/25 bg-[#0A0A0D]/80 px-4">
-          <Search className="h-4 w-4 shrink-0 text-slate-400" />
+        {/* Search_Input */}
+        <div className="flex h-[44px] w-full items-center rounded-full border border-[#ffffff1a] bg-[#0d0d12d9] px-[14px]">
+          <Search className="h-[16px] w-[16px] shrink-0 text-[#71717a]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ابحث بالاسم أو الرمز #SUH..."
-            className="w-full bg-transparent px-3 text-xs text-white placeholder:text-[#71717A] focus:outline-none"
+            className="w-full bg-transparent px-[10px] text-[12px] font-normal leading-normal text-white placeholder:text-[#71717a] focus:outline-none"
           />
         </div>
 
-        {/* Filter Chips */}
-        <div className="flex items-center gap-2">
+        {/* Segmented_Filters */}
+        <div className="-my-[6px] flex items-center gap-[8px] py-[6px]">
           {(
             [
               { id: 'all', label: `الكل (${counts.all})` },
@@ -132,8 +148,8 @@ export function FriendsPage() {
                 onClick={() => setTab(item.id)}
                 className={
                   isActive
-                    ? 'btn-gold-3d tabular-nums px-3.5 py-1.5 text-[11px]'
-                    : 'tabular-nums rounded-full border border-white/20 bg-[#0A0A0D]/80 px-3.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-white/40'
+                    ? 'btn-gold-3d tabular-nums px-[12px] py-[7px] text-[12px] leading-normal'
+                    : 'tabular-nums rounded-full border border-[#ffffff1a] bg-[#0d0d12d9] px-[12px] py-[7px] text-[12px] font-medium leading-normal text-[#a1a1aa] transition hover:border-white/30'
                 }
               >
                 {item.label}
@@ -144,19 +160,19 @@ export function FriendsPage() {
 
         {/* Friends Sections */}
         {filteredFriends.length === 0 ? (
-          <div className="rounded-[24px] border border-white/15 bg-[#0B0B10]/90 px-6 py-10 text-center">
-            <Users className="mx-auto mb-3 h-8 w-8 text-slate-500" />
-            <p className="text-sm font-bold text-white">لا يوجد أصدقاء مطابقون</p>
-            <p className="mt-1 text-xs text-slate-400">
+          <div className="figma-rim rounded-[22px] bg-[#0d0d12e0] px-[20px] py-[36px] text-center shadow-[0_6px_7px_rgba(0,0,0,0.45)]">
+            <Users className="mx-auto mb-[10px] h-[30px] w-[30px] text-[#71717a]" />
+            <p className="text-[14px] font-bold text-white">لا يوجد أصدقاء مطابقون</p>
+            <p className="mt-[4px] text-[11px] text-[#a1a1aa]">
               أضف أصدقاءك عبر وسم{' '}
               <code dir="ltr" className="tabular-nums text-[#FBBF24]">#SUH-XXXX</code>
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="flex flex-col gap-[12px]">
             {onlineList.length > 0 && (
-              <div className="space-y-2">
-                <p className="tabular-nums text-xs font-bold text-emerald-400">
+              <div className="flex flex-col gap-[10px]">
+                <p className="tabular-nums text-[12px] font-bold leading-normal text-[#10b981]">
                   متصل الآن • {onlineList.length}
                 </p>
                 {onlineList.map((item) => (
@@ -164,21 +180,21 @@ export function FriendsPage() {
                     key={item.friendshipId}
                     type="button"
                     onClick={() => setSelectedFriend(item)}
-                    className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-3.5 py-3 text-right transition hover:border-white/30"
+                    className="flex h-[62px] w-full items-center justify-between rounded-[16px] border border-[#ffffff1f] bg-[#0d0d12e0] px-[14px] py-[10px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.45)] transition hover:border-white/30"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-[12px]">
                       <Avatar avatarId={item.profile.avatar_id} size="md" online />
-                      <div>
-                        <p className="text-sm font-bold text-white">
+                      <div className="flex flex-col gap-[3px]">
+                        <p className="text-[14px] font-bold leading-normal text-white">
                           {item.profile.nickname}
                         </p>
-                        <p className="text-[11px] font-medium text-emerald-400">
+                        <p className="text-[11px] font-normal leading-normal text-[#6ee7b7]">
                           متصل الآن
                         </p>
                       </div>
                     </div>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300">
-                      <ChevronLeft className="h-4 w-4" />
+                    <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full border border-[#ffffff1f] bg-[#ffffff0a] text-[#a1a1aa]">
+                      <ChevronLeft className="h-[14px] w-[14px]" />
                     </span>
                   </button>
                 ))}
@@ -186,32 +202,34 @@ export function FriendsPage() {
             )}
 
             {offlineList.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-bold text-slate-400">غير متصل</p>
+              <div className="flex flex-col gap-[10px]">
+                <p className="text-[12px] font-bold leading-normal text-[#71717a]">
+                  غير متصل
+                </p>
                 {offlineList.map((item) => (
                   <button
                     key={item.friendshipId}
                     type="button"
                     onClick={() => setSelectedFriend(item)}
-                    className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-3.5 py-3 text-right transition hover:border-white/30"
+                    className="flex h-[62px] w-full items-center justify-between rounded-[16px] border border-[#ffffff14] bg-[#0d0d12e0] px-[14px] py-[10px] text-right opacity-75 shadow-[0_6px_7px_rgba(0,0,0,0.45)] transition hover:opacity-100"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-[12px]">
                       <Avatar
                         avatarId={item.profile.avatar_id}
                         size="md"
                         online={false}
                       />
-                      <div>
-                        <p className="text-sm font-bold text-white">
+                      <div className="flex flex-col gap-[3px]">
+                        <p className="text-[14px] font-bold leading-normal text-white">
                           {item.profile.nickname}
                         </p>
-                        <code className="tabular-nums text-[11px] text-slate-400">
+                        <code dir="ltr" className="tabular-nums text-[11px] leading-normal text-[#71717a]">
                           {item.profile.tag}
                         </code>
                       </div>
                     </div>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300">
-                      <ChevronLeft className="h-4 w-4" />
+                    <span className="flex h-[28px] w-[28px] items-center justify-center rounded-full border border-[#ffffff1f] bg-[#ffffff0a] text-[#a1a1aa]">
+                      <ChevronLeft className="h-[14px] w-[14px]" />
                     </span>
                   </button>
                 ))}
@@ -220,11 +238,11 @@ export function FriendsPage() {
           </div>
         )}
 
-        {/* Bottom Add Friend Button */}
+        {/* Bottom Add Friend CTA */}
         <button
           type="button"
           onClick={() => setAddOpen(true)}
-          className="w-full rounded-full border border-[#F59E0B]/65 bg-[#0A0A0D]/90 py-3.5 text-sm font-bold text-[#FDE68A] transition hover:bg-[#F59E0B]/10"
+          className="flex h-[48px] w-full items-center justify-center rounded-full border border-[#f59e0b80] bg-[#0a0a0d]/90 text-[13px] font-bold leading-normal text-[#fde68a] transition hover:bg-[#f59e0b14]"
         >
           + إضافة صديق
         </button>
