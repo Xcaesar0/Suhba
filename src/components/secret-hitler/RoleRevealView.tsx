@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { BookOpen, Check, Clock, EyeOff, Fingerprint, Shield, User } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { Check, Clock, User } from 'lucide-react'
 import type { HitlerPublicState, HitlerSecretState } from '../../lib/secretHitler/types'
-import { HITLER_ROLE_BACK, HITLER_ROLE_CARDS } from './hitlerAssets'
 
 interface RoleRevealViewProps {
   publicState: HitlerPublicState
@@ -10,6 +10,12 @@ interface RoleRevealViewProps {
   submitting: boolean
   onConfirmRole: () => void
   onOpenRulebook: () => void
+}
+
+const ROLE_CARD_URLS: Record<HitlerSecretState['myRole'], string> = {
+  liberal: '/assets/secret-hitler/liberal-role.png',
+  fascist: '/assets/secret-hitler/fascist-role.png',
+  fuhrer: '/assets/secret-hitler/fuhrer-role.png',
 }
 
 const ROLE_TITLES: Record<HitlerSecretState['myRole'], string> = {
@@ -33,53 +39,158 @@ export function RoleRevealView({
   const confirmed = Boolean(me?.roleConfirmed)
   const confirmedCount = publicState.players.filter((p) => p.roleConfirmed).length
 
+  useEffect(() => {
+    if (!holding) return
+    const hide = () => setHolding(false)
+    window.addEventListener('pointerup', hide)
+    window.addEventListener('pointercancel', hide)
+    window.addEventListener('blur', hide)
+    return () => {
+      window.removeEventListener('pointerup', hide)
+      window.removeEventListener('pointercancel', hide)
+      window.removeEventListener('blur', hide)
+    }
+  }, [holding])
+
   const startHold = () => {
     setHolding(true)
     setHasPeeked(true)
   }
   const endHold = () => setHolding(false)
 
-  return (
-    <div className="relative flex min-h-dvh w-full flex-col justify-between px-[18px] pb-[24px] pt-[18px]">
-      {/* Top Header (05A / 05B) */}
-      <div className="flex items-center justify-between gap-[10px]">
-        <div className="figma-rim-gold inline-flex items-center gap-[7px] rounded-full bg-[#121115]/95 px-[14px] py-[7px] shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
-          <Shield className="h-[14px] w-[14px] text-[#f5b841]" />
-          <span className="text-[12.5px] font-bold text-[#f3f4f6]">
-            توزيع الأدوار السرية
-          </span>
-        </div>
+  const isLiberal = secretState.myParty === 'liberal'
 
-        <button
-          type="button"
-          onClick={onOpenRulebook}
-          aria-label="قواعد اللعبة"
-          className="figma-rim flex size-[38px] items-center justify-center rounded-full bg-[#121216]/90 text-[#f5b841] transition hover:bg-white/[0.1]"
-        >
-          <BookOpen className="h-[17px] w-[17px]" />
-        </button>
+  return (
+    <div
+      dir="rtl"
+      className="relative mx-auto flex min-h-dvh w-full max-w-[390px] flex-col justify-between overflow-x-clip bg-[#050507] px-[20px] pb-[16px] pt-[25px] md:max-w-[640px]"
+    >
+      {/* Rotated Wood Tabletop Background (05A 64:68) */}
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden">
+        <div className="flex-none rotate-90">
+          <div className="relative h-[390px] w-[844px] md:h-[640px] md:w-[1024px]">
+            <img
+              alt=""
+              src="/assets/secret-hitler/role-wood-tabletop.svg"
+              className="absolute inset-0 block size-full max-w-none object-cover opacity-85"
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Center Stage */}
-      <div className="my-auto flex flex-col items-center py-[10px]">
-        {/* Warning Pill: Amber on 05A, Crimson on 05B */}
+      {/* Vignette_Outer_Darkness (05A 73:21) */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 56% 56% at 50% 53%, rgba(5,5,7,0.05) 0%, rgba(5,5,7,0.35) 48%, rgba(5,5,7,0.88) 100%)',
+        }}
+      />
+
+      {/* Glow_CardCentered_Spotlight (05A 73:22 / 05B 73:44) */}
+      <img
+        src={
+          holding && !isLiberal
+            ? '/assets/secret-hitler/role-spotlight-red.svg'
+            : '/assets/secret-hitler/role-spotlight-amber.svg'
+        }
+        alt=""
+        aria-hidden
+        className="pointer-events-none fixed left-1/2 top-0 h-[844px] w-[472px] -translate-x-1/2 object-cover opacity-90 transition-opacity duration-200"
+      />
+      {holding && isLiberal && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed left-1/2 top-[180px] h-[380px] w-[340px] -translate-x-1/2 rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(5,5,7,0) 72%)',
+          }}
+        />
+      )}
+
+      {/* Top Header + Privacy Banner (05A / 05B) */}
+      <div className="relative z-10 flex w-full flex-col items-center gap-[16px]">
+        <div className="flex h-[38px] w-full items-center justify-between">
+          {/* Right in RTL: Badge_SecretDistribution (162x33) */}
+          <div
+            className="flex h-[33px] items-center gap-[7px] rounded-full border border-[#ffffff61] px-[14px] backdrop-blur-[9px] drop-shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+            }}
+          >
+            <img
+              src="/assets/secret-hitler/icon-shield-lock.svg"
+              alt=""
+              className="size-[14px]"
+            />
+            <span className="text-[12px] font-bold text-white">
+              توزيع الأدوار السرية
+            </span>
+          </div>
+
+          {/* Left in RTL: Btn_Rulebook (38x38) */}
+          <button
+            type="button"
+            onClick={onOpenRulebook}
+            aria-label="قواعد اللعبة"
+            className="flex size-[38px] items-center justify-center rounded-full border border-[#ffffff57] backdrop-blur-[8px] drop-shadow-[0_6px_7px_rgba(0,0,0,0.65)] transition hover:bg-white/[0.1]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+            }}
+          >
+            <img
+              src="/assets/secret-hitler/icon-open-book.svg"
+              alt=""
+              className="size-[15px]"
+            />
+          </button>
+        </div>
+
+        {/* Privacy Warning / Release-to-Hide Pill */}
         {holding ? (
-          <div className="mb-[18px] inline-flex items-center gap-[7px] rounded-full border border-[#ef444466] bg-[#1e0c0ef0] px-[15px] py-[7px]">
-            <Fingerprint className="h-[14px] w-[14px] shrink-0 text-[#f87171]" />
-            <span className="text-[11.5px] font-bold text-[#fecaca]">
+          <div
+            className="flex h-[30px] items-center gap-[8px] rounded-full border border-[#ef44448c] px-[16px] backdrop-blur-[8px]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(239, 68, 68, 0.14) 0%, rgba(239, 68, 68, 0.14) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+            }}
+          >
+            <img
+              src="/assets/secret-hitler/icon-fingerprint.svg"
+              alt=""
+              className="size-[14px]"
+            />
+            <span className="text-[11px] font-semibold text-[#fecaca]">
               ارفع إصبعك لإخفاء البطاقة فوراً
             </span>
           </div>
         ) : (
-          <div className="mb-[18px] inline-flex items-center gap-[7px] rounded-full border border-[#f5b8414d] bg-[#19130be6] px-[15px] py-[7px]">
-            <EyeOff className="h-[14px] w-[14px] shrink-0 text-[#fbbf24]" />
-            <span className="text-[11.5px] font-bold text-[#fde68a]">
+          <div
+            className="flex h-[30px] items-center gap-[8px] rounded-full border border-[#fbbf2459] px-[16px] backdrop-blur-[8px]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.1) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.78) 0%, rgba(10, 10, 13, 0.78) 100%)',
+            }}
+          >
+            <img
+              src="/assets/secret-hitler/icon-eye-off.svg"
+              alt=""
+              className="size-[14px]"
+            />
+            <span className="text-[11px] font-semibold text-[#fde68a]">
               تأكد أن لا أحد ينظر إلى شاشتك
             </span>
           </div>
         )}
+      </div>
 
-        {/* Hold-to-Reveal Card (2:3) */}
+      {/* Stage_SecretCardCenter */}
+      <div className="relative z-10 my-auto flex flex-col items-center py-[10px]">
+        {/* 3D Perspective Card (246 x 358 px, r = 22px) */}
         <div
           role="button"
           tabIndex={0}
@@ -89,53 +200,80 @@ export function RoleRevealView({
           onPointerLeave={endHold}
           onPointerCancel={endHold}
           onContextMenu={(e) => e.preventDefault()}
-          className="group relative w-[224px] cursor-pointer select-none touch-none transition-transform duration-150 active:scale-[0.985] md:w-[246px]"
+          className="relative h-[358px] w-[246px] cursor-pointer select-none touch-none"
+          style={{ perspective: '1000px' }}
         >
-          <div
-            className="pointer-events-none absolute -inset-[16px] rounded-[28px] opacity-85 blur-[22px] transition-colors duration-200"
-            style={{
-              background: !holding
-                ? 'radial-gradient(circle, rgba(245,184,65,0.22) 0%, rgba(0,0,0,0) 72%)'
-                : secretState.myParty === 'liberal'
-                  ? 'radial-gradient(circle, rgba(56,189,248,0.34) 0%, rgba(0,0,0,0) 72%)'
-                  : 'radial-gradient(circle, rgba(239,68,68,0.38) 0%, rgba(0,0,0,0) 72%)',
-            }}
-          />
+          <motion.div
+            animate={{ rotateY: holding ? 180 : 0, scale: holding ? 1.01 : 1 }}
+            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            className="relative size-full"
+            style={{ transformStyle: 'preserve-3d' }}
+          >
+            {/* Face-Down Back (05A) */}
+            <div
+              className="absolute inset-0 overflow-hidden rounded-[22px] border border-[#fde68a73] bg-[#0a0a0d]"
+              style={{
+                backfaceVisibility: 'hidden',
+                boxShadow:
+                  '0px 0px 26px 0px rgba(245,158,11,0.16), 0px 20px 38px 0px rgba(0,0,0,0.85)',
+              }}
+            >
+              <img
+                src="/assets/secret-hitler/role-back.png"
+                alt="هوية سرية"
+                draggable={false}
+                className="pointer-events-none size-full select-none object-cover"
+              />
+            </div>
 
-          <div className="figma-rim-gold relative aspect-[2/3] w-full overflow-hidden rounded-[22px] bg-[#0e0e13] shadow-[0_24px_48px_rgba(0,0,0,0.88)]">
-            <img
-              src={holding ? HITLER_ROLE_CARDS[secretState.myRole] : HITLER_ROLE_BACK}
-              alt={holding ? ROLE_TITLES[secretState.myRole] : 'هوية سرية'}
-              draggable={false}
-              className="pointer-events-none h-full w-full select-none object-cover"
-            />
-          </div>
+            {/* Revealed Role Front (05B) */}
+            <div
+              className={`absolute inset-0 overflow-hidden rounded-[22px] border bg-[#0a0a0d] ${
+                isLiberal ? 'border-[#7dd3fc99]' : 'border-[#fca5a599]'
+              }`}
+              style={{
+                backfaceVisibility: 'hidden',
+                transform: 'rotateY(180deg)',
+                boxShadow: isLiberal
+                  ? '0px 0px 28px 0px rgba(56,189,248,0.28), 0px 20px 38px 0px rgba(0,0,0,0.85)'
+                  : '0px 0px 28px 0px rgba(239,68,68,0.25), 0px 20px 38px 0px rgba(0,0,0,0.85)',
+              }}
+            >
+              <img
+                src={ROLE_CARD_URLS[secretState.myRole]}
+                alt={ROLE_TITLES[secretState.myRole]}
+                draggable={false}
+                className="pointer-events-none size-full select-none object-cover"
+              />
+            </div>
+          </motion.div>
         </div>
 
-        {/* Below Card: Instruction Pill (05A) OR Allies Card (05B) */}
-        <div className="mt-[18px] w-full max-w-[354px]">
+        {/* Below-Card Reserved Slot (96px min-height so card never jumps) */}
+        <div className="mt-[18px] flex min-h-[96px] w-full max-w-[350px] flex-col items-center justify-start">
           {holding ? (
             <div
-              className={`rounded-[18px] border px-[14px] py-[12px] ${
-                secretState.myParty === 'liberal'
-                  ? 'border-[#38bdf84d] bg-[#0b1520f2]'
-                  : 'border-[#ef44444d] bg-[#190c0ef2]'
+              className={`w-full rounded-[18px] border p-[14px] backdrop-blur-[10px] drop-shadow-[0_6px_7px_rgba(0,0,0,0.65)] ${
+                isLiberal ? 'border-[#38bdf87a]' : 'border-[#fca5a57a]'
               }`}
+              style={{
+                backgroundImage: isLiberal
+                  ? 'linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0.08) 100%), linear-gradient(90deg, rgba(10, 12, 16, 0.88) 0%, rgba(10, 12, 16, 0.88) 100%)'
+                  : 'linear-gradient(90deg, rgba(239, 68, 68, 0.06) 0%, rgba(239, 68, 68, 0.06) 100%), linear-gradient(90deg, rgba(13, 10, 11, 0.86) 0%, rgba(13, 10, 11, 0.86) 100%)',
+              }}
             >
-              <div className="mb-[8px] flex items-center justify-between">
-                <span className="inline-flex items-center gap-[6px] text-[12.5px] font-extrabold text-white">
-                  <Shield
-                    className={`h-[14px] w-[14px] ${
-                      secretState.myParty === 'liberal'
-                        ? 'text-[#38bdf8]'
-                        : 'text-[#f87171]'
-                    }`}
-                  />
-                  {secretState.myRole === 'liberal'
-                    ? 'دورك: ليبرالي'
+              <div className="mb-[10px] flex items-center gap-[6px]">
+                <img
+                  src="/assets/secret-hitler/icon-secret-shield.svg"
+                  alt=""
+                  className="size-[13px]"
+                />
+                <span className="text-[11.5px] font-bold text-white">
+                  {isLiberal
+                    ? 'دورك: ليبرالي (حزب الليبراليين)'
                     : secretState.knownFascists.length > 0
                       ? 'حلفاؤك السريون في المجلس'
-                      : 'دورك: الفوهر'}
+                      : 'دورك: الفوهر (الزعيم السري)'}
                 </span>
               </div>
 
@@ -144,21 +282,32 @@ export function RoleRevealView({
                   {secretState.knownFascists.map((ally) => (
                     <div
                       key={ally.playerId}
-                      className="flex items-center justify-between gap-[6px] rounded-[12px] border border-white/10 bg-[#0e0e13]/90 px-[8px] py-[7px]"
+                      className={`flex h-[42px] items-center justify-between gap-[6px] rounded-[14px] border bg-[#050507a6] px-[8px] ${
+                        ally.role === 'fuhrer'
+                          ? 'border-[#fbbf2452]'
+                          : 'border-[#ef444452]'
+                      }`}
                     >
                       <div className="flex min-w-0 items-center gap-[6px]">
-                        <span className="flex size-[24px] shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06]">
-                          <User className="h-[12px] w-[12px] text-[#d1d5db]" />
+                        <span
+                          className={`flex size-[28px] shrink-0 items-center justify-center rounded-full border bg-[#121217f2] ${
+                            ally.role === 'fuhrer'
+                              ? 'border-[#fbbf248c]'
+                              : 'border-[#f871718c]'
+                          }`}
+                        >
+                          <User className="h-[12px] w-[12px] text-[#a1a1aa]" />
                         </span>
-                        <span className="truncate text-[11.5px] font-bold text-white">
+                        <span className="truncate text-[9.5px] font-bold text-white">
                           {ally.nickname}
                         </span>
                       </div>
+
                       <span
-                        className={`shrink-0 rounded-full px-[7px] py-[2px] text-[9.5px] font-bold ${
+                        className={`shrink-0 rounded-full border px-[7px] py-[1.5px] text-[8.5px] font-bold ${
                           ally.role === 'fuhrer'
-                            ? 'border border-[#f5b8414d] bg-[#2a1f0a] text-[#fde68a]'
-                            : 'border border-[#ef44444d] bg-[#2a0f12] text-[#fca5a5]'
+                            ? 'border-[#fbbf2480] bg-[#f59e0b33] text-[#fde68a]'
+                            : 'border-[#f8717180] bg-[#ef444433] text-[#fecaca]'
                         }`}
                       >
                         {ally.role === 'fuhrer' ? 'الفوهر' : 'فاشي'}
@@ -167,21 +316,37 @@ export function RoleRevealView({
                   ))}
                 </div>
               ) : (
-                <p className="text-[11.5px] leading-[1.55] text-[#d1d5db]">
-                  {secretState.myRole === 'liberal'
-                    ? 'هدفك تمرير 5 قوانين ليبرالية أو إعدام الفوهر.'
-                    : 'أنت الفوهر — في الجلسات الكبيرة لا تعرف هوية الفاشيين، اكسب ثقة المجلس.'}
+                <p className="text-[11.5px] leading-[1.55] text-[#cbd5e1]">
+                  {isLiberal
+                    ? 'هدفك: إقرار 5 قوانين ليبرالية أو كشف الفوهر.'
+                    : 'أنت الفوهر — في الجلسات الكبيرة (7–10 لاعبين) لا تعرف هوية الفاشيين.'}
                 </p>
               )}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-[10px]">
-              <div className="figma-rim inline-flex items-center gap-[8px] rounded-full bg-[#131318f2] px-[18px] py-[10px] shadow-[0_10px_24px_rgba(0,0,0,0.6)]">
-                <Fingerprint className="h-[15px] w-[15px] text-[#f5b841]" />
-                <span className="text-[12.5px] font-bold text-[#f3f4f6]">
+            <div className="flex w-full flex-col items-center gap-[10px]">
+              <button
+                type="button"
+                onPointerDown={startHold}
+                onPointerUp={endHold}
+                onPointerLeave={endHold}
+                onPointerCancel={endHold}
+                onContextMenu={(e) => e.preventDefault()}
+                className="flex h-[44px] w-[282px] select-none touch-none items-center justify-center gap-[8px] rounded-full border border-[#ffffff66] backdrop-blur-[10px] drop-shadow-[0_6px_7px_rgba(0,0,0,0.65)] transition active:scale-95"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+                }}
+              >
+                <img
+                  src="/assets/secret-hitler/icon-touch-hold.svg"
+                  alt=""
+                  className="size-[16px]"
+                />
+                <span className="text-[11.5px] font-bold text-white">
                   اضغط مطولاً على البطاقة لكشف دورك
                 </span>
-              </div>
+              </button>
 
               {confirmed && (
                 <div className="flex flex-wrap items-center justify-center gap-[5px]">
@@ -209,23 +374,46 @@ export function RoleRevealView({
         </div>
       </div>
 
-      {/* Bottom Confirm Capsule (05A dimmed until peeked, 05B bright gold) */}
-      <div className="rounded-full border border-white/10 bg-[#0d0d11]/95 p-[5px]">
+      {/* Bar_BottomConfirmSticky (05A 72:30 / 05B 72:61) */}
+      <div
+        className="relative z-10 flex h-[68px] w-full items-center justify-center rounded-[24px] border border-[#ffffff4d] px-[16px] py-[10px] backdrop-blur-[13px] drop-shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
+        style={{
+          backgroundImage:
+            'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+        }}
+      >
         {!confirmed ? (
           <button
             type="button"
             disabled={submitting}
             onClick={onConfirmRole}
-            className={`w-full rounded-full py-[13px] text-[14.5px] font-extrabold transition ${
+            className={`relative flex h-[52px] w-full items-center justify-center rounded-full px-[20px] transition ${
               hasPeeked
-                ? 'btn-gold-3d text-[#110d05]'
-                : 'border border-[#f5b84140] bg-[#2a1d0c] text-[#fde68a] hover:bg-[#36250f]'
-            } disabled:opacity-60`}
+                ? 'border border-[#fef08abf] drop-shadow-[0_6px_7px_rgba(0,0,0,0.65)] active:scale-[0.98]'
+                : 'border border-[#f59e0b73] bg-gradient-to-b from-[#78350fb3] to-[#451a03cc] opacity-70 hover:opacity-90'
+            } disabled:opacity-50`}
           >
-            فهمت، اخفِ البطاقة وابدأ
+            {hasPeeked && (
+              <>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-[#fde047] via-[#f59e0b] to-[#b45309]"
+                />
+                <div className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_-2px_2px_0_rgba(120,53,15,0.65),inset_0_1px_1px_0_rgba(255,255,255,0.55)]" />
+              </>
+            )}
+            <span
+              className={`relative z-10 text-center ${
+                hasPeeked
+                  ? 'text-[14px] font-extrabold text-[#050507]'
+                  : 'text-[13px] font-bold text-[#fde68a]'
+              }`}
+            >
+              فهمت، اخفِ البطاقة وابدأ
+            </span>
           </button>
         ) : (
-          <div className="rounded-full bg-[#111514] py-[11px] text-center">
+          <div className="w-full rounded-full bg-[#111514] py-[11px] text-center">
             <p className="tabular-nums text-[12.5px] font-bold text-[#6ee7b7]">
               تم التأكيد ({confirmedCount} / {publicState.players.length}) — بانتظار البقية...
             </p>

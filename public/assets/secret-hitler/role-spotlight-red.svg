@@ -1,0 +1,32 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="496" height="844" viewBox="0 0 496 844" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Glow_CardCentered_Spotlight">
+<g id="Halo_CrimsonRed" filter="url(#filter0_f_0_47)">
+<ellipse cx="248" cy="317" rx="210" ry="250" fill="url(#paint0_radial_0_47)"/>
+</g>
+<g id="Halo_SubtleGoldCore" filter="url(#filter1_f_0_47)">
+<ellipse cx="248" cy="317" rx="145" ry="180" fill="url(#paint1_radial_0_47)"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_47" x="0" y="29" width="496" height="576" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="19" result="effect1_foregroundBlur_0_47"/>
+</filter>
+<filter id="filter1_f_0_47" x="73" y="107" width="350" height="420" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="15" result="effect1_foregroundBlur_0_47"/>
+</filter>
+<radialGradient id="paint0_radial_0_47" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(248 317) scale(210 250)">
+<stop stop-color="#C83232" stop-opacity="0.28"/>
+<stop offset="0.48" stop-color="#C83232" stop-opacity="0.1"/>
+<stop offset="1" stop-color="#C83232" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="paint1_radial_0_47" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(248 317) scale(145 180)">
+<stop stop-color="#F5C451" stop-opacity="0.13"/>
+<stop offset="0.6" stop-color="#F5C451" stop-opacity="0.04"/>
+<stop offset="1" stop-color="#F5C451" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>
