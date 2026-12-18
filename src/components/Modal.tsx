@@ -21,7 +21,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
           onClick={onClose}
         >
           <motion.div
-            className="glass-overlay relative w-full max-w-[390px] rounded-[28px] border border-[#F3DA99]/30 p-6 text-right"
+            className="glass-overlay figma-rim-gold relative w-full max-w-[390px] rounded-[28px] p-6 text-right"
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}

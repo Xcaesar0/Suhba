@@ -118,8 +118,8 @@ export function HomePage() {
           'linear-gradient(180deg, #050507 0%, #08080A 50%, #050507 100%)',
       }}
     >
-      {/* Exact Figma Overhead_Spotlight_Group (390x560) */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[560px] w-full max-w-[390px] overflow-hidden">
+      {/* Exact Figma Overhead_Spotlight_Group (390x560) with progressive mask */}
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[560px] w-full max-w-[390px] overflow-hidden">
         <img
           src={spotlightCone}
           alt=""
@@ -133,7 +133,7 @@ export function HomePage() {
           {/* Header_RightProfile */}
           <div className="flex items-center gap-[8px]">
             <div
-              className="relative flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-[#f59e0b8c] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.16)]"
+              className="figma-rim-gold relative flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)]"
               style={{
                 backgroundImage:
                   'linear-gradient(90deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.1) 100%), linear-gradient(90deg, rgba(16, 16, 20, 0.94) 0%, rgba(16, 16, 20, 0.94) 100%)',
@@ -164,7 +164,7 @@ export function HomePage() {
             <Link
               to="/friends"
               aria-label="الإشعارات وطلبات الصداقة"
-              className="relative flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#ffffff5c] bg-[#0A0A0D]/80 text-white shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.16)] transition hover:border-white/50"
+              className="figma-rim-pill relative flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#0A0A0D]/80 text-white shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:brightness-110"
             >
               <Bell className="h-[15px] w-[15px]" />
               <span className="absolute top-[7px] right-[7px] h-[5px] w-[5px] rounded-full bg-rose-500" />
@@ -179,7 +179,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setJoinOpen(true)}
-              className="flex h-[46px] flex-1 items-center gap-[8px] rounded-full border border-[#ffffff6b] px-[16px] py-[12px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:border-white/60"
+              className="figma-rim-pill flex h-[46px] flex-1 items-center gap-[8px] rounded-full px-[16px] py-[12px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-[9px] transition hover:brightness-110"
               style={{
                 backgroundImage:
                   'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.78) 0%, rgba(10, 10, 13, 0.78) 100%)',
@@ -206,7 +206,7 @@ export function HomePage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className="flex w-full items-center justify-between gap-[12px] rounded-[22px] border border-[#ffffff7a] p-[16px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[11px]"
+            className="figma-rim flex w-full items-center justify-between gap-[12px] rounded-[22px] p-[16px] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[11px]"
             style={{
               backgroundImage:
                 'linear-gradient(90deg, rgba(245, 158, 11, 0.06) 0%, rgba(245, 158, 11, 0.06) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.78) 0%, rgba(10, 10, 13, 0.78) 100%)',
@@ -259,7 +259,7 @@ export function HomePage() {
                   className={
                     isActive
                       ? 'btn-gold-3d shrink-0 px-[11px] py-[6px] text-[11px] leading-normal'
-                      : 'shrink-0 rounded-full border border-[#ffffff3d] px-[11px] py-[6px] text-[11px] font-medium leading-normal text-[#d4d4d8] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[7px] transition hover:border-white/40'
+                      : 'figma-rim-pill shrink-0 rounded-full px-[11px] py-[6px] text-[11px] font-medium leading-normal text-[#d4d4d8] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-[7px] transition hover:brightness-110'
                   }
                   style={
                     isActive
@@ -279,7 +279,7 @@ export function HomePage() {
           {/* Card_Featured_SecretHitler */}
           {showHitlerHero && (
             <div
-              className="flex w-full items-center justify-between gap-[10px] rounded-[22px] border border-[#ffffff61] p-[16px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[11px]"
+              className="figma-rim-crimson flex w-full items-center justify-between gap-[10px] rounded-[22px] p-[16px] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[11px]"
               style={{
                 backgroundImage:
                   'linear-gradient(150.74deg, rgba(26, 14, 16, 0.88) 0%, rgba(12, 10, 12, 0.86) 40.74%, rgba(23, 17, 11, 0.88) 74.07%)',
@@ -342,10 +342,10 @@ export function HomePage() {
                       handleCreateRoom('coup')
                     }
                   }}
-                  className={`relative flex h-[173px] flex-col items-center justify-between rounded-[22px] border border-[#ffffff57] p-[14px] text-center shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[10px] transition ${
+                  className={`relative flex h-[173px] flex-col items-center justify-between rounded-[22px] p-[14px] text-center shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-[10px] transition ${
                     game.active
-                      ? 'cursor-pointer hover:border-[#8B5CF6]/60 active:scale-[0.99]'
-                      : 'cursor-default'
+                      ? 'figma-rim-violet cursor-pointer hover:brightness-110 active:scale-[0.99]'
+                      : 'figma-rim cursor-default'
                   }`}
                   style={{ backgroundImage: game.cardGradient }}
                 >

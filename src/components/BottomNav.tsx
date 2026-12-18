@@ -29,7 +29,7 @@ export function BottomNav() {
         className="fixed bottom-[18px] inset-x-0 z-40 mx-auto w-[calc(100%-32px)] max-w-[358px]"
       >
         <div
-          className="flex h-[68px] items-center justify-between rounded-[28px] border border-[#ffffff47] px-[18px] py-[8px] shadow-[0_6px_14px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.14)] backdrop-blur-[13px]"
+          className="figma-rim flex h-[68px] items-center justify-between rounded-[28px] px-[18px] py-[8px] shadow-[0_6px_14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[13px]"
           style={{
             backgroundImage:
               'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
