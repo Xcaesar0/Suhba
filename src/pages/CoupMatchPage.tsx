@@ -1,17 +1,23 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CoupChallengePrompt } from '../components/coup/CoupChallengePrompt'
 import { CoupChallengeResultView } from '../components/coup/CoupChallengeResultView'
 import { CoupDealView } from '../components/coup/CoupDealView'
+import { CoupEliminatedView } from '../components/coup/CoupEliminatedView'
+import { CoupExchangeModal } from '../components/coup/CoupExchangeModal'
 import { CoupLoseInfluenceModal } from '../components/coup/CoupLoseInfluenceModal'
 import { CoupTableView } from '../components/coup/CoupTableView'
+import { CoupVictoryView } from '../components/coup/CoupVictoryView'
+import { CoupWaitingStateView } from '../components/coup/CoupWaitingStateView'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
 import { useAuth } from '../context/AuthContext'
 import { useCoupGame } from '../hooks/useCoupGame'
+import { supabase } from '../lib/supabase'
 
 export function CoupMatchPage() {
   const { matchId } = useParams<{ matchId: string }>()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const {
     publicState,
@@ -28,9 +34,11 @@ export function CoupMatchPage() {
     block,
     challenge,
     loseInfluence,
+    exchangeSelect,
   } = useCoupGame(matchId)
 
   const [dismissedChallengeId, setDismissedChallengeId] = useState<string | null>(null)
+  const [spectating, setSpectating] = useState(false)
 
   if (loading) {
     return (
@@ -64,6 +72,36 @@ export function CoupMatchPage() {
     !activeChallengeResult &&
     publicState.phase === 'lose_influence' &&
     publicState.pendingAction?.loserId === user.id
+  const isMyExchange =
+    !activeChallengeResult &&
+    publicState.phase === 'exchange_select' &&
+    publicState.pendingAction?.actorId === user.id
+  const showWaitingState =
+    !activeChallengeResult &&
+    Boolean(me?.alive) &&
+    ((publicState.phase === 'exchange_select' &&
+      publicState.pendingAction?.actorId !== user.id) ||
+      (publicState.phase === 'lose_influence' &&
+        publicState.pendingAction?.loserId !== user.id))
+  const showEliminated =
+    !activeChallengeResult &&
+    publicState.phase !== 'finished' &&
+    me != null &&
+    !me.alive &&
+    !spectating
+
+  const handleReturnToLobby = async () => {
+    const { data: room } = await supabase
+      .from('rooms')
+      .select('code')
+      .eq('id', publicState.roomId)
+      .maybeSingle()
+    if (room?.code) {
+      navigate(`/lobby/${room.code}`)
+    } else {
+      navigate('/')
+    }
+  }
 
   return (
     <>
@@ -75,6 +113,14 @@ export function CoupMatchPage() {
           totalPlayers={publicState.players.length}
           busy={actionBusy}
           onConfirmDeal={() => void confirmDeal()}
+        />
+      ) : publicState.phase === 'finished' ? (
+        <CoupVictoryView
+          publicState={publicState}
+          myPlayerId={user.id}
+          myHand={secretState.hand}
+          onReturnToLobby={() => void handleReturnToLobby()}
+          onReturnHome={() => navigate('/')}
         />
       ) : (
         <>
@@ -109,6 +155,27 @@ export function CoupMatchPage() {
               reason={publicState.pendingAction?.loseReason}
               busy={actionBusy}
               onConfirmLose={loseInfluence}
+            />
+          )}
+          {isMyExchange && (
+            <CoupExchangeModal
+              options={secretState.exchangeOptions ?? secretState.hand}
+              keepCount={secretState.hand.length}
+              busy={actionBusy}
+              onConfirmExchange={exchangeSelect}
+            />
+          )}
+          {showWaitingState && (
+            <CoupWaitingStateView
+              publicState={publicState}
+              myHand={secretState.hand}
+            />
+          )}
+          {showEliminated && (
+            <CoupEliminatedView
+              revealedCards={me.revealedCards}
+              onSpectate={() => setSpectating(true)}
+              onLeaveRoom={() => void handleReturnToLobby()}
             />
           )}
         </>

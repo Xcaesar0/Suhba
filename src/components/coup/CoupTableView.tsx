@@ -8,7 +8,7 @@ import {
   type CoupPublicState,
   type CoupRole,
 } from '../../lib/coupEngine'
-import { Modal } from '../Modal'
+import { CoupRulebookModal } from './CoupRulebookModal'
 import { CoupTargetSelectView } from './CoupTargetSelectView'
 import {
   COUP_CARD_BACK,
@@ -572,22 +572,8 @@ export function CoupTableView({
         </p>
       </div>
 
-      {/* Rulebook Modal */}
-      <Modal open={rulesOpen} onClose={() => setRulesOpen(false)} title="قوانين انقلاب (Coup)">
-        <div className="space-y-2.5 text-xs text-slate-300">
-          {(Object.values(COUP_ROLES)).map((r) => (
-            <div
-              key={r.id}
-              className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0b0a0f] px-3 py-2.5"
-            >
-              <span className="font-bold" style={{ color: r.pillText }}>
-                {r.nameAr}
-              </span>
-              <span className="tabular-nums text-[11px] text-slate-300">{r.abilityAr}</span>
-            </div>
-          ))}
-        </div>
-      </Modal>
+      {/* 07_Coup_Rulebook_Modal */}
+      <CoupRulebookModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
 
       {/* Roster & Logs Drawer */}
       {rosterOpen && (
