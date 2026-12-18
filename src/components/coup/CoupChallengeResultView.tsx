@@ -25,6 +25,8 @@ interface CoupChallengeResultViewProps {
   result: CoupChallengeResult
   publicState: CoupPublicState
   myPlayerId: string
+  initialStep?: 'verdict' | 'replace'
+  disableAutoAdvance?: boolean
   onDismiss: () => void
 }
 
@@ -32,9 +34,11 @@ export function CoupChallengeResultView({
   result,
   publicState,
   myPlayerId,
+  initialStep = 'verdict',
+  disableAutoAdvance = false,
   onDismiss,
 }: CoupChallengeResultViewProps) {
-  const [step, setStep] = useState<'verdict' | 'replace'>('verdict')
+  const [step, setStep] = useState<'verdict' | 'replace'>(initialStep)
   const [countdown, setCountdown] = useState(result.verdict === 'truth' ? 4 : 10)
 
   const claimant = publicState.players.find((p) => p.playerId === result.claimantId)
@@ -50,12 +54,12 @@ export function CoupChallengeResultView({
   const canShowReplace = result.verdict === 'truth' && result.needsReplacement && isClaimant
 
   useEffect(() => {
-    setStep('verdict')
+    setStep(initialStep)
     setCountdown(result.verdict === 'truth' ? 4 : 10)
-  }, [result.id, result.verdict])
+  }, [initialStep, result.id, result.verdict])
 
   useEffect(() => {
-    if (step !== 'verdict') return
+    if (step !== 'verdict' || disableAutoAdvance) return
     const timer = window.setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
@@ -66,9 +70,10 @@ export function CoupChallengeResultView({
       })
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [step, result.id])
+  }, [disableAutoAdvance, step, result.id])
 
   useEffect(() => {
+    if (disableAutoAdvance) return
     if (step === 'verdict' && countdown === 0) {
       if (canShowReplace) {
         setStep('replace')
@@ -76,7 +81,7 @@ export function CoupChallengeResultView({
         onDismiss()
       }
     }
-  }, [canShowReplace, countdown, onDismiss, step])
+  }, [canShowReplace, countdown, disableAutoAdvance, onDismiss, step])
 
   const handleContinue = () => {
     if (step === 'verdict' && canShowReplace) {

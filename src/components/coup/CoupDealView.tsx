@@ -15,6 +15,7 @@ interface CoupDealViewProps {
   confirmedCount: number
   totalPlayers: number
   busy: boolean
+  initialRevealed?: boolean
   onConfirmDeal: () => void
 }
 
@@ -24,10 +25,11 @@ export function CoupDealView({
   confirmedCount,
   totalPlayers,
   busy,
+  initialRevealed = false,
   onConfirmDeal,
 }: CoupDealViewProps) {
-  const [isRevealed, setIsRevealed] = useState(false)
-  const [hasRevealedOnce, setHasRevealedOnce] = useState(false)
+  const [isRevealed, setIsRevealed] = useState(initialRevealed)
+  const [hasRevealedOnce, setHasRevealedOnce] = useState(initialRevealed)
 
   const handleRevealStart = () => {
     setIsRevealed(true)

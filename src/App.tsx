@@ -4,18 +4,23 @@ import { WelcomeNicknameModal } from './components/WelcomeNicknameModal'
 import { AuthProvider } from './context/AuthContext'
 import { PresenceProvider } from './context/PresenceContext'
 import { CoupMatchPage } from './pages/CoupMatchPage'
+import { CoupPreviewPage } from './pages/CoupPreviewPage'
 import { FriendsPage } from './pages/FriendsPage'
 import { GamesPage } from './pages/GamesPage'
 import { HitlerMatchPage } from './pages/HitlerMatchPage'
 import { HomePage } from './pages/HomePage'
 import { LobbyPage } from './pages/LobbyPage'
+import { PreviewHubPage } from './pages/PreviewHubPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { ShopPage } from './pages/ShopPage'
 
 function AppShell() {
   const { pathname } = useLocation()
+  const isPreviewRoute = pathname.startsWith('/preview')
   const hideBottomNav =
-    pathname.startsWith('/game/') || pathname.startsWith('/lobby/')
+    pathname.startsWith('/game/') ||
+    pathname.startsWith('/lobby/') ||
+    isPreviewRoute
 
   return (
     <div className="min-h-dvh bg-[#050507] text-slate-100">
@@ -28,8 +33,10 @@ function AppShell() {
         <Route path="/lobby/:code" element={<LobbyPage />} />
         <Route path="/game/coup/:matchId" element={<CoupMatchPage />} />
         <Route path="/game/hitler/:matchId" element={<HitlerMatchPage />} />
+        <Route path="/preview" element={<PreviewHubPage />} />
+        <Route path="/preview/coup" element={<CoupPreviewPage />} />
       </Routes>
-      <WelcomeNicknameModal />
+      {!isPreviewRoute && <WelcomeNicknameModal />}
       {!hideBottomNav && <BottomNav />}
     </div>
   )
