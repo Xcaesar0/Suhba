@@ -1,0 +1,43 @@
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { BottomNav } from './components/BottomNav'
+import { AuthProvider } from './context/AuthContext'
+import { PresenceProvider } from './context/PresenceContext'
+import { CoupMatchPage } from './pages/CoupMatchPage'
+import { FriendsPage } from './pages/FriendsPage'
+import { GamesPage } from './pages/GamesPage'
+import { HitlerMatchPage } from './pages/HitlerMatchPage'
+import { HomePage } from './pages/HomePage'
+import { LobbyPage } from './pages/LobbyPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { ShopPage } from './pages/ShopPage'
+
+function AppShell() {
+  const { pathname } = useLocation()
+  const isMatchRoute = pathname.startsWith('/game/')
+
+  return (
+    <div className="min-h-dvh bg-[#050507] text-slate-100">
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/games" element={<GamesPage />} />
+        <Route path="/shop" element={<ShopPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/lobby/:code" element={<LobbyPage />} />
+        <Route path="/game/coup/:matchId" element={<CoupMatchPage />} />
+        <Route path="/game/hitler/:matchId" element={<HitlerMatchPage />} />
+      </Routes>
+      {!isMatchRoute && <BottomNav />}
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <PresenceProvider>
+        <AppShell />
+      </PresenceProvider>
+    </AuthProvider>
+  )
+}

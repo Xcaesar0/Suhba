@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #050507;
+  --bg-surface: #0D0D12;
+  --bg-elevated: #14141C;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-specular: rgba(255, 255, 255, 0.16);
+  --gold-champagne: #E5C158;
+  --gold-rich: #C89B2B;
+  --emerald-glow: #10B981;
+  --crimson-glow: #EF4444;
+  --text-primary: #F8FAFC;
+  --text-muted: #94A3B8;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
+    font-family: 'Alexandria', sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* Enforce English lining tabular numerals (0-9) for counters, timers, room codes & stats */
+  .tabular-nums,
+  [data-tabular],
+  time,
+  code {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}
+
+/* Lightweight static card surface — no heavy GPU backdrop-filter blur on stacked cards */
+.glass-card {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 22, 30, 0.88) 0%,
+    rgba(13, 13, 18, 0.94) 100%
+  );
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 0 var(--border-specular),
+    0 12px 32px -12px rgba(0, 0, 0, 0.75);
+}
+
+/* Real backdrop-filter reserved ONLY for floating modals, drawers & bottom nav */
+.glass-overlay {
+  background: rgba(13, 13, 18, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 0 var(--border-specular),
+    0 16px 40px -12px rgba(0, 0, 0, 0.85);
+}
+
+/* Pure CSS radial-gradient ambient light pools (zero animated blur(100px) filters) */
+.ambient-gold {
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    rgba(229, 193, 88, 0.16) 0%,
+    rgba(200, 155, 43, 0.05) 40%,
+    transparent 72%
+  );
+}
+
+.ambient-emerald {
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    rgba(16, 185, 129, 0.16) 0%,
+    rgba(16, 185, 129, 0.04) 42%,
+    transparent 72%
+  );
+}
+
+.ambient-crimson {
+  background-image: radial-gradient(
+    circle at 50% 0%,
+    rgba(239, 68, 68, 0.16) 0%,
+    rgba(239, 68, 68, 0.04) 42%,
+    transparent 72%
+  );
+}
+
+/* Tactile glossy champagne-gold pill button with top inner rim highlight */
+.btn-gold-3d {
+  background: linear-gradient(180deg, #F3D578 0%, #D9AC3B 55%, #B8891E 100%);
+  color: #09090B;
+  font-weight: 700;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 244, 204, 0.45);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 0 rgba(120, 82, 8, 0.45),
+    0 8px 20px -6px rgba(229, 193, 88, 0.42);
+  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+}
+
+.btn-gold-3d:hover {
+  filter: brightness(1.06);
+}
+
+.btn-gold-3d:active {
+  transform: translateY(1px) scale(0.99);
+}
