@@ -99,9 +99,9 @@ export function PolicyEnactedOverlay({
           style={{ perspective: '1000px' }}
         >
           <motion.div
-            initial={{ rotateY: 90, scale: 0.92, opacity: 0.35 }}
-            animate={{ rotateY: 0, scale: 1, opacity: 1 }}
-            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ y: -48, rotateY: 90, scale: 0.78, opacity: 0.35 }}
+            animate={{ y: 0, rotateY: 0, scale: 1, opacity: 1 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className={`aspect-[2/3] overflow-hidden rounded-[16px] border-2 ${
               isLiberal
                 ? 'border-[#38bdf8] shadow-[0_0_28px_rgba(56,189,248,0.42)]'

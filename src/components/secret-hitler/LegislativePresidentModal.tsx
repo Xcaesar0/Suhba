@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Clock, Fingerprint, X } from 'lucide-react'
+import { ChevronDown, Clock, Fingerprint, X } from 'lucide-react'
 import type { HitlerPublicState, HitlerSecretState } from '../../lib/secretHitler/types'
+import { SwipeablePolicyCard } from './SwipeablePolicyCard'
 
 interface LegislativePresidentModalProps {
   open: boolean
@@ -29,9 +30,11 @@ export function LegislativePresidentModal({
 }: LegislativePresidentModalProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [peeking, setPeeking] = useState(false)
+  const [dropActive, setDropActive] = useState(false)
 
   useEffect(() => {
     setSelectedIndex(null)
+    setDropActive(false)
   }, [open, publicState.round, publicState.phase])
 
   useEffect(() => {
@@ -106,38 +109,44 @@ export function LegislativePresidentModal({
               ستُمرّر البطاقتان المتبقيتان سراً إلى المستشار.
             </p>
 
-            {/* 3 Interactive Policy Cards */}
-            <div className="mt-[16px] grid grid-cols-3 gap-[10px]">
-              {cards.map((policy, idx) => {
-                const isSelected = selectedIndex === idx
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setSelectedIndex(idx)}
-                    className={`relative aspect-[2/3] overflow-hidden rounded-[14px] border-2 transition-all ${
-                      isSelected
-                        ? 'scale-[1.04] border-[#ef4444] shadow-[0_0_22px_rgba(239,68,68,0.45)]'
-                        : 'border-white/15 opacity-85 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={
-                        policy === 'liberal'
-                          ? '/assets/secret-hitler/liberal-policy.png'
-                          : '/assets/secret-hitler/fascist-policy.png'
-                      }
-                      alt={policy === 'liberal' ? 'سياسة ليبرالية' : 'سياسة فاشية'}
-                      className="size-full object-cover"
-                    />
-                    {isSelected && (
-                      <span className="absolute inset-x-[5px] bottom-[6px] rounded-full bg-[#dc2626] py-[3px] text-[9.5px] font-extrabold text-white shadow">
-                        تخلّص
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
+            {/* 3 Interactive Swipeable Policy Cards */}
+            <div className="mt-[16px] grid grid-cols-3 gap-[10px] overflow-visible">
+              {cards.map((policy, idx) => (
+                <SwipeablePolicyCard
+                  key={`${publicState.round}-${idx}`}
+                  policy={policy}
+                  index={idx}
+                  isSelected={selectedIndex === idx}
+                  disabled={submitting}
+                  badgeLabel="تخلّص"
+                  badgeClassName="bg-[#dc2626]"
+                  selectedBorderClassName="border-[#ef4444] shadow-[0_0_22px_rgba(239,68,68,0.45)]"
+                  tiltDeg={idx === 0 ? -3 : idx === 2 ? 3 : 0}
+                  onSelect={setSelectedIndex}
+                  onSwipeCommit={onDiscard}
+                  onThresholdChange={setDropActive}
+                />
+              ))}
+            </div>
+
+            {/* Downward Swipe Hint / Glowing Drop Zone */}
+            <div
+              className={`mt-[12px] flex items-center justify-center gap-[6px] rounded-[12px] border py-[6px] transition-colors ${
+                dropActive
+                  ? 'border-[#ef4444] bg-[#2a0f12] text-[#fecaca] shadow-[0_0_18px_rgba(239,68,68,0.35)]'
+                  : 'border-dashed border-white/12 bg-white/[0.02] text-[#9ca3af]'
+              }`}
+            >
+              <ChevronDown
+                className={`h-[14px] w-[14px] ${
+                  dropActive ? 'text-[#f87171]' : 'animate-bounce text-[#f5b841]'
+                }`}
+              />
+              <span className="text-[10.5px] font-bold">
+                {dropActive
+                  ? 'أفلت البطاقة للتخلص منها على الطاولة'
+                  : 'اسحب البطاقة للأسفل لوضعها على الطاولة'}
+              </span>
             </div>
 
             <button
@@ -147,7 +156,7 @@ export function LegislativePresidentModal({
                 if (selectedIndex === null) return
                 onDiscard(selectedIndex)
               }}
-              className="btn-gold-3d mt-[18px] w-full rounded-full py-[13px] text-[14px] font-extrabold text-[#110d05] disabled:opacity-45"
+              className="btn-gold-3d mt-[12px] w-full rounded-full py-[13px] text-[14px] font-extrabold text-[#110d05] disabled:opacity-45"
             >
               تأكيد التخلص وتمرير البطاقتين
             </button>
