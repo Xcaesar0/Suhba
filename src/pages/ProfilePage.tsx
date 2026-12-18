@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Check,
-  ChevronLeft,
   Gamepad2,
   Heart,
   Loader2,
   LogOut,
   Pencil,
   ShieldCheck,
-  Sparkles,
   Trophy,
+  UserRound,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import spotlightCone from '../assets/spotlight-cone.svg'
 import { AccountLinkingModal } from '../components/AccountLinkingModal'
 import { AddFriendModal } from '../components/AddFriendModal'
 import { Avatar } from '../components/Avatar'
@@ -113,40 +113,63 @@ export function ProfilePage() {
   const xpProgress = Math.min(100, xp % 100)
 
   return (
-    <div className="relative min-h-dvh bg-[#050507] pb-28">
-      <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[420px] max-w-[430px] spotlight-white" />
+    <div
+      className="relative min-h-dvh overflow-x-hidden bg-[#050507] pb-[120px]"
+      style={{
+        backgroundImage:
+          'linear-gradient(180deg, #050507 0%, #08080A 50%, #050507 100%)',
+      }}
+    >
+      {/* Overhead_Spotlight_Group (390x520) */}
+      <div className="spotlight-mask pointer-events-none fixed inset-x-0 top-0 mx-auto h-[520px] w-full max-w-[390px] overflow-hidden">
+        <img
+          src={spotlightCone}
+          alt=""
+          className="h-full w-full scale-[1.22] object-cover object-top"
+        />
+      </div>
 
-      <main className="relative mx-auto max-w-[430px] space-y-3.5 px-4 pt-6">
-        {/* Header */}
-        <header className="flex items-center justify-between">
-          <h1 className="text-xl font-extrabold text-white">حسابي</h1>
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[20px] pt-[25px]">
+        {/* Header_ProfileBar (h-[44px]) */}
+        <header className="flex h-[44px] w-full items-center justify-between">
+          <h1 className="text-[20px] font-extrabold leading-normal text-white">
+            حسابي
+          </h1>
           <CashPill />
         </header>
 
-        {/* Hero Identity Card */}
+        {/* Card_HeroPlayerIdentity */}
         <section
-          className="rounded-[24px] border border-white/25 p-5 text-center shadow-xl"
+          className="figma-rim flex w-full flex-col items-center justify-center gap-[10px] rounded-[22px] px-[20px] py-[16px] text-center shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[11px]"
           style={{
             backgroundImage:
-              'linear-gradient(180deg, rgba(22, 20, 16, 0.92) 0%, rgba(11, 11, 15, 0.95) 100%)',
+              'linear-gradient(90deg, rgba(245, 158, 11, 0.04) 0%, rgba(245, 158, 11, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
           }}
         >
-          <div className="relative mx-auto inline-flex">
-            <div className="rounded-full border-2 border-[#F59E0B]/55 p-[2px]">
-              <Avatar avatarId={profile?.avatar_id} size="lg" />
+          {/* Avatar_WithEditBadge (76px) */}
+          <div className="relative h-[76px] w-[76px] shrink-0">
+            <div
+              className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-[1.5px] border-[#fbbf24a6] shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.08) 100%), linear-gradient(90deg, rgba(17, 17, 22, 0.95) 0%, rgba(17, 17, 22, 0.95) 100%)',
+              }}
+            >
+              <UserRound className="h-[34px] w-[34px] text-[#A1A1AA]" strokeWidth={1.75} />
             </div>
+
             <button
               type="button"
               onClick={startEditName}
               aria-label="تعديل الاسم"
-              className="absolute bottom-0 left-0 flex h-6 w-6 items-center justify-center rounded-full border border-[#050507] bg-[#FBBF24] text-[#050507] shadow"
+              className="absolute top-[52px] left-0 flex h-[24px] w-[24px] items-center justify-center rounded-full border border-[#050507] bg-[#FBBF24] text-[#050507] shadow"
             >
-              <Pencil className="h-3 w-3" />
+              <Pencil className="h-[11px] w-[11px]" />
             </button>
           </div>
 
           {editingName ? (
-            <div className="mx-auto mt-3 max-w-xs space-y-1.5">
+            <div className="w-full max-w-[260px] space-y-1.5">
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -167,131 +190,177 @@ export function ProfilePage() {
               {nameError && <p className="text-[11px] text-rose-400">{nameError}</p>}
             </div>
           ) : (
-            <h2 className="mt-3 text-lg font-extrabold text-white">
+            <h2 className="text-[18px] font-extrabold leading-normal text-white">
               {profile?.nickname ?? 'ضيف صُحْبَة'}
             </h2>
           )}
 
+          {/* Pill_CopyFriendID */}
           <button
             type="button"
             onClick={handleCopyTag}
-            className="tabular-nums mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200 transition hover:border-white/30"
+            className="tabular-nums inline-flex items-center justify-center gap-[6px] rounded-full border border-[#ffffff24] bg-[#ffffff0d] px-[10px] py-[4px] transition hover:border-white/30"
           >
-            <span dir="ltr">{profile?.tag ?? '#SUH-0000'}</span>
-            <span className="text-slate-500">•</span>
+            <span dir="ltr" className="text-[10.5px] font-semibold leading-normal text-[#d4d4d8]">
+              {profile?.tag ?? '#SUH-0000'}
+            </span>
+            <span className="text-[9.5px] text-[#71717a]">•</span>
             {copiedTag ? (
-              <span className="inline-flex items-center gap-1 text-emerald-400">
+              <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-emerald-400">
                 <Check className="h-3 w-3" />
                 تم
               </span>
             ) : (
-              <span className="text-[#FBBF24]">نسخ</span>
+              <span className="text-[9.5px] font-semibold leading-normal text-[#fbbf24]">
+                نسخ
+              </span>
             )}
           </button>
 
-          {/* Level & XP Bar */}
-          <div className="mt-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="tabular-nums rounded-full bg-gradient-to-b from-[#FDE047] to-[#F59E0B] px-3 py-0.5 text-[11px] font-extrabold text-[#050507]">
+          {/* Player_LevelAndXP */}
+          <div className="flex w-full flex-col gap-[12px] pt-[2px]">
+            <div className="flex w-full items-center justify-between">
+              <span className="tabular-nums inline-flex items-center justify-center rounded-full border border-[#fef08ab3] bg-gradient-to-b from-[#fde047] to-[#f59e0b] px-[9px] py-[3px] text-[10px] font-extrabold leading-normal text-[#050507] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)]">
                 المستوى {profile?.level ?? 1}
               </span>
-              <span dir="ltr" className="tabular-nums text-[11px] text-slate-400">
+              <span dir="ltr" className="tabular-nums text-[10.5px] font-semibold leading-normal text-[#a1a1aa]">
                 {xpProgress} / 100 XP
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+
+            <div className="h-[7px] w-full overflow-hidden rounded-full bg-[#ffffff14]">
               <div
-                className="h-full rounded-full bg-gradient-to-l from-[#FDE047] to-[#F59E0B]"
+                className="h-full rounded-full bg-gradient-to-l from-[#fde047] to-[#d97706] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)]"
                 style={{ width: `${xpProgress}%` }}
               />
             </div>
           </div>
         </section>
 
-        {/* 3-Column Stats Bento */}
-        <div className="grid grid-cols-3 gap-2.5 text-center">
-          <div className="rounded-2xl border border-white/15 bg-[#0B0B10]/90 p-3">
-            <Gamepad2 className="mx-auto h-4 w-4 text-cyan-400" />
-            <p className="tabular-nums mt-1.5 text-base font-extrabold text-white">
+        {/* Row_PlayerStats_3Col */}
+        <div className="grid w-full grid-cols-3 gap-[7px] text-center">
+          <div
+            className="figma-rim flex flex-col items-center justify-center gap-[4px] rounded-[18px] px-[10px] py-[12px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(34, 211, 238, 0.05) 0%, rgba(34, 211, 238, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+            }}
+          >
+            <Gamepad2 className="h-[16px] w-[16px] text-cyan-400" />
+            <p className="tabular-nums text-[16px] font-extrabold leading-normal text-white">
               {profile?.games_played ?? 0}
             </p>
-            <p className="text-[10px] text-slate-400">المباريات</p>
+            <p className="text-[10px] font-medium leading-normal text-[#a1a1aa]">
+              المباريات
+            </p>
           </div>
 
-          <div className="rounded-2xl border border-white/15 bg-[#0B0B10]/90 p-3">
-            <Trophy className="mx-auto h-4 w-4 text-[#FBBF24]" />
-            <p className="tabular-nums mt-1.5 text-base font-extrabold text-white">
+          <div
+            className="figma-rim flex flex-col items-center justify-center gap-[4px] rounded-[18px] px-[10px] py-[12px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+            }}
+          >
+            <Trophy className="h-[16px] w-[16px] text-[#FBBF24]" />
+            <p className="tabular-nums text-[16px] font-extrabold leading-normal text-white">
               {profile?.wins ?? 0}
             </p>
-            <p className="text-[10px] text-slate-400">الانتصارات</p>
+            <p className="text-[10px] font-medium leading-normal text-[#a1a1aa]">
+              الانتصارات
+            </p>
           </div>
 
-          <div className="rounded-2xl border border-white/15 bg-[#0B0B10]/90 p-3">
-            <Heart className="mx-auto h-4 w-4 text-rose-400" />
-            <p className="mt-1.5 truncate text-xs font-extrabold text-white">
+          <div
+            className="figma-rim flex flex-col items-center justify-center gap-[4px] rounded-[18px] px-[10px] py-[12px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(239, 68, 68, 0.05) 0%, rgba(239, 68, 68, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+            }}
+          >
+            <Heart className="h-[16px] w-[16px] text-rose-400" />
+            <p className="truncate text-[13px] font-extrabold leading-[22px] text-white">
               {getArabicGameName(profile?.favorite_game)}
             </p>
-            <p className="mt-0.5 text-[10px] text-slate-400">المفضلة</p>
+            <p className="text-[10px] font-medium leading-normal text-[#a1a1aa]">
+              المفضلة
+            </p>
           </div>
         </div>
 
-        {/* Connected Accounts Row */}
+        {/* Row_ConnectedAccounts */}
         <button
           type="button"
           onClick={() => setLinkingOpen(true)}
-          className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-4 py-3 text-right transition hover:border-white/30"
+          className="figma-rim flex w-full items-center justify-between rounded-[16px] px-[16px] py-[10px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:brightness-110"
+          style={{
+            backgroundImage:
+              'linear-gradient(90deg, rgba(34, 211, 238, 0.04) 0%, rgba(34, 211, 238, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+          }}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
-              <ShieldCheck className="h-4 w-4" />
+          <div className="flex items-center gap-[10px]">
+            <span className="flex h-[24px] w-[24px] items-center justify-center rounded-[8px] border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
+              <ShieldCheck className="h-[14px] w-[14px]" />
             </span>
-            <span className="text-xs font-bold text-white">الحسابات المرتبطة</span>
+            <span className="text-[12px] font-bold leading-normal text-white">
+              الحسابات المرتبطة
+            </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-[6px]">
             <span
-              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+              className={`inline-flex items-center gap-[3px] rounded-full border px-[7px] py-[3px] text-[9.5px] font-extrabold ${
                 isGoogleLinked
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                  : 'border-white/15 bg-white/5 text-slate-300'
+                  ? 'border-[#ffffff66] bg-[#ffffff29] text-[#f4f4f5]'
+                  : 'border-white/20 bg-white/5 text-slate-300'
               }`}
             >
-              G {isGoogleLinked ? '✓' : ''}
+              <span>G</span>
+              {isGoogleLinked && <span className="text-[8.5px] text-[#34d399]">✓</span>}
             </span>
-            <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+            <span className="inline-flex items-center rounded-full border border-[#60a5fa33] bg-[#3b82f61a] px-[7px] py-[3px] text-[9.5px] font-extrabold text-[#93c5fd] opacity-55">
               f
             </span>
-            <ChevronLeft className="h-4 w-4 text-slate-400" />
+            <span className="text-[16px] font-bold leading-normal text-[#a1a1aa]">‹</span>
           </div>
         </button>
 
-        {/* Inventory & Customization Row */}
+        {/* Row_MyInventory */}
         <button
           type="button"
           onClick={() => setInventoryOpen(true)}
-          className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-4 py-3 text-right transition hover:border-white/30"
+          className="figma-rim flex w-full items-center justify-between rounded-[16px] px-[16px] py-[10px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:brightness-110"
+          style={{
+            backgroundImage:
+              'linear-gradient(90deg, rgba(139, 92, 246, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+          }}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-violet-400/30 bg-violet-500/10 text-violet-300">
-              <Sparkles className="h-4 w-4" />
+          <div className="flex items-center gap-[10px]">
+            <span className="flex h-[24px] w-[24px] items-center justify-center rounded-[8px] border border-[#a78bfa73] bg-[#8b5cf633] text-[11px] font-bold text-[#fde047]">
+              ✦
             </span>
-            <span className="text-xs font-bold text-white">مقتنياتي وتخصيص الحساب</span>
+            <span className="text-[12px] font-bold leading-normal text-white">
+              مقتنياتي وتخصيص الحساب
+            </span>
           </div>
-          <ChevronLeft className="h-4 w-4 text-slate-400" />
+          <span className="text-[16px] font-bold leading-normal text-[#a1a1aa]">‹</span>
         </button>
 
-        {/* Online Friends Section */}
-        <section className="space-y-2.5 pt-1">
-          <div className="flex items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <h2 className="text-xs font-extrabold text-white">الأصدقاء المتصلون</h2>
-              <span className="tabular-nums rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+        {/* Section_OnlineFriends */}
+        <section className="flex w-full flex-col gap-[12px]">
+          {/* Header_OnlineFriends (strictly single-line, zero wrapping) */}
+          <div className="flex w-full items-center justify-between gap-[4px]">
+            <div className="flex items-center gap-[5px] whitespace-nowrap">
+              <h2 className="text-[13px] font-extrabold leading-normal text-white">
+                الأصدقاء المتصلون
+              </h2>
+              <span className="tabular-nums rounded-full border border-[#10b98173] bg-[#10b9812e] px-[7px] py-[2px] text-[9.5px] font-bold leading-normal text-[#34d399]">
                 {onlineFriends.length}
               </span>
               <button
                 type="button"
                 onClick={() => setAddFriendOpen(true)}
-                className="tabular-nums rounded-full border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-200"
+                className="tabular-nums whitespace-nowrap rounded-full border border-[#ef444466] bg-[#ef444429] px-[7px] py-[3px] text-[8.5px] font-semibold leading-normal text-[#fca5a5]"
               >
                 طلبات الصداقة ({incoming.length})
               </button>
@@ -299,95 +368,127 @@ export function ProfilePage() {
 
             <Link
               to="/friends"
-              className="tabular-nums inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-semibold text-[#FBBF24] hover:underline"
+              className="tabular-nums inline-flex shrink-0 items-center gap-[3px] whitespace-nowrap text-[#fbbf24] hover:underline"
             >
-              <span>عرض الكل ({friends.length})</span>
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <span className="text-[10.5px] font-semibold leading-normal">
+                عرض الكل ({friends.length})
+              </span>
+              <span className="text-[13px] font-bold leading-normal">‹</span>
             </Link>
           </div>
 
+          {/* List_OnlineFriends */}
           {onlineFriends.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#0B0B10]/80 px-4 py-3 text-center text-xs text-slate-400">
+            <div
+              className="figma-rim rounded-[16px] px-[16px] py-[12px] text-center text-[11px] text-[#a1a1aa] shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.03) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+              }}
+            >
               لا يوجد أصدقاء متصلون حالياً.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-[10px]">
               {onlineFriends.slice(0, 3).map((f) => (
                 <Link
                   key={f.friendshipId}
                   to="/friends"
-                  className="flex items-center justify-between rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-3.5 py-2.5 transition hover:border-white/30"
+                  className="figma-rim flex w-full items-center justify-between rounded-[16px] px-[16px] py-[10px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:brightness-110"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.03) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+                  }}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-[10px]">
                     <Avatar avatarId={f.profile.avatar_id} size="sm" online />
-                    <div>
-                      <p className="text-xs font-bold text-white">{f.profile.nickname}</p>
-                      <p className="text-[10px] font-medium text-emerald-400">متصل الآن</p>
+                    <div className="flex flex-col gap-[3px]">
+                      <p className="text-[12.5px] font-bold leading-normal text-white">
+                        {f.profile.nickname}
+                      </p>
+                      <p className="text-[10px] font-normal leading-normal text-[#6ee7b7]">
+                        متصل الآن
+                      </p>
                     </div>
                   </div>
-                  <ChevronLeft className="h-4 w-4 text-slate-500" />
+                  <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-[#ffffff29] bg-[#ffffff0d] text-[15px] font-bold text-[#d4d4d8]">
+                    ‹
+                  </span>
                 </Link>
               ))}
             </div>
           )}
 
+          {/* Btn_AddFriend_Stroke */}
           <button
             type="button"
             onClick={() => setAddFriendOpen(true)}
-            className="flex w-full items-center justify-center rounded-2xl border border-dashed border-[#F59E0B]/45 bg-[#F59E0B]/5 py-3 text-xs font-bold text-[#FBBF24] transition hover:bg-[#F59E0B]/10"
+            className="flex h-[46px] w-full items-center justify-center rounded-[16px] border-[1.5px] border-dashed border-[#fbbf247a] bg-[#0a0a0d73] px-[16px] text-[12px] font-bold leading-normal text-[#fcd34d] transition hover:bg-[#fbbf2414]"
           >
             + إضافة صديق
           </button>
         </section>
 
-        {/* Toggles Card */}
-        <section className="divide-y divide-white/10 rounded-2xl border border-white/15 bg-[#0B0B10]/90 px-4">
-          <div className="flex items-center justify-between py-3">
-            <span className="text-xs font-bold text-white">المؤثرات الصوتية</span>
+        {/* Card_QuickToggles */}
+        <section
+          className="figma-rim flex w-full flex-col rounded-[18px] px-[16px] py-[2px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px]"
+          style={{
+            backgroundImage:
+              'linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.03) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+          }}
+        >
+          <div className="flex h-[46px] w-full items-center justify-between">
+            <span className="text-[12px] font-medium leading-normal text-[#e4e4e7]">
+              المؤثرات الصوتية
+            </span>
             <button
               type="button"
               role="switch"
               aria-checked={sfxEnabled}
               onClick={toggleSfx}
-              className={`relative h-6 w-11 rounded-full transition ${
+              className={`relative h-[22px] w-[38px] rounded-full transition ${
                 sfxEnabled ? 'bg-emerald-500' : 'bg-white/15'
               }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition ${
-                  sfxEnabled ? 'left-0.5' : 'right-0.5'
+                className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-white transition ${
+                  sfxEnabled ? 'left-[2px]' : 'right-[2px]'
                 }`}
               />
             </button>
           </div>
 
-          <div className="flex items-center justify-between py-3">
-            <span className="text-xs font-bold text-white">إشعارات الأصدقاء</span>
+          <div className="h-px w-full bg-[#ffffff14]" />
+
+          <div className="flex h-[46px] w-full items-center justify-between">
+            <span className="text-[12px] font-medium leading-normal text-[#e4e4e7]">
+              إشعارات الأصدقاء
+            </span>
             <button
               type="button"
               role="switch"
               aria-checked={friendAlertsEnabled}
               onClick={toggleFriendAlerts}
-              className={`relative h-6 w-11 rounded-full transition ${
+              className={`relative h-[22px] w-[38px] rounded-full transition ${
                 friendAlertsEnabled ? 'bg-emerald-500' : 'bg-white/15'
               }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition ${
-                  friendAlertsEnabled ? 'left-0.5' : 'right-0.5'
+                className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-white transition ${
+                  friendAlertsEnabled ? 'left-[2px]' : 'right-[2px]'
                 }`}
               />
             </button>
           </div>
         </section>
 
-        {/* Sign Out */}
+        {/* Sign Out Button */}
         <button
           type="button"
           onClick={signOut}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-500/35 bg-rose-500/10 py-3.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
+          className="flex h-[46px] w-full items-center justify-center gap-[8px] rounded-[16px] border border-[#ef444459] bg-[#ef44441a] text-[12px] font-bold leading-normal text-[#fca5a5] transition hover:bg-[#ef44442b]"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-[15px] w-[15px]" />
           <span>تسجيل الخروج</span>
         </button>
       </main>
