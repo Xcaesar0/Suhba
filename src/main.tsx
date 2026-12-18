@@ -9,7 +9,13 @@ import '@fontsource/alexandria/700.css'
 import './index.css'
 import App from './App.tsx'
 
-registerSW({ immediate: true })
+if (import.meta.env.PROD) {
+  registerSW({ immediate: true })
+} else if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((r) => void r.unregister())
+  })
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

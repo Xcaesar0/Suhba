@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Crown, Flame, LayoutGrid, Loader2, Play, Plus, ShoppingBag, UserRound } from 'lucide-react'
+import { LayoutGrid, Loader2, Play, Plus, ShoppingBag, UserRound } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import coupIcon from '../assets/icons/coup-icon.png'
+import hitlerIcon from '../assets/icons/hitler-icon.png'
 import { useAuth } from '../context/AuthContext'
 import { IS_DEBUG, withDebug } from '../lib/debugMode'
 import { createRoom } from '../lib/roomActions'
@@ -122,20 +124,26 @@ export function BottomNav() {
                     aria-hidden="true"
                   >
                     <path
-                      d="M6 7h12l1.2 12.2A2 2 0 0 1 17.2 21H6.8a2 2 0 0 1-2-1.8L6 7Z"
+                      d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"
                       fill="currentColor"
-                    />
-                    <path
-                      d="M8.5 7V6a3.5 3.5 0 0 1 7 0v1"
                       stroke="currentColor"
                       strokeWidth="2"
                       strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
                     <path
-                      d="M9.5 11.5a2.5 2.5 0 0 0 5 0"
+                      d="M3 6h18"
                       stroke="#0A0A0D"
-                      strokeWidth="1.9"
+                      strokeWidth="2"
                       strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M16 10a4 4 0 0 1-8 0"
+                      stroke="#0A0A0D"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
                   </svg>
                 ) : (
@@ -198,7 +206,13 @@ export function BottomNav() {
             className="glass-card ambient-crimson flex w-full items-center justify-between rounded-2xl p-4 text-right transition hover:border-rose-500/40"
           >
             <div className="flex items-center gap-3">
-              <Flame className="h-6 w-6 text-rose-400" />
+              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-rose-500/35 bg-[#1a0d10]">
+                <img
+                  src={hitlerIcon}
+                  alt="هتلر السري"
+                  className="h-full w-full scale-[1.2] object-contain"
+                />
+              </div>
               <div>
                 <p className="text-sm font-bold text-white">هتلر السري</p>
                 <p className="tabular-nums text-xs text-slate-400">5 - 10 لاعبين</p>
@@ -214,7 +228,13 @@ export function BottomNav() {
             className="glass-card ambient-gold flex w-full items-center justify-between rounded-2xl p-4 text-right transition hover:border-[#E5C158]/40"
           >
             <div className="flex items-center gap-3">
-              <Crown className="h-6 w-6 text-[#E5C158]" />
+              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-[#a855f759] bg-[#14101e]">
+                <img
+                  src={coupIcon}
+                  alt="الانقلاب"
+                  className="h-full w-full scale-[1.2] object-contain"
+                />
+              </div>
               <div>
                 <p className="text-sm font-bold text-white">الانقلاب</p>
                 <p className="tabular-nums text-xs text-slate-400">2 - 8 لاعبين</p>

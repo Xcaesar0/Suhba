@@ -29,6 +29,11 @@ export function FriendProfileModal({
 
   const handleRemove = async () => {
     if (!friend) return
+    if (friend.friendshipId.startsWith('debug-')) {
+      onRemoved()
+      onClose()
+      return
+    }
     setRemoving(true)
     await removeFriendship(friend.friendshipId)
     setRemoving(false)

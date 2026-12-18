@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Bell, Crown, Flame, Loader2, Lock, ScanLine, UserRound } from 'lucide-react'
+import { ArrowLeft, Bell, Loader2, Lock, ScanLine, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import coupIcon from '../assets/icons/coup-icon.png'
 import hitlerIcon from '../assets/icons/hitler-icon.png'
@@ -173,7 +173,11 @@ export function HomePage() {
         {/* 1. Header_PlayerBar */}
         <header className="flex w-full items-center justify-between">
           {/* Header_RightProfile */}
-          <div className="flex items-center gap-[8px]">
+          <Link
+            to={withDebug('/profile')}
+            aria-label="حسابي"
+            className="flex items-center gap-[8px] transition hover:opacity-90"
+          >
             <div
               className="figma-rim-gold relative flex h-[44px] w-[44px] shrink-0 items-center justify-center overflow-hidden rounded-full shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)]"
               style={{
@@ -206,13 +210,13 @@ export function HomePage() {
                 المستوى {profile?.level ?? 1}
               </span>
             </div>
-          </div>
+          </Link>
 
           {/* Header_LeftCluster */}
           <div className="flex items-center gap-[6px]">
             <CashPill />
             <Link
-              to={withDebug('/friends')}
+              to={withDebug('/friends?tab=requests')}
               aria-label="الإشعارات وطلبات الصداقة"
               className="figma-rim-pill relative flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#0A0A0D]/80 text-white shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:brightness-110"
             >
@@ -509,7 +513,13 @@ export function HomePage() {
             className="glass-card ambient-crimson flex w-full items-center justify-between rounded-2xl p-4 text-right transition hover:border-rose-500/40"
           >
             <div className="flex items-center gap-3">
-              <Flame className="h-6 w-6 text-rose-400" />
+              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-rose-500/35 bg-[#1a0d10]">
+                <img
+                  src={hitlerIcon}
+                  alt="هتلر السري"
+                  className="h-full w-full scale-[1.2] object-contain"
+                />
+              </div>
               <div>
                 <p className="text-sm font-bold text-white">هتلر السري</p>
                 <p className="tabular-nums text-xs text-slate-400">5 - 10 لاعبين</p>
@@ -527,7 +537,13 @@ export function HomePage() {
             className="glass-card ambient-gold flex w-full items-center justify-between rounded-2xl p-4 text-right transition hover:border-[#E5C158]/40"
           >
             <div className="flex items-center gap-3">
-              <Crown className="h-6 w-6 text-[#E5C158]" />
+              <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-[#a855f759] bg-[#14101e]">
+                <img
+                  src={coupIcon}
+                  alt="الانقلاب"
+                  className="h-full w-full scale-[1.2] object-contain"
+                />
+              </div>
               <div>
                 <p className="text-sm font-bold text-white">الانقلاب</p>
                 <p className="tabular-nums text-xs text-slate-400">2 - 8 لاعبين</p>

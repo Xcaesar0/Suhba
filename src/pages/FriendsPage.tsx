@@ -20,12 +20,22 @@ export function FriendsPage() {
   const [selectedFriend, setSelectedFriend] = useState<FriendRecord | null>(null)
 
   useEffect(() => {
+    const tabParam = searchParams.get('tab')
+    if (tabParam === 'requests' || tabParam === 'notifications') {
+      setAddOpen(true)
+      const next = new URLSearchParams(searchParams)
+      next.delete('tab')
+      setSearchParams(next, { replace: true })
+      return
+    }
     const targetId = searchParams.get('friend')
     if (!targetId) return
     const match = friends.find((f) => f.profile.id === targetId)
     if (match) {
       setSelectedFriend(match)
-      setSearchParams({}, { replace: true })
+      const next = new URLSearchParams(searchParams)
+      next.delete('friend')
+      setSearchParams(next, { replace: true })
     }
   }, [friends, searchParams, setSearchParams])
 

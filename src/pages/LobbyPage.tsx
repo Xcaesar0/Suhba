@@ -19,6 +19,7 @@ import coupEnv from '../assets/lobby/coup-env.png'
 import hitlerEnv from '../assets/lobby/hitler-env.png'
 import mafiaEnv from '../assets/lobby/mafia-env.png'
 import spotlightCone from '../assets/spotlight-cone.svg'
+import { FriendProfileModal } from '../components/FriendProfileModal'
 import { LeaveRoomModal } from '../components/LeaveRoomModal'
 import { InviteFriendsModal } from '../components/InviteFriendsModal'
 import { LobbyAllGamesDrawer } from '../components/LobbyAllGamesDrawer'
@@ -33,7 +34,7 @@ import { usePresence } from '../context/PresenceContext'
 import { DEBUG_BOTS } from '../data/debugBots'
 import { useLobbyRoom } from '../hooks/useLobbyRoom'
 import { IS_DEBUG, withDebug } from '../lib/debugMode'
-import { sendFriendRequestByTag } from '../lib/friendsApi'
+import { sendFriendRequestByTag, type FriendRecord } from '../lib/friendsApi'
 import { SUHBA_GAMES } from '../lib/gamesCatalog'
 
 const CAROUSEL_SLIDES = [
@@ -209,6 +210,7 @@ export function LobbyPage() {
   const [rulesOpen, setRulesOpen] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [openMenuPlayerId, setOpenMenuPlayerId] = useState<string | null>(null)
+  const [viewedFriend, setViewedFriend] = useState<FriendRecord | null>(null)
   const [starting, setStarting] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -707,9 +709,31 @@ export function LobbyPage() {
                     }
                     onClose={() => setOpenMenuPlayerId(null)}
                     onAddFriend={() => handleAddFriendFromMenu(player.profile.tag)}
-                    onViewProfile={() =>
-                      navigate(withDebug(`/friends?friend=${player.player_id}`))
-                    }
+                    onViewProfile={() => {
+                      const existing = friends.find(
+                        (f) => f.profile.id === player.player_id
+                      )
+                      if (existing) {
+                        setViewedFriend(existing)
+                        return
+                      }
+                      setViewedFriend({
+                        friendshipId: `debug-${player.player_id}`,
+                        profile: {
+                          id: player.player_id,
+                          nickname: player.profile.nickname,
+                          tag: player.profile.tag,
+                          avatar_id: player.profile.avatar_id,
+                          level: player.profile.level,
+                          xp: 45,
+                          cash: 0,
+                          games_played: 14,
+                          wins: 6,
+                          favorite_game: 'coup',
+                          created_at: '',
+                        },
+                      })
+                    }}
                     onTransferHost={() => transferHost(player.player_id)}
                     onKickPlayer={() => kickPlayer(player.player_id)}
                   />
@@ -880,6 +904,13 @@ export function LobbyPage() {
         roomPlayerIds={players.map((p) => p.player_id)}
         onClose={() => setInviteModalOpen(false)}
         onInvited={(nickname) => showToast(`تم إرسال الدعوة إلى ${nickname}`)}
+      />
+
+      <FriendProfileModal
+        friend={viewedFriend}
+        online={viewedFriend ? onlineSet.has(viewedFriend.profile.id) : false}
+        onClose={() => setViewedFriend(null)}
+        onRemoved={() => setViewedFriend(null)}
       />
 
       <ReconnectingOverlay
