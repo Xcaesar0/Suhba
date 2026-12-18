@@ -60,11 +60,11 @@ export const DEBUG_MOCK_INVITE_FRIENDS: InviteableFriend[] = [
   },
 ]
 
-export function createDebugIncomingInvite(): IncomingGameInvite {
+export function createDebugIncomingInvite(roomCode = '964301'): IncomingGameInvite {
   return {
     id: `debug-invite-${Date.now()}`,
     roomId: 'debug-room',
-    roomCode: '964301',
+    roomCode,
     gameType: 'coup',
     senderId: 'debug-friend-khaled',
     senderNickname: 'خالد المنصور',
@@ -109,12 +109,80 @@ export async function sendGameInvite(params: {
       targetUserId: params.receiverId,
       title: `دعوة للعب ${gameLabel}`,
       body: `يدعوك صديق للانضمام إلى غرفة ${gameLabel} (${params.roomCode})`,
-      url: `/lobby/${params.roomCode}`,
+      url: `/?invite=${data.id}&room=${params.roomCode}`,
       tag: `game-invite-${params.roomCode}`,
     },
   })
 
   return { ok: true, id: data.id }
+}
+
+export async function fetchPendingSentInviteReceiverIds(
+  roomId: string,
+  senderId: string
+): Promise<string[]> {
+  const nowIso = new Date().toISOString()
+  const { data, error } = await supabase
+    .from('game_invites')
+    .select('receiver_id')
+    .eq('room_id', roomId)
+    .eq('sender_id', senderId)
+    .eq('status', 'pending')
+    .gt('expires_at', nowIso)
+
+  if (error || !data) return []
+  return Array.from(new Set(data.map((r) => r.receiver_id)))
+}
+
+export async function fetchGameInviteById(
+  inviteId: string
+): Promise<IncomingGameInvite | null> {
+  const nowIso = new Date().toISOString()
+  const { data: invite, error } = await supabase
+    .from('game_invites')
+    .select('*')
+    .eq('id', inviteId)
+    .eq('status', 'pending')
+    .gt('expires_at', nowIso)
+    .maybeSingle()
+
+  if (error || !invite) return null
+
+  const [{ data: room }, { data: sender }, { count }] = await Promise.all([
+    supabase
+      .from('rooms')
+      .select('id, status')
+      .eq('id', invite.room_id)
+      .maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('id, nickname, tag, avatar_id')
+      .eq('id', invite.sender_id)
+      .maybeSingle(),
+    supabase
+      .from('room_players')
+      .select('id', { count: 'exact', head: true })
+      .eq('room_id', invite.room_id),
+  ])
+
+  if (!room || room.status !== 'waiting') return null
+
+  const gameType = invite.game_type === 'hitler' ? 'hitler' : 'coup'
+  const gameMeta = SUHBA_GAMES.find((g) => g.id === gameType)
+
+  return {
+    id: invite.id,
+    roomId: invite.room_id,
+    roomCode: invite.room_code,
+    gameType,
+    senderId: invite.sender_id,
+    senderNickname: sender?.nickname ?? 'صديق في صُحْبَة',
+    senderTag: sender?.tag ?? '#SUH-0000',
+    senderAvatarId: sender?.avatar_id ?? 'default',
+    playerCount: count ?? 1,
+    maxPlayers: gameMeta?.maxPlayers ?? (gameType === 'coup' ? 8 : 10),
+    expiresAt: invite.expires_at,
+  }
 }
 
 export async function fetchLatestPendingGameInvite(

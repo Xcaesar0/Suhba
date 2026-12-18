@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, Search, UserRound, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -7,6 +7,7 @@ import { IS_DEBUG } from '../lib/debugMode'
 import { fetchFriendsAndRequests } from '../lib/friendsApi'
 import {
   DEBUG_MOCK_INVITE_FRIENDS,
+  fetchPendingSentInviteReceiverIds,
   sendGameInvite,
   type InviteableFriend,
 } from '../lib/gameInvitesApi'
@@ -40,9 +41,32 @@ export function InviteFriendsModal({
   const [sentIds, setSentIds] = useState<string[]>([])
   const [sendingId, setSendingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const prevRoomIdsRef = useRef<Set<string>>(new Set())
 
   const onlineSet = useMemo(() => new Set(onlinePlayerIds), [onlinePlayerIds])
   const roomSet = useMemo(() => new Set(roomPlayerIds), [roomPlayerIds])
+
+  // Clear sent-invite state immediately when a player leaves the room
+  useEffect(() => {
+    const prev = prevRoomIdsRef.current
+    const leftIds: string[] = []
+    for (const id of prev) {
+      if (!roomSet.has(id)) leftIds.push(id)
+    }
+    prevRoomIdsRef.current = new Set(roomSet)
+
+    if (leftIds.length > 0) {
+      const leftSet = new Set(leftIds)
+      setSentIds((cur) => cur.filter((id) => !leftSet.has(id)))
+      setFriends((cur) =>
+        cur.map((f) =>
+          leftSet.has(f.id)
+            ? { ...f, inThisRoom: false, alreadyInvited: false }
+            : f
+        )
+      )
+    }
+  }, [roomSet])
 
   useEffect(() => {
     if (!open) return
@@ -65,9 +89,13 @@ export function InviteFriendsModal({
 
     let active = true
     setLoading(true)
-    fetchFriendsAndRequests(user.id)
-      .then((res) => {
+    Promise.all([
+      fetchFriendsAndRequests(user.id),
+      fetchPendingSentInviteReceiverIds(roomId, user.id),
+    ])
+      .then(([res, pendingReceiverIds]) => {
         if (!active) return
+        setSentIds(pendingReceiverIds.filter((id) => !roomSet.has(id)))
         setFriends(
           res.friends.map((f) => ({
             id: f.profile.id,
@@ -86,7 +114,7 @@ export function InviteFriendsModal({
     return () => {
       active = false
     }
-  }, [open, user, onlineSet, roomSet])
+  }, [open, user, onlineSet, roomId, roomSet])
 
   const onlineCount = useMemo(
     () => friends.filter((f) => f.online).length,

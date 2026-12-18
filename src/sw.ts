@@ -20,7 +20,14 @@ interface SwGlobal {
     matchAll: (options?: {
       type?: 'window' | 'worker' | 'sharedworker' | 'all'
       includeUncontrolled?: boolean
-    }) => Promise<Array<{ url: string; focus: () => Promise<unknown>; navigate?: (url: string) => Promise<unknown> }>>
+    }) => Promise<
+      Array<{
+        url: string
+        focus: () => Promise<unknown>
+        navigate?: (url: string) => Promise<unknown>
+        postMessage?: (message: unknown) => void
+      }>
+    >
     openWindow: (url: string) => Promise<unknown>
   }
   location: Location
@@ -125,8 +132,8 @@ self.addEventListener('notificationclick', (rawEvent) => {
   }
 
   event.notification.close()
-  const targetPath = event.notification.data?.url ?? '/'
-  const targetUrl = new URL(targetPath, self.location.origin).href
+  const rawUrl = event.notification.data?.url ?? '/'
+  const targetUrl = new URL(rawUrl, self.location.origin).href
 
   event.waitUntil(
     self.clients
@@ -134,10 +141,19 @@ self.addEventListener('notificationclick', (rawEvent) => {
       .then(async (clientList) => {
         for (const client of clientList) {
           if (client.url.startsWith(self.location.origin)) {
-            if (client.navigate) {
-              await client.navigate(targetUrl)
+            await client.focus()
+            try {
+              if (client.navigate) {
+                await client.navigate(targetUrl)
+              }
+            } catch {
+              // Fallback handled via postMessage below
             }
-            return client.focus()
+            client.postMessage?.({
+              type: 'NOTIFICATION_CLICK',
+              url: targetUrl,
+            })
+            return
           }
         }
         return self.clients.openWindow(targetUrl)

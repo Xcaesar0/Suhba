@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { BottomNav } from './components/BottomNav'
 import { IncomingGameInviteModal } from './components/IncomingGameInviteModal'
 import { PwaInstallPrompt } from './components/PwaInstallPrompt'
@@ -9,6 +9,7 @@ import { PresenceProvider } from './context/PresenceContext'
 import { IS_DEBUG, withDebug } from './lib/debugMode'
 import {
   createDebugIncomingInvite,
+  fetchGameInviteById,
   fetchLatestPendingGameInvite,
   respondToGameInvite,
   type IncomingGameInvite,
@@ -26,6 +27,7 @@ import { ShopPage } from './pages/ShopPage'
 
 function AppShell() {
   const { pathname } = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const { user } = useAuth()
 
@@ -34,12 +36,73 @@ function AppShell() {
 
   const [incomingInvite, setIncomingInvite] = useState<IncomingGameInvite | null>(null)
   const [inviteBusy, setInviteBusy] = useState(false)
+  const [inviteToast, setInviteToast] = useState<string | null>(null)
+
+  const showInviteToast = useCallback((msg: string) => {
+    setInviteToast(msg)
+    window.setTimeout(() => setInviteToast(null), 2600)
+  }, [])
 
   const loadInvite = useCallback(async () => {
     if (IS_DEBUG || !user || hideBottomNav) return
     const latest = await fetchLatestPendingGameInvite(user.id)
     setIncomingInvite(latest)
   }, [hideBottomNav, user])
+
+  // Handle Service Worker NOTIFICATION_CLICK fallback messages
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'NOTIFICATION_CLICK' && typeof event.data?.url === 'string') {
+        try {
+          const parsed = new URL(event.data.url, window.location.origin)
+          navigate(parsed.pathname + parsed.search)
+        } catch {
+          // ignore malformed url
+        }
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', onSwMessage)
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', onSwMessage)
+    }
+  }, [navigate])
+
+  // Handle ?invite=<inviteId> deep-links without auto-joining the lobby
+  useEffect(() => {
+    const inviteId = searchParams.get('invite')
+    if (!inviteId) return
+
+    const roomCode = searchParams.get('room') ?? '964301'
+    const cleanParams = () => {
+      const next = new URLSearchParams(searchParams)
+      next.delete('invite')
+      next.delete('room')
+      setSearchParams(next, { replace: true })
+    }
+
+    if (IS_DEBUG) {
+      setIncomingInvite(createDebugIncomingInvite(roomCode))
+      cleanParams()
+      return
+    }
+
+    if (!user) return
+    let active = true
+    fetchGameInviteById(inviteId).then((found) => {
+      if (!active) return
+      if (found) {
+        setIncomingInvite(found)
+      } else {
+        showInviteToast('انتهت صلاحية الدعوة')
+      }
+      cleanParams()
+    })
+
+    return () => {
+      active = false
+    }
+  }, [searchParams, setSearchParams, showInviteToast, user])
 
   useEffect(() => {
     if (IS_DEBUG || !user || hideBottomNav) {
@@ -65,7 +128,17 @@ function AppShell() {
       )
       .subscribe()
 
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void loadInvite()
+      }
+    }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
+
     return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
       void supabase.removeChannel(channel)
     }
   }, [hideBottomNav, loadInvite, user])
@@ -86,6 +159,8 @@ function AppShell() {
       setInviteBusy(false)
       if (joined.ok) {
         navigate(`/lobby/${joined.code}`)
+      } else {
+        showInviteToast(joined.error)
       }
       return
     }
@@ -119,6 +194,12 @@ function AppShell() {
         <Route path="/game/coup/:matchId" element={<CoupMatchPage />} />
         <Route path="/game/hitler/:matchId" element={<HitlerMatchPage />} />
       </Routes>
+
+      {inviteToast && (
+        <div className="fixed top-[24px] left-1/2 z-[80] -translate-x-1/2 rounded-full border border-[#fde68a66] bg-[#0d0d12f0] px-[16px] py-[8px] text-xs font-bold text-[#fde68a] shadow-lg backdrop-blur-md">
+          {inviteToast}
+        </div>
+      )}
 
       {IS_DEBUG && !hideBottomNav && (
         <button
