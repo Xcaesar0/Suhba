@@ -1,5 +1,6 @@
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { BottomNav } from './components/BottomNav'
+import { WelcomeNicknameModal } from './components/WelcomeNicknameModal'
 import { AuthProvider } from './context/AuthContext'
 import { PresenceProvider } from './context/PresenceContext'
 import { CoupMatchPage } from './pages/CoupMatchPage'
@@ -27,6 +28,7 @@ function AppShell() {
         <Route path="/game/coup/:matchId" element={<CoupMatchPage />} />
         <Route path="/game/hitler/:matchId" element={<HitlerMatchPage />} />
       </Routes>
+      <WelcomeNicknameModal />
       {!isMatchRoute && <BottomNav />}
     </div>
   )

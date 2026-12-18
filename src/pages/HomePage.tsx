@@ -1,159 +1,230 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { CheckCircle2, Gamepad2, Loader2, ShieldCheck, Sparkles, WifiOff } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import {
+  ChevronLeft,
+  Crown,
+  DoorOpen,
+  Flame,
+  Loader2,
+  Lock,
+  PlusCircle,
+  Sparkles,
+} from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Avatar } from '../components/Avatar'
+import { CashPill } from '../components/CashPill'
 import { GlassCard } from '../components/GlassCard'
-import { isSupabaseConfigured, SUPABASE_PROJECT_URL, supabase } from '../lib/supabase'
-
-type ConnectionState = 'checking' | 'connected' | 'error'
+import { JoinRoomModal } from '../components/JoinRoomModal'
+import { useAuth } from '../context/AuthContext'
+import { SUHBA_GAMES } from '../lib/gamesCatalog'
+import { createRoom } from '../lib/roomActions'
 
 export function HomePage() {
-  const [status, setStatus] = useState<ConnectionState>('checking')
-  const [latencyMs, setLatencyMs] = useState<number | null>(null)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const { user, profile } = useAuth()
+  const navigate = useNavigate()
+  const [selectedGame, setSelectedGame] = useState<'hitler' | 'coup'>('hitler')
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
+  const [joinOpen, setJoinOpen] = useState(false)
 
-  useEffect(() => {
-    let active = true
-
-    async function checkSupabase() {
-      if (!isSupabaseConfigured) {
-        setStatus('error')
-        setErrorMsg('متغيرات البيئة غير مكتملة')
-        return
-      }
-
-      const start = performance.now()
-      try {
-        // Lightweight auth/session + REST ping to verify live Supabase connectivity
-        const { error } = await supabase.auth.getSession()
-        if (error) throw error
-
-        const { error: dbError } = await supabase
-          .from('profiles')
-          .select('id', { count: 'exact', head: true })
-
-        if (dbError) throw dbError
-
-        if (!active) return
-        setLatencyMs(Math.round(performance.now() - start))
-        setStatus('connected')
-      } catch (err) {
-        if (!active) return
-        setStatus('error')
-        setErrorMsg(err instanceof Error ? err.message : 'تعذر الاتصال بالخادم')
-      }
+  const handleCreateRoom = async () => {
+    if (!user) return
+    setCreating(true)
+    setCreateError(null)
+    const res = await createRoom(user.id, selectedGame)
+    setCreating(false)
+    if (!res.ok) {
+      setCreateError(res.error)
+      return
     }
-
-    checkSupabase()
-    return () => {
-      active = false
-    }
-  }, [])
+    navigate(`/lobby/${res.code}`)
+  }
 
   return (
     <div className="relative min-h-dvh pb-28">
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-80 ambient-gold" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-72 ambient-gold" />
 
-      <main className="relative mx-auto flex max-w-md flex-col gap-5 px-4 pt-10">
+      <main className="relative mx-auto flex max-w-md flex-col gap-5 px-4 pt-6">
+        {/* Top Header */}
         <motion.header
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28 }}
-          className="text-center"
+          transition={{ duration: 0.22 }}
+          className="flex items-center justify-between gap-3"
         >
-          <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[#E5C158]/25 bg-[#E5C158]/10 px-3.5 py-1 text-xs font-medium text-[#E5C158]">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>الإطلاق التجريبي v1</span>
+          <div className="flex items-center gap-3">
+            <Avatar avatarId={profile?.avatar_id} size="md" online={Boolean(user)} />
+            <div>
+              <p className="text-sm font-bold text-white">
+                أهلاً بك، {profile?.nickname ?? 'ضيف'}
+              </p>
+              <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-[#E5C158]/25 bg-[#E5C158]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#E5C158]">
+                <Sparkles className="h-3 w-3" />
+                <span className="tabular-nums">المستوى {profile?.level ?? 1}</span>
+              </div>
+            </div>
           </div>
 
-          <h1 className="text-4xl font-bold tracking-tight text-white">
-            صُحْبَة
-          </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            ألعاب الخداع والاستنتاج الجماعي — جلسات سريعة مع الأصدقاء
-          </p>
+          <CashPill />
         </motion.header>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
+        {/* Create Room Prominent CTA */}
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.06 }}
+          transition={{ duration: 0.24, delay: 0.04 }}
         >
-          <GlassCard accent={status === 'connected' ? 'emerald' : status === 'error' ? 'crimson' : 'gold'}>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                {status === 'checking' && (
-                  <Loader2 className="h-6 w-6 animate-spin text-[#E5C158]" />
-                )}
-                {status === 'connected' && (
-                  <CheckCircle2 className="h-6 w-6 text-emerald-400" />
-                )}
-                {status === 'error' && (
-                  <WifiOff className="h-6 w-6 text-rose-400" />
-                )}
-                <div>
-                  <p className="text-sm font-semibold text-white">
-                    {status === 'checking' && 'جاري فحص الاتصال بـ Supabase...'}
-                    {status === 'connected' && 'متصل بخادم Supabase بنجاح'}
-                    {status === 'error' && 'تعذر التحقق من الاتصال'}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-400" dir="ltr">
-                    {SUPABASE_PROJECT_URL.replace('https://', '')}
-                  </p>
-                </div>
+          <GlassCard accent="gold" className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-bold text-white">إنشاء غرفة جديدة</h1>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  اختر اللعبة وشارك الرمز مع أصدقائك لبدء الجلسة فوراً.
+                </p>
               </div>
-
-              {latencyMs !== null && (
-                <span className="tabular-nums rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
-                  {latencyMs} ms
-                </span>
-              )}
+              <PlusCircle className="h-6 w-6 shrink-0 text-[#E5C158]" />
             </div>
 
-            {errorMsg && (
-              <p className="mt-3 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-                {errorMsg}
-              </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedGame('hitler')}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                  selectedGame === 'hitler'
+                    ? 'border-rose-400/50 bg-rose-500/15 text-white'
+                    : 'border-white/10 bg-[#08080C]/70 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Flame className="h-4 w-4 text-rose-400" />
+                <span>هتلر السري</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedGame('coup')}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                  selectedGame === 'coup'
+                    ? 'border-[#E5C158]/50 bg-[#E5C158]/15 text-white'
+                    : 'border-white/10 bg-[#08080C]/70 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Crown className="h-4 w-4 text-[#E5C158]" />
+                <span>انقلاب</span>
+              </button>
+            </div>
+
+            {createError && (
+              <p className="text-xs text-rose-400">{createError}</p>
             )}
+
+            <button
+              type="button"
+              disabled={creating || !user}
+              onClick={handleCreateRoom}
+              className="btn-gold-3d flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-50"
+            >
+              {creating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <span>إنشاء غرفة الآن</span>
+              )}
+            </button>
           </GlassCard>
-        </motion.div>
+        </motion.section>
 
-        <GlassCard className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>الخط والاتجاه</span>
-            <span className="font-semibold text-slate-200">Alexandria • RTL</span>
-          </div>
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>الأرقام الإنجليزية (Tabular)</span>
-            <code className="tabular-nums font-semibold text-[#E5C158]">
-              0123456789 • #SUH-2026
-            </code>
-          </div>
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>حماية الصفوف (RLS)</span>
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              مفعّلة (6 جداول)
-            </span>
-          </div>
-        </GlassCard>
+        {/* Quick Join Room */}
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.08 }}
+        >
+          <button
+            type="button"
+            onClick={() => setJoinOpen(true)}
+            className="glass-card flex w-full items-center justify-between rounded-2xl p-4 text-right transition hover:border-white/20"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
+                <DoorOpen className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white">الانضمام برمز غرفة</p>
+                <p className="text-xs text-slate-400">
+                  لديك رمز مكوّن من 6 أحرف؟ أدخله للدخول مباشرة.
+                </p>
+              </div>
+            </div>
+            <ChevronLeft className="h-5 w-5 text-slate-400" />
+          </button>
+        </motion.section>
 
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <Link
-            to="/games"
-            className="btn-gold-3d flex items-center justify-center gap-2 py-3 text-sm"
-          >
-            <Gamepad2 className="h-4 w-4" />
-            <span>استعراض الألعاب</span>
-          </Link>
-          <Link
-            to="/lobby/SUHBA1"
-            className="glass-card flex items-center justify-center rounded-full py-3 text-sm font-semibold text-slate-200 transition hover:border-white/20 hover:text-white"
-          >
-            <span>غرفة تجريبية</span>
-          </Link>
-        </div>
+        {/* Games Horizontal Strip */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-white">الألعاب</h2>
+            <Link
+              to="/games"
+              className="text-xs font-semibold text-[#E5C158] hover:underline"
+            >
+              عرض الكل
+            </Link>
+          </div>
+
+          <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {SUHBA_GAMES.map((game) => (
+              <div
+                key={game.id}
+                className={`glass-card relative flex w-40 shrink-0 flex-col justify-between rounded-2xl p-3.5 ${
+                  game.active
+                    ? game.accent === 'crimson'
+                      ? 'ambient-crimson'
+                      : 'ambient-gold'
+                    : 'opacity-55'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  {game.active ? (
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      متاحة
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                      <Lock className="h-2.5 w-2.5" />
+                      <span>قريباً</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-4">
+                  <p className="text-sm font-bold text-white">{game.titleAr}</p>
+                  <p className="tabular-nums mt-0.5 text-[11px] text-slate-400">
+                    {game.playersLabel}
+                  </p>
+                </div>
+
+                {game.active ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedGame(game.id === 'coup' ? 'coup' : 'hitler')
+                      handleCreateRoom()
+                    }}
+                    className="mt-3 w-full rounded-xl border border-[#E5C158]/30 bg-[#E5C158]/10 py-1.5 text-xs font-semibold text-[#E5C158] transition hover:bg-[#E5C158]/20"
+                  >
+                    العب
+                  </button>
+                ) : (
+                  <div className="mt-3 w-full rounded-xl border border-white/5 bg-white/5 py-1.5 text-center text-[11px] text-slate-400">
+                    قريباً
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
+
+      <JoinRoomModal open={joinOpen} onClose={() => setJoinOpen(false)} />
     </div>
   )
 }

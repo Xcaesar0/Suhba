@@ -1,32 +1,35 @@
-import { User } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 
 interface AvatarProps {
-  name?: string
   avatarId?: string
   size?: 'sm' | 'md' | 'lg'
   online?: boolean
 }
 
 const SIZE_CLASSES: Record<NonNullable<AvatarProps['size']>, string> = {
-  sm: 'h-9 w-9 text-xs',
-  md: 'h-12 w-12 text-sm',
-  lg: 'h-16 w-16 text-lg',
+  sm: 'h-9 w-9',
+  md: 'h-12 w-12',
+  lg: 'h-16 w-16',
+}
+
+const ICON_SIZES: Record<NonNullable<AvatarProps['size']>, string> = {
+  sm: 'h-4 w-4',
+  md: 'h-6 w-6',
+  lg: 'h-8 w-8',
 }
 
 export function Avatar({
-  name,
   avatarId = 'default',
   size = 'md',
   online,
 }: AvatarProps) {
-  const initial = name?.trim().charAt(0)
-
   return (
     <div
       data-avatar={avatarId}
-      className={`relative inline-flex items-center justify-center rounded-full border border-white/15 bg-gradient-to-b from-[#1B1B26] to-[#0D0D12] font-bold text-[#E5C158] ${SIZE_CLASSES[size]}`}
+      aria-hidden="true"
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-b from-[#1D1D28] to-[#0D0D12] text-[#E5C158] shadow-inner ${SIZE_CLASSES[size]}`}
     >
-      {initial ? <span>{initial}</span> : <User className="h-1/2 w-1/2" />}
+      <UserRound className={ICON_SIZES[size]} strokeWidth={1.8} />
       {online !== undefined && (
         <span
           className={`absolute -bottom-0.5 -left-0.5 h-3 w-3 rounded-full border-2 border-[#050507] ${
