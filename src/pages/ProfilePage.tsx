@@ -237,127 +237,133 @@ export function ProfilePage() {
 
         {/* Card_HeroPlayerIdentity */}
         <section
-          className="figma-rim flex w-full flex-col items-center justify-center gap-[10px] rounded-[22px] px-[20px] py-[16px] text-center shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[11px]"
+          className="figma-rim flex w-full flex-col gap-[14px] rounded-[22px] px-[18px] py-[16px] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-[11px]"
           style={{
             backgroundImage:
               'linear-gradient(90deg, rgba(245, 158, 11, 0.04) 0%, rgba(245, 158, 11, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
           }}
         >
-          {/* Avatar_WithEditBadge (64px–76px) */}
-          <div className="relative h-[76px] w-[76px] shrink-0 overflow-visible">
-            <div
-              className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#fbbf24a6] shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
-              style={{
-                backgroundImage:
-                  'linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.08) 100%), linear-gradient(90deg, rgba(17, 17, 22, 0.95) 0%, rgba(17, 17, 22, 0.95) 100%)',
-              }}
-            >
-              {hasCustomAvatarImg ? (
-                <img
-                  src={effectiveAvatar!}
-                  alt={profile?.nickname ?? 'صورة اللاعب'}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <UserRound className="h-[34px] w-[34px] text-[#A1A1AA]" strokeWidth={1.75} />
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setAvatarModalOpen(true)}
-              aria-label="تغيير الصورة الشخصية"
-              className="absolute bottom-[-2px] left-[-2px] flex h-[28px] w-[28px] items-center justify-center rounded-full border border-[#f3da99b8] text-[#f3da99] shadow-[0_3px_8px_rgba(0,0,0,0.8)] transition hover:scale-105"
-              style={{
-                backgroundImage:
-                  'linear-gradient(180deg, rgba(56, 43, 20, 0.96) 0%, rgba(20, 18, 13, 0.98) 100%)',
-              }}
-            >
-              <Camera className="h-[14px] w-[14px]" strokeWidth={1.75} />
-            </button>
-          </div>
-
-          {authLoading && !profile && !IS_DEBUG ? (
-            <div className="flex flex-col items-center gap-[8px]">
-              <div className="h-[24px] w-[124px] animate-pulse rounded-full bg-white/10" />
-              <div className="h-[22px] w-[96px] animate-pulse rounded-full bg-white/[0.06]" />
-            </div>
-          ) : editingName ? (
-            <div className="w-full max-w-[280px] space-y-1.5">
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  maxLength={16}
-                  value={nameDraft}
-                  onChange={(e) => setNameDraft(e.target.value)}
-                  className="w-full rounded-xl border border-[#FBBF24]/50 bg-[#08080C] px-3 py-1.5 text-center text-sm text-white focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={savingName}
-                  onClick={handleSaveName}
-                  className="btn-gold-3d shrink-0 px-3 py-1.5 text-xs"
-                >
-                  {savingName ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'حفظ'}
-                </button>
-                <button
-                  type="button"
-                  disabled={savingName}
-                  onClick={() => {
-                    setEditingName(false)
-                    setNameError(null)
-                  }}
-                  className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/12"
-                >
-                  إلغاء
-                </button>
+          {/* Horizontal RTL Identity Row */}
+          <div className="flex w-full items-center gap-[14px]">
+            {/* Avatar_WithEditBadge (68px) */}
+            <div className="relative h-[68px] w-[68px] shrink-0 overflow-visible">
+              <div
+                className="flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#fbbf24a6] shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.08) 100%), linear-gradient(90deg, rgba(17, 17, 22, 0.95) 0%, rgba(17, 17, 22, 0.95) 100%)',
+                }}
+              >
+                {hasCustomAvatarImg ? (
+                  <img
+                    src={effectiveAvatar!}
+                    alt={profile?.nickname ?? 'صورة اللاعب'}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <UserRound className="h-[32px] w-[32px] text-[#A1A1AA]" strokeWidth={1.75} />
+                )}
               </div>
-              {nameError && <p className="text-[11px] text-rose-400">{nameError}</p>}
-            </div>
-          ) : (
-            <div className="flex items-center justify-center gap-[8px] overflow-visible">
-              <h2 className="text-[18px] font-extrabold leading-normal text-white">
-                {profile?.nickname ?? 'ضيف صُحْبَة'}
-              </h2>
+
               <button
                 type="button"
-                onClick={startEditName}
-                aria-label="تعديل الاسم"
-                className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full border border-[#f3da994d] bg-white/[0.06] text-[#f3da99] shadow-[0_2px_6px_rgba(0,0,0,0.5)] transition hover:border-[#f3da998c] hover:bg-white/[0.12]"
+                onClick={() => setAvatarModalOpen(true)}
+                aria-label="تغيير الصورة الشخصية"
+                className="absolute bottom-[-2px] left-[-2px] flex h-[28px] w-[28px] items-center justify-center rounded-full border border-[#f3da99b8] text-[#f3da99] shadow-[0_3px_8px_rgba(0,0,0,0.8)] transition hover:scale-105"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(180deg, rgba(56, 43, 20, 0.96) 0%, rgba(20, 18, 13, 0.98) 100%)',
+                }}
               >
-                <Pencil className="h-[13px] w-[13px]" strokeWidth={1.75} />
+                <Camera className="h-[14px] w-[14px]" strokeWidth={1.75} />
               </button>
             </div>
-          )}
 
-          {/* Pill_CopyFriendID */}
-          {!(authLoading && !profile && !IS_DEBUG) && (
-            <button
-              type="button"
-              onClick={handleCopyTag}
-              className="tabular-nums inline-flex items-center justify-center gap-[6px] rounded-full border border-[#ffffff24] bg-[#ffffff0d] px-[10px] py-[4px] transition hover:border-white/30"
-            >
-            <span dir="ltr" className="text-[10.5px] font-semibold leading-normal text-[#d4d4d8]">
-              {profile?.tag ?? '#SUH-0000'}
-            </span>
-            <span className="text-[9.5px] text-[#71717a]">•</span>
-            {copiedTag ? (
-              <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-emerald-400">
-                <Check className="h-3 w-3" />
-                تم
-              </span>
-            ) : (
-              <span className="text-[9.5px] font-semibold leading-normal text-[#fbbf24]">
-                نسخ
-              </span>
-            )}
-          </button>
-          )}
+            {/* Right-aligned Username + Pen + Tag Pill */}
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-[8px]">
+              {authLoading && !profile && !IS_DEBUG ? (
+                <div className="flex flex-col items-start gap-[8px]">
+                  <div className="h-[22px] w-[124px] animate-pulse rounded-full bg-white/10" />
+                  <div className="h-[20px] w-[96px] animate-pulse rounded-full bg-white/[0.06]" />
+                </div>
+              ) : editingName ? (
+                <div className="w-full space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      maxLength={16}
+                      value={nameDraft}
+                      onChange={(e) => setNameDraft(e.target.value)}
+                      className="min-w-0 flex-1 rounded-xl border border-[#FBBF24]/50 bg-[#08080C] px-2.5 py-1.5 text-right text-sm text-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={savingName}
+                      onClick={handleSaveName}
+                      className="btn-gold-3d shrink-0 px-2.5 py-1.5 text-xs"
+                    >
+                      {savingName ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'حفظ'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingName}
+                      onClick={() => {
+                        setEditingName(false)
+                        setNameError(null)
+                      }}
+                      className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/12"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                  {nameError && <p className="text-[11px] text-rose-400">{nameError}</p>}
+                </div>
+              ) : (
+                <div className="flex max-w-full items-center gap-[8px] overflow-visible">
+                  <h2 className="truncate text-[18px] font-extrabold leading-normal text-white">
+                    {profile?.nickname ?? 'ضيف صُحْبَة'}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={startEditName}
+                    aria-label="تعديل الاسم"
+                    className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full border border-[#f3da994d] bg-white/[0.06] text-[#f3da99] shadow-[0_2px_6px_rgba(0,0,0,0.5)] transition hover:border-[#f3da998c] hover:bg-white/[0.12]"
+                  >
+                    <Pencil className="h-[13px] w-[13px]" strokeWidth={1.75} />
+                  </button>
+                </div>
+              )}
+
+              {/* Pill_CopyFriendID */}
+              {!(authLoading && !profile && !IS_DEBUG) && (
+                <button
+                  type="button"
+                  onClick={handleCopyTag}
+                  className="tabular-nums inline-flex items-center justify-center gap-[6px] rounded-full border border-[#ffffff24] bg-[#ffffff0d] px-[10px] py-[4px] transition hover:border-white/30"
+                >
+                  <span dir="ltr" className="text-[10.5px] font-semibold leading-normal text-[#d4d4d8]">
+                    {profile?.tag ?? '#SUH-0000'}
+                  </span>
+                  <span className="text-[9.5px] text-[#71717a]">•</span>
+                  {copiedTag ? (
+                    <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-emerald-400">
+                      <Check className="h-3 w-3" />
+                      تم
+                    </span>
+                  ) : (
+                    <span className="text-[9.5px] font-semibold leading-normal text-[#fbbf24]">
+                      نسخ
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
 
           {/* Player_LevelAndXP */}
-          <div className="flex w-full flex-col gap-[12px] pt-[2px]">
+          <div className="flex w-full flex-col gap-[8px]">
             <div className="flex w-full items-center justify-between">
-              <span className="tabular-nums inline-flex items-center justify-center rounded-full border border-[#fef08ab3] bg-gradient-to-b from-[#fde047] to-[#f59e0b] px-[9px] py-[3px] text-[10px] font-extrabold leading-normal text-[#050507] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)]">
+              <span className="tabular-nums inline-flex items-center justify-center rounded-full border border-[#fef08ab3] bg-gradient-to-b from-[#fde047] to-[#f59e0b] px-[10px] py-[3px] text-[10px] font-extrabold leading-normal text-[#050507] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5)]">
                 المستوى {profile?.level ?? 1}
               </span>
               <span dir="ltr" className="tabular-nums text-[10.5px] font-semibold leading-normal text-[#a1a1aa]">
@@ -429,33 +435,33 @@ export function ProfilePage() {
         <button
           type="button"
           onClick={() => setLinkingOpen(true)}
-          className="figma-rim flex w-full items-center justify-between rounded-[16px] px-[16px] py-[10px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:brightness-110"
+          className="figma-rim flex h-[54px] w-full items-center justify-between rounded-[16px] px-[14px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:brightness-110"
           style={{
             backgroundImage:
               'linear-gradient(90deg, rgba(34, 211, 238, 0.04) 0%, rgba(34, 211, 238, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
           }}
         >
-          <div className="flex items-center gap-[10px]">
-            <span className="flex h-[24px] w-[24px] items-center justify-center rounded-[8px] border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
-              <ShieldCheck className="h-[14px] w-[14px]" />
+          <div className="flex items-center gap-[11px]">
+            <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] border border-cyan-400/35 bg-cyan-500/12 text-cyan-300">
+              <ShieldCheck className="h-[18px] w-[18px]" />
             </span>
-            <span className="text-[12px] font-bold leading-normal text-white">
+            <span className="text-[13px] font-bold leading-normal text-white">
               الحسابات المرتبطة
             </span>
           </div>
 
           <div className="flex items-center gap-[6px]">
             <span
-              className={`inline-flex items-center gap-[3px] rounded-full border px-[7px] py-[3px] text-[9.5px] font-extrabold ${
+              className={`inline-flex items-center gap-[4px] rounded-full border px-[9px] py-[3.5px] text-[10px] font-extrabold ${
                 isGoogleLinked
-                  ? 'border-[#ffffff66] bg-[#ffffff29] text-[#f4f4f5]'
-                  : 'border-white/20 bg-white/5 text-slate-300'
+                  ? 'border-[#ffffff59] bg-[#ffffff1f] text-[#f4f4f5]'
+                  : 'border-white/20 bg-white/[0.06] text-slate-300'
               }`}
             >
               <span>G</span>
-              {isGoogleLinked && <span className="text-[8.5px] text-[#34d399]">✓</span>}
+              {isGoogleLinked && <span className="text-[9px] text-[#34d399]">✓</span>}
             </span>
-            <span className="inline-flex items-center rounded-full border border-[#60a5fa33] bg-[#3b82f61a] px-[7px] py-[3px] text-[9.5px] font-extrabold text-[#93c5fd] opacity-55">
+            <span className="inline-flex items-center rounded-full border border-[#60a5fa38] bg-[#3b82f61c] px-[9px] py-[3.5px] text-[10px] font-extrabold text-[#93c5fd] opacity-55">
               f
             </span>
             <span className="text-[16px] font-bold leading-normal text-[#a1a1aa]">‹</span>
@@ -466,17 +472,17 @@ export function ProfilePage() {
         <button
           type="button"
           onClick={() => setInventoryOpen(true)}
-          className="figma-rim flex w-full items-center justify-between rounded-[16px] px-[16px] py-[10px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:brightness-110"
+          className="figma-rim flex h-[54px] w-full items-center justify-between rounded-[16px] px-[14px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:brightness-110"
           style={{
             backgroundImage:
               'linear-gradient(90deg, rgba(139, 92, 246, 0.05) 0%, rgba(139, 92, 246, 0.05) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
           }}
         >
-          <div className="flex items-center gap-[10px]">
-            <span className="flex h-[24px] w-[24px] items-center justify-center rounded-[8px] border border-[#a78bfa73] bg-[#8b5cf633] text-[11px] font-bold text-[#fde047]">
+          <div className="flex items-center gap-[11px]">
+            <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[10px] border border-[#a78bfa66] bg-[#8b5cf629] text-[14px] font-bold text-[#fde047]">
               ✦
             </span>
-            <span className="text-[12px] font-bold leading-normal text-white">
+            <span className="text-[13px] font-bold leading-normal text-white">
               مقتنياتي وتخصيص الحساب
             </span>
           </div>
