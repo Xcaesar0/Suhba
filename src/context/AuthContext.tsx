@@ -28,6 +28,7 @@ interface AuthContextValue {
   completeGuestOnboarding: (nickname: string) => Promise<AuthActionResult>
   linkGoogleAccount: () => Promise<AuthActionResult>
   updateNickname: (newName: string) => Promise<AuthActionResult>
+  updateAvatar: (avatarId: string) => Promise<AuthActionResult>
   refreshProfile: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -212,6 +213,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session?.user?.id]
   )
 
+  const updateAvatar = useCallback(
+    async (avatarId: string): Promise<AuthActionResult> => {
+      if (!session?.user?.id) {
+        return { ok: false, error: 'لا توجد جلسة نشطة.' }
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ avatar_id: avatarId })
+        .eq('id', session.user.id)
+        .select('*')
+        .single()
+
+      if (error || !data) {
+        return { ok: false, error: error?.message ?? 'تعذر تحديث الصورة.' }
+      }
+
+      setProfile(data)
+      return { ok: true }
+    },
+    [session?.user?.id]
+  )
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut()
     setSession(null)
@@ -242,6 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         completeGuestOnboarding,
         linkGoogleAccount,
         updateNickname,
+        updateAvatar,
         refreshProfile,
         signOut,
       }}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  Camera,
   Check,
   Gamepad2,
   Heart,
@@ -16,9 +17,12 @@ import { AccountLinkingModal } from '../components/AccountLinkingModal'
 import { AddFriendModal } from '../components/AddFriendModal'
 import { Avatar } from '../components/Avatar'
 import { CashPill } from '../components/CashPill'
+import { ChangeAvatarModal } from '../components/ChangeAvatarModal'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
 import { usePresence } from '../context/PresenceContext'
+import { IS_DEBUG } from '../lib/debugMode'
+import { supabase } from '../lib/supabase'
 import {
   fetchFriendsAndRequests,
   type FriendRecord,
@@ -32,6 +36,7 @@ export function ProfilePage() {
     profile,
     isGoogleLinked,
     updateNickname,
+    updateAvatar,
     signOut,
   } = useAuth()
   const { onlinePlayerIds } = usePresence()
@@ -41,6 +46,10 @@ export function ProfilePage() {
   const [savingName, setSavingName] = useState(false)
   const [nameError, setNameError] = useState<string | null>(null)
   const [copiedTag, setCopiedTag] = useState(false)
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false)
+  const [localAvatarOverride, setLocalAvatarOverride] = useState<string | null>(() =>
+    IS_DEBUG ? localStorage.getItem('suhba_debug_avatar') : null
+  )
 
   const [friends, setFriends] = useState<FriendRecord[]>([])
   const [incoming, setIncoming] = useState<PendingRequestRecord[]>([])
@@ -112,6 +121,92 @@ export function ProfilePage() {
   const xp = profile?.xp ?? 0
   const xpProgress = Math.min(100, xp % 100)
 
+  const googleAvatarUrl = useMemo(() => {
+    const meta = user?.user_metadata as Record<string, unknown> | undefined
+    const fromMeta = (meta?.avatar_url ?? meta?.picture) as string | undefined
+    if (fromMeta) return fromMeta
+    const googleIdentity = user?.identities?.find((i) => i.provider === 'google')
+    const idData = googleIdentity?.identity_data as Record<string, unknown> | undefined
+    return (idData?.avatar_url ?? idData?.picture) as string | undefined
+  }, [user])
+
+  const effectiveAvatar = localAvatarOverride ?? profile?.avatar_id
+  const hasCustomAvatarImg = Boolean(
+    effectiveAvatar &&
+      (effectiveAvatar.startsWith('http') ||
+        effectiveAvatar.startsWith('data:image/') ||
+        effectiveAvatar.startsWith('blob:'))
+  )
+
+  const compressAvatarFile = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onerror = () => reject(new Error('تعذر قراءة الملف.'))
+      reader.onload = () => {
+        const img = new Image()
+        img.onerror = () => reject(new Error('ملف الصورة غير صالح.'))
+        img.onload = () => {
+          const size = 192
+          const canvas = document.createElement('canvas')
+          canvas.width = size
+          canvas.height = size
+          const ctx = canvas.getContext('2d')
+          if (!ctx) {
+            resolve(String(reader.result))
+            return
+          }
+          const minDim = Math.min(img.width, img.height)
+          const sx = (img.width - minDim) / 2
+          const sy = (img.height - minDim) / 2
+          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size)
+          resolve(canvas.toDataURL('image/jpeg', 0.82))
+        }
+        img.src = String(reader.result)
+      }
+      reader.readAsDataURL(file)
+    })
+
+  const handleUploadAvatarFile = async (file: File) => {
+    try {
+      const dataUrl = await compressAvatarFile(file)
+      if (IS_DEBUG || !user) {
+        localStorage.setItem('suhba_debug_avatar', dataUrl)
+        setLocalAvatarOverride(dataUrl)
+        return { ok: true }
+      }
+      // Try Supabase Storage avatars bucket first; fall back to saving dataUrl in profile
+      const ext = file.type === 'image/png' ? 'png' : 'jpg'
+      const path = `${user.id}/avatar-${Date.now()}.${ext}`
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(path, file, { upsert: true })
+      if (!uploadError) {
+        const { data: pub } = supabase.storage.from('avatars').getPublicUrl(path)
+        if (pub?.publicUrl) {
+          return await updateAvatar(pub.publicUrl)
+        }
+      }
+      return await updateAvatar(dataUrl)
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'تعذر رفع الصورة.',
+      }
+    }
+  }
+
+  const handleSyncGoogleAvatar = async () => {
+    if (!googleAvatarUrl) {
+      return { ok: false, error: 'لا توجد صورة شخصية في حساب Google.' }
+    }
+    if (IS_DEBUG || !user) {
+      localStorage.setItem('suhba_debug_avatar', googleAvatarUrl)
+      setLocalAvatarOverride(googleAvatarUrl)
+      return { ok: true }
+    }
+    return await updateAvatar(googleAvatarUrl)
+  }
+
   return (
     <div
       className="relative min-h-dvh overflow-x-hidden bg-[#050507] pb-[120px]"
@@ -146,25 +241,37 @@ export function ProfilePage() {
               'linear-gradient(90deg, rgba(245, 158, 11, 0.04) 0%, rgba(245, 158, 11, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
           }}
         >
-          {/* Avatar_WithEditBadge (76px) */}
-          <div className="relative h-[76px] w-[76px] shrink-0">
+          {/* Avatar_WithEditBadge (64px–76px) */}
+          <div className="relative h-[76px] w-[76px] shrink-0 overflow-visible">
             <div
-              className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-[1.5px] border-[#fbbf24a6] shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
+              className="flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#fbbf24a6] shadow-[0_6px_7px_rgba(0,0,0,0.65)]"
               style={{
                 backgroundImage:
                   'linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, rgba(245, 158, 11, 0.08) 100%), linear-gradient(90deg, rgba(17, 17, 22, 0.95) 0%, rgba(17, 17, 22, 0.95) 100%)',
               }}
             >
-              <UserRound className="h-[34px] w-[34px] text-[#A1A1AA]" strokeWidth={1.75} />
+              {hasCustomAvatarImg ? (
+                <img
+                  src={effectiveAvatar!}
+                  alt={profile?.nickname ?? 'صورة اللاعب'}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <UserRound className="h-[34px] w-[34px] text-[#A1A1AA]" strokeWidth={1.75} />
+              )}
             </div>
 
             <button
               type="button"
-              onClick={startEditName}
-              aria-label="تعديل الاسم"
-              className="absolute top-[52px] left-0 flex h-[24px] w-[24px] items-center justify-center rounded-full border border-[#050507] bg-[#FBBF24] text-[#050507] shadow"
+              onClick={() => setAvatarModalOpen(true)}
+              aria-label="تغيير الصورة الشخصية"
+              className="absolute bottom-[-2px] left-[-2px] flex h-[28px] w-[28px] items-center justify-center rounded-full border border-[#f3da99b8] text-[#f3da99] shadow-[0_3px_8px_rgba(0,0,0,0.8)] transition hover:scale-105"
+              style={{
+                backgroundImage:
+                  'linear-gradient(180deg, rgba(56, 43, 20, 0.96) 0%, rgba(20, 18, 13, 0.98) 100%)',
+              }}
             >
-              <Pencil className="h-[11px] w-[11px]" />
+              <Camera className="h-[14px] w-[14px]" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -190,9 +297,19 @@ export function ProfilePage() {
               {nameError && <p className="text-[11px] text-rose-400">{nameError}</p>}
             </div>
           ) : (
-            <h2 className="text-[18px] font-extrabold leading-normal text-white">
-              {profile?.nickname ?? 'ضيف صُحْبَة'}
-            </h2>
+            <div className="flex items-center justify-center gap-[8px] overflow-visible">
+              <h2 className="text-[18px] font-extrabold leading-normal text-white">
+                {profile?.nickname ?? 'ضيف صُحْبَة'}
+              </h2>
+              <button
+                type="button"
+                onClick={startEditName}
+                aria-label="تعديل الاسم"
+                className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full border border-[#f3da994d] bg-white/[0.06] text-[#f3da99] shadow-[0_2px_6px_rgba(0,0,0,0.5)] transition hover:border-[#f3da998c] hover:bg-white/[0.12]"
+              >
+                <Pencil className="h-[13px] w-[13px]" strokeWidth={1.75} />
+              </button>
+            </div>
           )}
 
           {/* Pill_CopyFriendID */}
@@ -503,6 +620,16 @@ export function ProfilePage() {
       <AccountLinkingModal
         open={linkingOpen}
         onClose={() => setLinkingOpen(false)}
+      />
+
+      <ChangeAvatarModal
+        open={avatarModalOpen}
+        isGoogleLinked={isGoogleLinked}
+        hasGoogleAvatar={Boolean(googleAvatarUrl)}
+        onClose={() => setAvatarModalOpen(false)}
+        onUploadFile={handleUploadAvatarFile}
+        onSyncGoogle={handleSyncGoogleAvatar}
+        onOpenAccountLinking={() => setLinkingOpen(true)}
       />
 
       <Modal
