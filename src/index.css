@@ -33,6 +33,16 @@
   }
 }
 
+/* Crisp top-center white/neutral volumetric spotlight cone (01_Home_Screen_v4) */
+.spotlight-white {
+  background: radial-gradient(
+    ellipse 58% 44% at 50% -4%,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.06) 42%,
+    transparent 76%
+  );
+}
+
 /* Lightweight static card surface — no heavy GPU backdrop-filter blur on stacked cards */
 .glass-card {
   background: linear-gradient(
@@ -48,13 +58,22 @@
 
 /* Real backdrop-filter reserved ONLY for floating modals, drawers & bottom nav */
 .glass-overlay {
-  background: rgba(13, 13, 18, 0.78);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  ),
+  linear-gradient(
+    90deg,
+    rgba(10, 10, 13, 0.82) 0%,
+    rgba(10, 10, 13, 0.82) 100%
+  );
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
-    inset 0 1px 0 0 var(--border-specular),
-    0 16px 40px -12px rgba(0, 0, 0, 0.85);
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 36px -10px rgba(0, 0, 0, 0.85);
 }
 
 /* Pure CSS radial-gradient ambient light pools (zero animated blur(100px) filters) */
@@ -85,18 +104,18 @@
   );
 }
 
-/* Tactile glossy champagne-gold pill button with top inner rim highlight */
+/* Tactile glossy amber-gold pill button with top inner rim highlight */
 .btn-gold-3d {
-  background: linear-gradient(180deg, #F3D578 0%, #D9AC3B 55%, #B8891E 100%);
-  color: #09090B;
-  font-weight: 700;
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 52%, #B45309 100%);
+  color: #050507;
+  font-weight: 800;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 244, 204, 0.45);
+  border: 1px solid rgba(254, 240, 138, 0.7);
   box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 0 0 rgba(120, 82, 8, 0.45),
-    0 8px 20px -6px rgba(229, 193, 88, 0.42);
-  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 2px 0 rgba(120, 53, 15, 0.65),
+    0 6px 14px -4px rgba(245, 158, 11, 0.42);
+  transition: transform 140ms ease, filter 140ms ease;
 }
 
 .btn-gold-3d:hover {
@@ -104,5 +123,27 @@
 }
 
 .btn-gold-3d:active {
-  transform: translateY(1px) scale(0.99);
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Tactile glossy crimson pill button */
+.btn-crimson-3d {
+  background: linear-gradient(180deg, #F87171 0%, #DC2626 52%, #991B1B 100%);
+  color: #FFFFFF;
+  font-weight: 800;
+  border-radius: 9999px;
+  border: 1px solid rgba(252, 165, 165, 0.6);
+  box-shadow:
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 2px 0 rgba(127, 29, 29, 0.65),
+    0 6px 14px -4px rgba(220, 38, 38, 0.42);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.btn-crimson-3d:hover {
+  filter: brightness(1.06);
+}
+
+.btn-crimson-3d:active {
+  transform: translateY(1px) scale(0.985);
 }

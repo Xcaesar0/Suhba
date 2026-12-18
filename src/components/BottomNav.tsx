@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Crown, Flame, Gamepad2, Loader2, Play, Plus, ShoppingBag, User } from 'lucide-react'
+import { Crown, Flame, LayoutGrid, Loader2, Play, Plus, ShoppingBag, UserRound } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { createRoom } from '../lib/roomActions'
@@ -26,75 +26,95 @@ export function BottomNav() {
     <>
       <nav
         aria-label="التنقل الرئيسي"
-        className="fixed bottom-4 inset-x-4 z-40 mx-auto max-w-md"
+        className="fixed bottom-4 inset-x-4 z-40 mx-auto max-w-[398px]"
       >
-        <div className="glass-overlay grid grid-cols-5 items-center rounded-2xl px-2 py-2">
+        <div className="glass-overlay grid h-[68px] grid-cols-5 items-center rounded-[28px] px-3 py-2">
           <NavLink
             to="/"
             end
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
-                isActive
-                  ? 'text-[#E5C158] bg-[#E5C158]/10'
-                  : 'text-slate-400 hover:text-slate-200'
+              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+                isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
-            <Play className="h-5 w-5" />
-            <span>العب</span>
+            {({ isActive }) => (
+              <>
+                <Play className={`h-5 w-5 ${isActive ? 'fill-[#FCD34D] text-[#FCD34D]' : ''}`} />
+                <span>العب</span>
+                {isActive && (
+                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                )}
+              </>
+            )}
           </NavLink>
 
           <NavLink
             to="/games"
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
-                isActive
-                  ? 'text-[#E5C158] bg-[#E5C158]/10'
-                  : 'text-slate-400 hover:text-slate-200'
+              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+                isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
-            <Gamepad2 className="h-5 w-5" />
-            <span>الألعاب</span>
+            {({ isActive }) => (
+              <>
+                <LayoutGrid className="h-5 w-5" />
+                <span>الألعاب</span>
+                {isActive && (
+                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                )}
+              </>
+            )}
           </NavLink>
 
-          <div className="flex justify-center">
+          <div className="flex items-center justify-center">
             <button
               type="button"
               onClick={() => setPickerOpen(true)}
               aria-label="إنشاء غرفة جديدة"
-              className="btn-gold-3d -mt-5 flex h-12 w-12 items-center justify-center shadow-lg"
+              className="btn-gold-3d -mt-4 flex h-12 w-12 items-center justify-center"
             >
-              <Plus className="h-6 w-6" strokeWidth={2.5} />
+              <Plus className="h-6 w-6" strokeWidth={2.75} />
             </button>
           </div>
 
           <NavLink
             to="/shop"
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
-                isActive
-                  ? 'text-[#E5C158] bg-[#E5C158]/10'
-                  : 'text-slate-400 hover:text-slate-200'
+              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+                isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
-            <ShoppingBag className="h-5 w-5" />
-            <span>المتجر</span>
+            {({ isActive }) => (
+              <>
+                <ShoppingBag className="h-5 w-5" />
+                <span>المتجر</span>
+                {isActive && (
+                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                )}
+              </>
+            )}
           </NavLink>
 
           <NavLink
             to="/profile"
             className={({ isActive }) =>
-              `flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
-                isActive
-                  ? 'text-[#E5C158] bg-[#E5C158]/10'
-                  : 'text-slate-400 hover:text-slate-200'
+              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+                isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
-            <User className="h-5 w-5" />
-            <span>حسابي</span>
+            {({ isActive }) => (
+              <>
+                <UserRound className="h-5 w-5" />
+                <span>حسابي</span>
+                {isActive && (
+                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                )}
+              </>
+            )}
           </NavLink>
         </div>
       </nav>
