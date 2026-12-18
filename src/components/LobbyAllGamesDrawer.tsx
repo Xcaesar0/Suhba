@@ -36,7 +36,7 @@ export function LobbyAllGamesDrawer({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-[8px]"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-[#050507]/[0.86] backdrop-blur-[8px]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -44,7 +44,11 @@ export function LobbyAllGamesDrawer({
         >
           <motion.div
             dir="rtl"
-            className="figma-rim-gold relative w-full max-w-[390px] rounded-t-[28px] bg-[#0e0e13]/96 px-[18px] pb-[28px] pt-[12px] shadow-[0_-18px_50px_rgba(0,0,0,0.85)]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="كل الألعاب"
+            className="figma-rim-gold relative w-full max-w-[390px] rounded-t-[28px] bg-[#0E0E13] px-[18px] pb-[28px] pt-[12px] shadow-[0_-18px_50px_rgba(0,0,0,0.92)]"
+            style={{ backgroundColor: '#0E0E13' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}

@@ -79,7 +79,10 @@ export function CoupRulebookModal({ open, onClose }: CoupRulebookModalProps) {
       onClick={onClose}
     >
       <div
-        className="relative flex w-full flex-col items-center gap-[14px] rounded-[26px] border border-[#fde68aa6] bg-[#0d0d12f0] p-[18px] shadow-[0_18px_20px_rgba(0,0,0,0.88)] backdrop-blur-[13px]"
+        role="dialog"
+        aria-modal="true"
+        aria-label="دليل قوانين انقلاب"
+        className="relative flex w-full flex-col items-center gap-[14px] rounded-[26px] border border-[#fde68aa6] bg-[#0d0d12f5] p-[18px] shadow-[0_18px_20px_rgba(0,0,0,0.88)] backdrop-blur-[13px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal_Header */}

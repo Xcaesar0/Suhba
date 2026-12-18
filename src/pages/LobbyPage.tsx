@@ -84,6 +84,8 @@ export function LobbyPage() {
     const raw = Number(window.sessionStorage.getItem('suhba_debug_bot_count') ?? '3')
     return Number.isFinite(raw) && raw >= 1 && raw <= 7 ? raw : 3
   })
+  const [debugKickedIds, setDebugKickedIds] = useState<string[]>([])
+  const [debugHostId, setDebugHostId] = useState<string | null>(null)
   const [debugSettings, setDebugSettings] = useState({
     discussionSeconds: 60,
     challengeSeconds: 10,
@@ -93,6 +95,7 @@ export function LobbyPage() {
   })
 
   const humanId = user?.id ?? 'debug-me'
+  const effectiveDebugHostId = debugHostId ?? humanId
   const debugPlayers = useMemo(() => {
     const mePlayer = {
       id: 'debug-rp-me',
@@ -109,29 +112,31 @@ export function LobbyPage() {
         level: profile?.level ?? 1,
       },
     }
-    const bots = DEBUG_BOTS.slice(0, debugBotCount).map((b, idx) => ({
-      id: `debug-rp-${b.id}`,
-      room_id: 'debug-room',
-      player_id: b.id,
-      seat_index: idx + 1,
-      is_ready: true,
-      joined_at: '',
-      profile: {
-        id: b.id,
-        nickname: b.nickname,
-        tag: b.tag,
-        avatar_id: b.avatar_id,
-        level: b.level,
-      },
-    }))
+    const bots = DEBUG_BOTS.filter((b) => !debugKickedIds.includes(b.id))
+      .slice(0, debugBotCount)
+      .map((b, idx) => ({
+        id: `debug-rp-${b.id}`,
+        room_id: 'debug-room',
+        player_id: b.id,
+        seat_index: idx + 1,
+        is_ready: true,
+        joined_at: '',
+        profile: {
+          id: b.id,
+          nickname: b.nickname,
+          tag: b.tag,
+          avatar_id: b.avatar_id,
+          level: b.level,
+        },
+      }))
     return [mePlayer, ...bots]
-  }, [debugBotCount, humanId, profile?.avatar_id, profile?.level, profile?.nickname, profile?.tag])
+  }, [debugBotCount, debugKickedIds, humanId, profile?.avatar_id, profile?.level, profile?.nickname, profile?.tag])
 
   const room = IS_DEBUG
     ? {
         id: 'debug-room',
         code: code ?? '999999',
-        host_id: humanId,
+        host_id: effectiveDebugHostId,
         game_type: debugGameType,
         status: 'waiting' as const,
         settings: debugSettings,
@@ -143,7 +148,7 @@ export function LobbyPage() {
   const settings = IS_DEBUG ? debugSettings : liveLobby.settings
   const loading = IS_DEBUG ? false : liveLobby.loading
   const notFound = IS_DEBUG ? false : liveLobby.notFound
-  const isHost = IS_DEBUG ? true : liveLobby.isHost
+  const isHost = IS_DEBUG ? effectiveDebugHostId === humanId : liveLobby.isHost
   const me = IS_DEBUG ? debugPlayers[0] : liveLobby.me
   const readyCount = IS_DEBUG ? debugPlayers.length : liveLobby.readyCount
   const minPlayers = IS_DEBUG ? (debugGameType === 'coup' ? 2 : 5) : liveLobby.minPlayers
@@ -162,8 +167,19 @@ export function LobbyPage() {
   const updateSettings = IS_DEBUG
     ? async (next: typeof debugSettings) => setDebugSettings(next)
     : liveLobby.updateSettings
-  const kickPlayer = liveLobby.kickPlayer
-  const transferHost = liveLobby.transferHost
+  const kickPlayer = IS_DEBUG
+    ? async (playerId: string) => {
+        setDebugKickedIds((prev) => [...prev, playerId])
+        showToast('تمت إزالة اللاعب من الغرفة')
+      }
+    : liveLobby.kickPlayer
+  const transferHost = IS_DEBUG
+    ? async (playerId: string) => {
+        setDebugHostId(playerId)
+        const target = debugPlayers.find((p) => p.player_id === playerId)
+        showToast(`تم نقل القيادة إلى ${target?.profile.nickname ?? 'اللاعب'}`)
+      }
+    : liveLobby.transferHost
   const leaveRoom = IS_DEBUG ? async () => {} : liveLobby.leaveRoom
   const startGame = IS_DEBUG
     ? async () => {
@@ -254,6 +270,10 @@ export function LobbyPage() {
   }
 
   const handleAddFriendFromMenu = async (tag: string) => {
+    if (IS_DEBUG) {
+      showToast(`تم إرسال طلب الصداقة (${tag})`)
+      return
+    }
     if (!user) return
     const res = await sendFriendRequestByTag(user.id, tag)
     showToast(res.ok ? 'تم إرسال طلب الصداقة.' : res.error)

@@ -11,7 +11,7 @@ import {
   Trophy,
   UserRound,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import spotlightCone from '../assets/spotlight-cone.svg'
 import { AccountLinkingModal } from '../components/AccountLinkingModal'
 import { AddFriendModal } from '../components/AddFriendModal'
@@ -34,11 +34,13 @@ export function ProfilePage() {
   const {
     user,
     profile,
+    loading: authLoading,
     isGoogleLinked,
     updateNickname,
     updateAvatar,
     signOut,
   } = useAuth()
+  const navigate = useNavigate()
   const { onlinePlayerIds } = usePresence()
 
   const [editingName, setEditingName] = useState(false)
@@ -275,9 +277,14 @@ export function ProfilePage() {
             </button>
           </div>
 
-          {editingName ? (
-            <div className="w-full max-w-[260px] space-y-1.5">
-              <div className="flex items-center gap-2">
+          {authLoading && !profile && !IS_DEBUG ? (
+            <div className="flex flex-col items-center gap-[8px]">
+              <div className="h-[24px] w-[124px] animate-pulse rounded-full bg-white/10" />
+              <div className="h-[22px] w-[96px] animate-pulse rounded-full bg-white/[0.06]" />
+            </div>
+          ) : editingName ? (
+            <div className="w-full max-w-[280px] space-y-1.5">
+              <div className="flex items-center gap-1.5">
                 <input
                   type="text"
                   maxLength={16}
@@ -289,9 +296,20 @@ export function ProfilePage() {
                   type="button"
                   disabled={savingName}
                   onClick={handleSaveName}
-                  className="btn-gold-3d px-3.5 py-1.5 text-xs"
+                  className="btn-gold-3d shrink-0 px-3 py-1.5 text-xs"
                 >
                   {savingName ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'حفظ'}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingName}
+                  onClick={() => {
+                    setEditingName(false)
+                    setNameError(null)
+                  }}
+                  className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/12"
+                >
+                  إلغاء
                 </button>
               </div>
               {nameError && <p className="text-[11px] text-rose-400">{nameError}</p>}
@@ -313,11 +331,12 @@ export function ProfilePage() {
           )}
 
           {/* Pill_CopyFriendID */}
-          <button
-            type="button"
-            onClick={handleCopyTag}
-            className="tabular-nums inline-flex items-center justify-center gap-[6px] rounded-full border border-[#ffffff24] bg-[#ffffff0d] px-[10px] py-[4px] transition hover:border-white/30"
-          >
+          {!(authLoading && !profile && !IS_DEBUG) && (
+            <button
+              type="button"
+              onClick={handleCopyTag}
+              className="tabular-nums inline-flex items-center justify-center gap-[6px] rounded-full border border-[#ffffff24] bg-[#ffffff0d] px-[10px] py-[4px] transition hover:border-white/30"
+            >
             <span dir="ltr" className="text-[10.5px] font-semibold leading-normal text-[#d4d4d8]">
               {profile?.tag ?? '#SUH-0000'}
             </span>
@@ -333,6 +352,7 @@ export function ProfilePage() {
               </span>
             )}
           </button>
+          )}
 
           {/* Player_LevelAndXP */}
           <div className="flex w-full flex-col gap-[12px] pt-[2px]">
@@ -602,7 +622,10 @@ export function ProfilePage() {
         {/* Sign Out Button */}
         <button
           type="button"
-          onClick={signOut}
+          onClick={async () => {
+            await signOut()
+            navigate('/')
+          }}
           className="flex h-[46px] w-full items-center justify-center gap-[8px] rounded-[16px] border border-[#ef444459] bg-[#ef44441a] text-[12px] font-bold leading-normal text-[#fca5a5] transition hover:bg-[#ef44442b]"
         >
           <LogOut className="h-[15px] w-[15px]" />

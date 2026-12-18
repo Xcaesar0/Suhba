@@ -23,7 +23,7 @@ export function CoupMatchPage() {
   const { user, profile } = useAuth()
   const liveGame = useCoupGame(IS_DEBUG ? undefined : matchId)
   const localGame = useLocalCoupGame(
-    user?.id ?? 'debug-me',
+    'debug-me',
     profile?.nickname ?? 'أنت'
   )
 
@@ -56,7 +56,7 @@ export function CoupMatchPage() {
     )
   }
 
-  const effectiveUserId = user?.id ?? (IS_DEBUG ? 'debug-me' : null)
+  const effectiveUserId = IS_DEBUG ? 'debug-me' : (user?.id ?? null)
 
   if (error || !publicState || !effectiveUserId) {
     return (

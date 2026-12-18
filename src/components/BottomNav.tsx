@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Crown, Flame, LayoutGrid, Loader2, Play, Plus, ShoppingBag, UserRound } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { IS_DEBUG, withDebug } from '../lib/debugMode'
 import { createRoom } from '../lib/roomActions'
 import { Modal } from './Modal'
 
@@ -12,13 +13,19 @@ export function BottomNav() {
   const [creating, setCreating] = useState<'hitler' | 'coup' | null>(null)
 
   const handleQuickCreate = async (gameType: 'hitler' | 'coup') => {
+    if (IS_DEBUG) {
+      window.sessionStorage.setItem('suhba_debug_game', gameType)
+      setPickerOpen(false)
+      navigate(withDebug('/lobby/999999'))
+      return
+    }
     if (!user) return
     setCreating(gameType)
     const res = await createRoom(user.id, gameType)
     setCreating(null)
     if (res.ok) {
       setPickerOpen(false)
-      navigate(`/lobby/${res.code}`)
+      navigate(withDebug(`/lobby/${res.code}`))
     }
   }
 
@@ -36,7 +43,7 @@ export function BottomNav() {
           }}
         >
           <NavLink
-            to="/"
+            to={withDebug('/')}
             end
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
@@ -56,7 +63,7 @@ export function BottomNav() {
           </NavLink>
 
           <NavLink
-            to="/games"
+            to={withDebug('/games')}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
                 isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
@@ -84,7 +91,7 @@ export function BottomNav() {
           </button>
 
           <NavLink
-            to="/shop"
+            to={withDebug('/shop')}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
                 isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
@@ -103,7 +110,7 @@ export function BottomNav() {
           </NavLink>
 
           <NavLink
-            to="/profile"
+            to={withDebug('/profile')}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
                 isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'

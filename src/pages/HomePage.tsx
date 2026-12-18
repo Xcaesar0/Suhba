@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Bell, Crown, Flame, Loader2, Lock, ScanLine, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -14,6 +14,7 @@ import { QrScannerModal } from '../components/QrScannerModal'
 import { useAuth } from '../context/AuthContext'
 import { GAME_CATEGORIES, type GameCategory } from '../lib/gamesCatalog'
 import { IS_DEBUG, withDebug } from '../lib/debugMode'
+import { fetchFriendsAndRequests } from '../lib/friendsApi'
 import { createRoom, joinRoomByCode } from '../lib/roomActions'
 
 interface HomeGridGame {
@@ -91,6 +92,31 @@ export function HomePage() {
   const [createPickerOpen, setCreatePickerOpen] = useState(false)
   const [creatingGame, setCreatingGame] = useState<'hitler' | 'coup' | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [pendingNotifCount, setPendingNotifCount] = useState(0)
+
+  useEffect(() => {
+    if (!user || IS_DEBUG) {
+      setPendingNotifCount(0)
+      return
+    }
+    let active = true
+    fetchFriendsAndRequests(user.id).then((res) => {
+      if (active) setPendingNotifCount(res.incomingRequests.length)
+    })
+    return () => {
+      active = false
+    }
+  }, [user])
+
+  const effectiveAvatar =
+    (IS_DEBUG ? window.localStorage.getItem('suhba_debug_avatar') : null) ??
+    profile?.avatar_id
+  const hasAvatarImg = Boolean(
+    effectiveAvatar &&
+      (effectiveAvatar.startsWith('http') ||
+        effectiveAvatar.startsWith('data:image/') ||
+        effectiveAvatar.startsWith('blob:'))
+  )
 
   const handleDirectJoin = async (e?: React.FormEvent) => {
     e?.preventDefault()
@@ -162,13 +188,21 @@ export function HomePage() {
           {/* Header_RightProfile */}
           <div className="flex items-center gap-[8px]">
             <div
-              className="figma-rim-gold relative flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)]"
+              className="figma-rim-gold relative flex h-[44px] w-[44px] shrink-0 items-center justify-center overflow-hidden rounded-full shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)]"
               style={{
                 backgroundImage:
                   'linear-gradient(90deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.1) 100%), linear-gradient(90deg, rgba(16, 16, 20, 0.94) 0%, rgba(16, 16, 20, 0.94) 100%)',
               }}
             >
-              <UserRound className="h-[22px] w-[22px] text-[#A1A1AA]" strokeWidth={1.8} />
+              {hasAvatarImg ? (
+                <img
+                  src={effectiveAvatar!}
+                  alt={profile?.nickname ?? 'صورة اللاعب'}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <UserRound className="h-[22px] w-[22px] text-[#A1A1AA]" strokeWidth={1.8} />
+              )}
             </div>
 
             <div className="flex flex-col items-start gap-[3px]">
@@ -191,12 +225,14 @@ export function HomePage() {
           <div className="flex items-center gap-[6px]">
             <CashPill />
             <Link
-              to="/friends"
+              to={withDebug('/friends')}
               aria-label="الإشعارات وطلبات الصداقة"
               className="figma-rim-pill relative flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#0A0A0D]/80 text-white shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:brightness-110"
             >
               <Bell className="h-[15px] w-[15px]" />
-              <span className="absolute top-[7px] right-[7px] h-[5px] w-[5px] rounded-full bg-rose-500" />
+              {pendingNotifCount > 0 && (
+                <span className="absolute top-[7px] right-[7px] h-[5px] w-[5px] rounded-full bg-rose-500" />
+              )}
             </Link>
           </div>
         </header>
@@ -303,7 +339,7 @@ export function HomePage() {
               الألعاب
             </h2>
             <Link
-              to="/games"
+              to={withDebug('/games')}
               className="inline-flex items-center gap-[4px] text-[#fbbf24] hover:underline"
             >
               <span className="text-[12px] font-semibold leading-normal">عرض الكل</span>

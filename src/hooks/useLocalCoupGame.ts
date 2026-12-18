@@ -617,7 +617,7 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
         (p) => p.playerId !== humanId && !p.dealConfirmed
       )
       unconfirmedBots.forEach((bot, idx) => {
-        schedule(() => confirmDealFor(bot.playerId), 550 + idx * 180)
+        schedule(() => confirmDealFor(bot.playerId), 2600 + idx * 900)
       })
     } else if (
       publicState.phase === 'turn_action' &&

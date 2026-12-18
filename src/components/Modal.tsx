@@ -14,14 +14,18 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#050507]/[0.88] p-4 backdrop-blur-[8px]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
         >
           <motion.div
-            className="glass-overlay figma-rim-gold relative w-full max-w-[390px] rounded-[28px] p-6 text-right"
+            role="dialog"
+            aria-modal="true"
+            aria-label={title ?? 'نافذة'}
+            className="figma-rim-gold relative w-full max-w-[390px] rounded-[28px] bg-[#0E0E13] p-6 text-right shadow-[0_24px_48px_rgba(0,0,0,0.92)]"
+            style={{ backgroundColor: '#0E0E13' }}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}

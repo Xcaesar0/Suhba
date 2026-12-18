@@ -237,9 +237,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
-    setSession(null)
-    setProfile(null)
+    try {
+      await supabase.auth.signOut({ scope: 'local' })
+    } finally {
+      if (typeof window !== 'undefined') {
+        for (const key of Object.keys(window.localStorage)) {
+          if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+            window.localStorage.removeItem(key)
+          }
+        }
+        window.localStorage.removeItem('suhba_debug_avatar')
+      }
+      setSession(null)
+      setProfile(null)
+    }
   }, [])
 
   const isGoogleLinked = useMemo(() => {
