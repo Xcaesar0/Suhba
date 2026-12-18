@@ -160,6 +160,7 @@ export function SecretHitlerMatchPage() {
         myPlayerId={humanId}
         submitting={game.submitting}
         onDiscard={game.presidentDiscard}
+        onOpenRulebook={() => setRulebookOpen(true)}
         onClose={() => setLegislativeModalOpen(false)}
       />
 
@@ -172,6 +173,7 @@ export function SecretHitlerMatchPage() {
         onEnact={game.chancellorEnact}
         onRequestVeto={game.requestVeto}
         onRespondVeto={game.respondVeto}
+        onOpenRulebook={() => setRulebookOpen(true)}
         onClose={() => setLegislativeModalOpen(false)}
       />
 
