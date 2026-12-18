@@ -1,0 +1,45 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="479.258" height="629" viewBox="0 0 479.258 629" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Overhead_Spotlight_Group">
+<g id="Spotlight_Outer_Falloff" filter="url(#filter0_f_0_17)">
+<path d="M169.629 44.5H309.629L434.629 584.5H44.629L169.629 44.5Z" fill="url(#paint0_linear_0_17)" stroke="black"/>
+</g>
+<g id="Spotlight_Core_Beam" filter="url(#filter1_f_0_17)">
+<path d="M199.629 44.5H279.629L364.629 494.5H114.629L199.629 44.5Z" fill="url(#paint1_linear_0_17)" stroke="black"/>
+</g>
+<g id="Spotlight_Source_Bloom" filter="url(#filter2_f_0_17)">
+<ellipse cx="239.629" cy="67.5" rx="75" ry="35" fill="url(#paint2_radial_0_17)"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_17" x="1.60933e-06" y="0" width="479.258" height="629" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="22" result="effect1_foregroundBlur_0_17"/>
+</filter>
+<filter id="filter1_f_0_17" x="88.0257" y="18" width="303.207" height="503" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="13" result="effect1_foregroundBlur_0_17"/>
+</filter>
+<filter id="filter2_f_0_17" x="142.629" y="10.5" width="194" height="114" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="11" result="effect1_foregroundBlur_0_17"/>
+</filter>
+<linearGradient id="paint0_linear_0_17" x1="239.629" y1="44.5" x2="239.629" y2="584.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.14"/>
+<stop offset="0.45" stop-color="white" stop-opacity="0.05"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_17" x1="239.629" y1="44.5" x2="239.629" y2="494.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.22"/>
+<stop offset="0.4" stop-color="white" stop-opacity="0.08"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="paint2_radial_0_17" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(239.629 67.5) scale(75 35)">
+<stop stop-color="white" stop-opacity="0.35"/>
+<stop offset="0.6" stop-color="white" stop-opacity="0.12"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

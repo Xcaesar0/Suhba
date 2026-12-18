@@ -26,24 +26,30 @@ export function BottomNav() {
     <>
       <nav
         aria-label="التنقل الرئيسي"
-        className="fixed bottom-4 inset-x-4 z-40 mx-auto max-w-[398px]"
+        className="fixed bottom-[18px] inset-x-0 z-40 mx-auto w-[calc(100%-32px)] max-w-[358px]"
       >
-        <div className="glass-overlay grid h-[68px] grid-cols-5 items-center rounded-[28px] px-3 py-2">
+        <div
+          className="flex h-[68px] items-center justify-between rounded-[28px] border border-[#ffffff47] px-[18px] py-[8px] shadow-[0_6px_14px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.14)] backdrop-blur-[13px]"
+          style={{
+            backgroundImage:
+              'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+          }}
+        >
           <NavLink
             to="/"
             end
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+              `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
                 isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <Play className={`h-5 w-5 ${isActive ? 'fill-[#FCD34D] text-[#FCD34D]' : ''}`} />
+                <Play className={`h-[20px] w-[20px] ${isActive ? 'fill-[#FCD34D] text-[#FCD34D]' : ''}`} />
                 <span>العب</span>
                 {isActive && (
-                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                  <span className="h-[4px] w-[4px] rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
                 )}
               </>
             )}
@@ -52,47 +58,45 @@ export function BottomNav() {
           <NavLink
             to="/games"
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+              `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
                 isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <LayoutGrid className="h-5 w-5" />
+                <LayoutGrid className="h-[20px] w-[20px]" />
                 <span>الألعاب</span>
                 {isActive && (
-                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                  <span className="h-[4px] w-[4px] rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
                 )}
               </>
             )}
           </NavLink>
 
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              aria-label="إنشاء غرفة جديدة"
-              className="btn-gold-3d -mt-4 flex h-12 w-12 items-center justify-center"
-            >
-              <Plus className="h-6 w-6" strokeWidth={2.75} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            aria-label="إنشاء غرفة جديدة"
+            className="btn-gold-3d flex h-[48px] w-[48px] shrink-0 items-center justify-center"
+          >
+            <Plus className="h-[24px] w-[24px]" strokeWidth={2.75} />
+          </button>
 
           <NavLink
             to="/shop"
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+              `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
                 isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <ShoppingBag className="h-5 w-5" />
+                <ShoppingBag className="h-[20px] w-[20px]" />
                 <span>المتجر</span>
                 {isActive && (
-                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                  <span className="h-[4px] w-[4px] rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
                 )}
               </>
             )}
@@ -101,17 +105,17 @@ export function BottomNav() {
           <NavLink
             to="/profile"
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 py-1 text-[10px] transition ${
+              `flex flex-col items-center justify-center gap-[4px] px-[8px] py-[4px] text-[10px] leading-normal transition ${
                 isActive ? 'font-bold text-[#FCD34D]' : 'font-medium text-[#71717A] hover:text-slate-200'
               }`
             }
           >
             {({ isActive }) => (
               <>
-                <UserRound className="h-5 w-5" />
+                <UserRound className="h-[20px] w-[20px]" />
                 <span>حسابي</span>
                 {isActive && (
-                  <span className="h-1 w-1 rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
+                  <span className="h-[4px] w-[4px] rounded-full bg-[#FCD34D] shadow-[0_0_6px_#FCD34D]" />
                 )}
               </>
             )}
@@ -153,7 +157,7 @@ export function BottomNav() {
             <div className="flex items-center gap-3">
               <Crown className="h-6 w-6 text-[#E5C158]" />
               <div>
-                <p className="text-sm font-bold text-white">انقلاب</p>
+                <p className="text-sm font-bold text-white">الانقلاب</p>
                 <p className="tabular-nums text-xs text-slate-400">2 - 8 لاعبين</p>
               </div>
             </div>

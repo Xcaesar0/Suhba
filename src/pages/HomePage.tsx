@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bell, ChevronLeft, Crown, Flame, Loader2, Lock, ScanLine } from 'lucide-react'
+import { Bell, Crown, Flame, Loader2, Lock, ScanLine, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import coupIcon from '../assets/icons/coup-icon.png'
 import hitlerIcon from '../assets/icons/hitler-icon.png'
 import mafiaIcon from '../assets/icons/mafia-icon.png'
 import passwordIcon from '../assets/icons/password-icon.png'
 import spyIcon from '../assets/icons/spy-icon.png'
-import { Avatar } from '../components/Avatar'
+import spotlightCone from '../assets/spotlight-cone.svg'
 import { CashPill } from '../components/CashPill'
 import { JoinRoomModal } from '../components/JoinRoomModal'
 import { Modal } from '../components/Modal'
@@ -37,7 +37,7 @@ const HOME_GRID_GAMES: HomeGridGame[] = [
     active: true,
     icon: coupIcon,
     cardGradient:
-      'linear-gradient(127deg, rgba(20, 15, 28, 0.92) 0%, rgba(16, 13, 20, 0.92) 72%)',
+      'linear-gradient(126.87deg, rgba(20, 15, 28, 0.9) 0%, rgba(16, 13, 20, 0.9) 71.43%)',
     badgeStyle: 'bg-[#8b5cf62e] border-[#8b5cf666] text-[#e9d5ff]',
   },
   {
@@ -49,7 +49,7 @@ const HOME_GRID_GAMES: HomeGridGame[] = [
     active: false,
     icon: mafiaIcon,
     cardGradient:
-      'linear-gradient(127deg, rgba(25, 13, 15, 0.92) 0%, rgba(18, 11, 10, 0.92) 72%)',
+      'linear-gradient(126.87deg, rgba(25, 13, 15, 0.9) 0%, rgba(18, 11, 10, 0.9) 71.43%)',
     badgeStyle: 'bg-[#ef44442e] border-[#ef444466] text-[#fecaca]',
   },
   {
@@ -61,7 +61,7 @@ const HOME_GRID_GAMES: HomeGridGame[] = [
     active: false,
     icon: spyIcon,
     cardGradient:
-      'linear-gradient(124deg, rgba(13, 23, 25, 0.92) 0%, rgba(10, 16, 18, 0.92) 72%)',
+      'linear-gradient(123.5deg, rgba(13, 23, 25, 0.9) 0%, rgba(10, 16, 18, 0.9) 71.43%)',
     badgeStyle: 'bg-[#10b9812e] border-[#10b98166] text-[#a7f3d0]',
   },
   {
@@ -73,7 +73,7 @@ const HOME_GRID_GAMES: HomeGridGame[] = [
     active: false,
     icon: passwordIcon,
     cardGradient:
-      'linear-gradient(124deg, rgba(14, 23, 19, 0.92) 0%, rgba(10, 15, 13, 0.92) 72%)',
+      'linear-gradient(123.5deg, rgba(14, 23, 19, 0.9) 0%, rgba(10, 15, 13, 0.9) 71.43%)',
     badgeStyle: 'bg-[#22d3ee2e] border-[#22d3ee66] text-[#a5f3fc]',
   },
 ]
@@ -111,108 +111,144 @@ export function HomePage() {
   }, [activeCategory])
 
   return (
-    <div className="relative min-h-dvh bg-[#050507] pb-28">
-      {/* Pure white/neutral top-center volumetric spotlight cone */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[440px] max-w-[430px] spotlight-white" />
+    <div
+      className="relative min-h-dvh overflow-x-hidden bg-[#050507] pb-[112px]"
+      style={{
+        backgroundImage:
+          'linear-gradient(180deg, #050507 0%, #08080A 50%, #050507 100%)',
+      }}
+    >
+      {/* Exact Figma Overhead_Spotlight_Group (390x560) */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[560px] w-full max-w-[390px] overflow-hidden">
+        <img
+          src={spotlightCone}
+          alt=""
+          className="h-full w-full scale-[1.22] object-cover object-top"
+        />
+      </div>
 
-      <main className="relative mx-auto flex max-w-[430px] flex-col gap-3.5 px-4 pt-6">
-        {/* 1. Top Header Row (RTL) */}
-        <header className="flex items-center justify-between gap-2">
-          {/* Right Cluster: Avatar + Greeting + Level Pill */}
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-full border border-[#F59E0B]/55 p-[1px]">
-              <Avatar avatarId={profile?.avatar_id} size="md" />
+      <main className="relative mx-auto flex w-full max-w-[390px] flex-col gap-[14px] px-[16px] pt-[25px]">
+        {/* 1. Header_PlayerBar */}
+        <header className="flex w-full items-center justify-between">
+          {/* Header_RightProfile */}
+          <div className="flex items-center gap-[8px]">
+            <div
+              className="relative flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-[#f59e0b8c] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.16)]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(90deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.1) 100%), linear-gradient(90deg, rgba(16, 16, 20, 0.94) 0%, rgba(16, 16, 20, 0.94) 100%)',
+              }}
+            >
+              <UserRound className="h-[22px] w-[22px] text-[#A1A1AA]" strokeWidth={1.8} />
             </div>
-            <div className="flex flex-col items-start gap-1">
-              <p className="text-[13px] font-bold leading-tight text-white">
+
+            <div className="flex flex-col items-start gap-[3px]">
+              <p className="text-[12px] font-bold leading-normal text-white">
                 أهلاً بك، {profile?.nickname ?? 'زائر'}
               </p>
-              <span className="tabular-nums inline-flex items-center rounded-full border border-[#FBBF24]/45 bg-gradient-to-b from-[#F59E0B]/28 to-[#B45309]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#FCD34D]">
+              <span
+                className="tabular-nums inline-flex items-center justify-center rounded-full border border-[#fbbf2473] px-[8px] py-[2px] text-[10px] font-semibold leading-normal text-[#fcd34d] shadow-[inset_0_1px_1px_rgba(254,243,199,0.28)]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.14) 100%)',
+                }}
+              >
                 المستوى {profile?.level ?? 1}
               </span>
             </div>
           </div>
 
-          {/* Left Cluster: Cash Pill + Notification Bell */}
-          <div className="flex items-center gap-2">
+          {/* Header_LeftCluster */}
+          <div className="flex items-center gap-[6px]">
             <CashPill />
             <Link
               to="/friends"
               aria-label="الإشعارات وطلبات الصداقة"
-              className="relative flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/25 bg-[#0A0A0D]/80 text-white shadow-md transition hover:border-white/40"
+              className="relative flex h-[34px] w-[34px] items-center justify-center rounded-full border border-[#ffffff5c] bg-[#0A0A0D]/80 text-white shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.16)] transition hover:border-white/50"
             >
-              <Bell className="h-4 w-4" />
-              <span className="absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full bg-rose-500" />
+              <Bell className="h-[15px] w-[15px]" />
+              <span className="absolute top-[7px] right-[7px] h-[5px] w-[5px] rounded-full bg-rose-500" />
             </Link>
           </div>
         </header>
 
-        {/* 2. Quick Join Input Row */}
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setJoinOpen(true)}
-            className="flex h-[46px] flex-1 items-center gap-2 rounded-full border border-white/35 bg-[#0A0A0D]/80 px-4 text-right shadow-md transition hover:border-white/50"
-          >
-            <span className="text-sm font-bold text-[#A1A1AA]">#</span>
-            <span className="text-xs text-[#71717A]">أدخل رمز الغرفة...</span>
-          </button>
+        {/* 2. Section_PrivateRoomControls */}
+        <div className="flex w-full flex-col gap-[12px]">
+          {/* Row_RoomCodeAndQR */}
+          <div className="flex w-full items-center gap-[10px]">
+            <button
+              type="button"
+              onClick={() => setJoinOpen(true)}
+              className="flex h-[46px] flex-1 items-center gap-[8px] rounded-full border border-[#ffffff6b] px-[16px] py-[12px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px] transition hover:border-white/60"
+              style={{
+                backgroundImage:
+                  'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.78) 0%, rgba(10, 10, 13, 0.78) 100%)',
+              }}
+            >
+              <span className="text-[14px] font-bold leading-normal text-[#a1a1aa]">#</span>
+              <span className="text-[12px] font-normal leading-normal text-[#71717a]">
+                أدخل رمز الغرفة...
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setJoinOpen(true)}
-            aria-label="مسح رمز QR"
-            className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] border border-cyan-400/35 bg-cyan-500/10 text-cyan-300 shadow-md transition hover:bg-cyan-500/15"
-          >
-            <ScanLine className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* 3. Compact Create Room Banner */}
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22 }}
-          className="flex items-center justify-between gap-3 rounded-[22px] border border-white/35 px-4 py-3.5 shadow-lg"
-          style={{
-            backgroundImage:
-              'linear-gradient(90deg, rgba(245, 158, 11, 0.06) 0%, rgba(245, 158, 11, 0.06) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.82) 0%, rgba(10, 10, 13, 0.82) 100%)',
-          }}
-        >
-          <div className="min-w-0">
-            <h1 className="text-[17px] font-extrabold leading-tight text-white">
-              إنشاء غرفة
-            </h1>
-            <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
-              ابدأ جلسة خاصة مع أصحابك
-            </p>
+            <button
+              type="button"
+              onClick={() => setJoinOpen(true)}
+              aria-label="مسح رمز QR"
+              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] border border-[#22d3ee59] bg-[#0B171B]/90 text-[#22D3EE] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.16)] transition hover:bg-[#0E2026]"
+            >
+              <ScanLine className="h-[20px] w-[20px]" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setCreatePickerOpen(true)}
-            className="btn-gold-3d shrink-0 px-[18px] py-[10px] text-xs"
+          {/* Card_HeroCreateRoom */}
+          <motion.section
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex w-full items-center justify-between gap-[12px] rounded-[22px] border border-[#ffffff7a] p-[16px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[11px]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, rgba(245, 158, 11, 0.06) 0%, rgba(245, 158, 11, 0.06) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.78) 0%, rgba(10, 10, 13, 0.78) 100%)',
+            }}
           >
-            ابدأ الآن
-          </button>
-        </motion.section>
+            <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+              <h1 className="text-[17px] font-extrabold leading-normal text-white">
+                إنشاء غرفة
+              </h1>
+              <p className="text-[11px] font-normal leading-normal text-[#a1a1aa]">
+                ابدأ جلسة خاصة مع أصحابك
+              </p>
+            </div>
 
-        {/* 4. Games Section */}
-        <section className="space-y-3 pt-0.5">
-          {/* Header Row */}
-          <div className="flex items-center justify-between">
-            <h2 className="text-[17px] font-extrabold text-white">الألعاب</h2>
+            <button
+              type="button"
+              onClick={() => setCreatePickerOpen(true)}
+              className="btn-gold-3d shrink-0 px-[18px] py-[10px] text-[12px] leading-normal"
+            >
+              ابدأ الآن
+            </button>
+          </motion.section>
+        </div>
+
+        {/* 3. Section_GamesLibrary */}
+        <section className="flex w-full flex-col gap-[12px]">
+          {/* Header_GamesLibrary */}
+          <div className="flex w-full items-center justify-between">
+            <h2 className="text-[17px] font-extrabold leading-normal text-white">
+              الألعاب
+            </h2>
             <Link
               to="/games"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#FBBF24] hover:underline"
+              className="inline-flex items-center gap-[4px] text-[#fbbf24] hover:underline"
             >
-              <span>عرض الكل</span>
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <span className="text-[12px] font-semibold leading-normal">عرض الكل</span>
+              <span className="text-[14px] font-bold leading-normal">‹</span>
             </Link>
           </div>
 
-          {/* Horizontal Category Filter Chips */}
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Row_CategoryChips_RTL (extra vertical padding prevents glow clipping) */}
+          <div className="-my-[8px] flex w-full items-center gap-[6px] overflow-x-auto py-[8px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {GAME_CATEGORIES.map((cat) => {
               const isActive = activeCategory === cat
               return (
@@ -222,8 +258,16 @@ export function HomePage() {
                   onClick={() => setActiveCategory(cat)}
                   className={
                     isActive
-                      ? 'btn-gold-3d shrink-0 px-3 py-1.5 text-[11px]'
-                      : 'shrink-0 rounded-full border border-white/25 bg-[#0A0A0D]/80 px-3 py-1.5 text-[11px] font-medium text-[#D4D4D8] transition hover:border-white/40'
+                      ? 'btn-gold-3d shrink-0 px-[11px] py-[6px] text-[11px] leading-normal'
+                      : 'shrink-0 rounded-full border border-[#ffffff3d] px-[11px] py-[6px] text-[11px] font-medium leading-normal text-[#d4d4d8] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[7px] transition hover:border-white/40'
+                  }
+                  style={
+                    isActive
+                      ? undefined
+                      : {
+                          backgroundImage:
+                            'linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.03) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+                        }
                   }
                 >
                   {cat}
@@ -232,32 +276,32 @@ export function HomePage() {
             })}
           </div>
 
-          {/* Featured Hero Card: Secret Hitler */}
+          {/* Card_Featured_SecretHitler */}
           {showHitlerHero && (
             <div
-              className="flex items-center justify-between gap-2.5 rounded-[22px] border border-white/35 p-4 shadow-lg"
+              className="flex w-full items-center justify-between gap-[10px] rounded-[22px] border border-[#ffffff61] p-[16px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[11px]"
               style={{
                 backgroundImage:
-                  'linear-gradient(150deg, rgba(26, 14, 16, 0.9) 0%, rgba(12, 10, 12, 0.88) 42%, rgba(23, 17, 11, 0.9) 76%)',
+                  'linear-gradient(150.74deg, rgba(26, 14, 16, 0.88) 0%, rgba(12, 10, 12, 0.86) 40.74%, rgba(23, 17, 11, 0.88) 74.07%)',
               }}
             >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="relative flex h-[74px] w-[74px] shrink-0 items-center justify-center overflow-hidden rounded-[18px]">
+              <div className="flex min-w-0 flex-1 items-center gap-[11px]">
+                <div className="relative flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-[18px] p-[4px] shadow-[0_6px_7px_rgba(0,0,0,0.65)]">
                   <img
                     src={hitlerIcon}
                     alt="هتلر السري"
-                    className="h-full w-full scale-[1.3] object-contain mix-blend-lighten"
+                    className="h-full w-full scale-[1.32] object-contain mix-blend-lighten"
                   />
                 </div>
 
-                <div className="min-w-0 space-y-1.5">
-                  <h3 className="text-base font-extrabold leading-tight text-white">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-[7px]">
+                  <h3 className="text-[16px] font-extrabold leading-normal text-white">
                     هتلر السري
                   </h3>
-                  <p className="text-[11px] leading-snug text-[#A1A1AA]">
+                  <p className="text-[11px] font-normal leading-normal text-[#a1a1aa]">
                     لعبة الخداع السياسي والشك
                   </p>
-                  <span className="tabular-nums inline-flex items-center rounded-full border border-[#FBBF24]/35 bg-[#F59E0B]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#FDE68A]">
+                  <span className="tabular-nums inline-flex items-center justify-center rounded-full border border-[#fbbf2459] bg-[#f59e0b24] px-[9px] py-[3px] text-[10px] font-semibold leading-normal text-[#fde68a]">
                     5 - 10 لاعبين
                   </span>
                 </div>
@@ -267,7 +311,7 @@ export function HomePage() {
                 type="button"
                 disabled={creatingGame !== null || !user}
                 onClick={() => handleCreateRoom('hitler')}
-                className="btn-crimson-3d shrink-0 px-3.5 py-2 text-[11px] disabled:opacity-50"
+                className="btn-crimson-3d shrink-0 px-[14px] py-[7px] text-[11px] leading-normal disabled:opacity-50"
               >
                 {creatingGame === 'hitler' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -278,8 +322,8 @@ export function HomePage() {
             </div>
           )}
 
-          {/* 2-Column Game Grid */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Grid_LaunchGames */}
+          <div className="grid w-full grid-cols-2 gap-[12px]">
             {visibleGridGames.map((game) => {
               const isLocked = !game.active
               return (
@@ -298,50 +342,50 @@ export function HomePage() {
                       handleCreateRoom('coup')
                     }
                   }}
-                  className={`relative flex h-[176px] flex-col items-center justify-between rounded-[22px] border border-white/30 p-3.5 text-center shadow-lg transition ${
+                  className={`relative flex h-[173px] flex-col items-center justify-between rounded-[22px] border border-[#ffffff57] p-[14px] text-center shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[10px] transition ${
                     game.active
                       ? 'cursor-pointer hover:border-[#8B5CF6]/60 active:scale-[0.99]'
                       : 'cursor-default'
                   }`}
                   style={{ backgroundImage: game.cardGradient }}
                 >
-                  {/* 3D Game Icon */}
+                  {/* 3D Game Emblem */}
                   <div
-                    className={`relative flex h-[68px] w-[78px] items-center justify-center overflow-hidden rounded-2xl ${
-                      isLocked ? 'opacity-55' : ''
+                    className={`relative flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] p-[4px] ${
+                      isLocked ? 'opacity-58' : ''
                     }`}
                   >
                     <img
                       src={game.icon}
                       alt={game.titleAr}
-                      className="h-full w-full scale-[1.28] object-contain mix-blend-lighten"
+                      className="h-full w-full scale-[1.3] object-contain mix-blend-lighten"
                     />
                   </div>
 
-                  {/* Centered Frosted Lock Pill for Coming Soon */}
+                  {/* Pill_ComingSoon centered over icon */}
                   {isLocked && (
-                    <div className="absolute top-9 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#F3DA99]/45 bg-[#0A0A0E]/90 px-2.5 py-1 shadow-md">
-                      <Lock className="h-3 w-3 text-[#FDE6B2]" />
-                      <span className="text-[11px] font-bold text-[#FDE6B2]">
+                    <div className="absolute top-[33px] left-1/2 flex -translate-x-1/2 items-center gap-[5px] rounded-full border border-[#f3da9973] bg-[#0a0a0ee6] px-[10px] py-[5px] shadow-[0_4px_5px_rgba(0,0,0,0.7)]">
+                      <Lock className="h-[11px] w-[11px] text-[#fde6b2]" />
+                      <span className="text-[11px] font-bold leading-normal text-[#fde6b2]">
                         قريباً
                       </span>
                     </div>
                   )}
 
-                  {/* Bottom Text Stack */}
+                  {/* Text Stack */}
                   <div
-                    className={`flex w-full flex-col items-center gap-1 ${
-                      isLocked ? 'opacity-55' : ''
+                    className={`flex w-full flex-col items-center gap-[5px] ${
+                      isLocked ? 'opacity-58' : ''
                     }`}
                   >
-                    <h3 className="text-[15px] font-extrabold leading-tight text-white">
+                    <h3 className="text-[16px] font-extrabold leading-normal text-white">
                       {game.titleAr}
                     </h3>
-                    <p className="line-clamp-2 text-[10px] leading-tight text-[#D4D4D8]">
+                    <p className="line-clamp-2 text-[10px] font-normal leading-normal text-[#d4d4d8]">
                       {game.subtitle}
                     </p>
                     <span
-                      className={`tabular-nums mt-0.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[9px] font-semibold ${game.badgeStyle}`}
+                      className={`tabular-nums inline-flex items-center justify-center rounded-full border px-[9px] py-[3px] text-[8.5px] font-semibold leading-normal ${game.badgeStyle}`}
                     >
                       {game.playersLabel}
                     </span>
