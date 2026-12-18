@@ -187,6 +187,7 @@ export function SecretHitlerMatchPage() {
         onChancellorEnact={game.chancellorEnact}
         onRequestVeto={game.requestVeto}
         onRespondVeto={game.respondVeto}
+        onOpenRulebook={() => setRulebookOpen(true)}
         onClose={() => setLegislativeModalOpen(false)}
       />
 
@@ -208,6 +209,7 @@ export function SecretHitlerMatchPage() {
         submitting={game.submitting}
         onUsePower={game.useExecutivePower}
         onFinishInvestigate={game.finishInvestigate}
+        onOpenRulebook={() => setRulebookOpen(true)}
         onClose={() => setExecutiveModalOpen(false)}
       />
 

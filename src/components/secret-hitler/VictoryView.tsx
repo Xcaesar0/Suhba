@@ -1,4 +1,4 @@
-import { Crown, RotateCcw, Shield, Skull } from 'lucide-react'
+import { Crown, RotateCcw, Shield, Trophy, User } from 'lucide-react'
 import type { HitlerPublicState, HitlerRole } from '../../lib/secretHitler/types'
 
 interface VictoryViewProps {
@@ -7,12 +7,6 @@ interface VictoryViewProps {
   myPlayerId: string
   onPlayAgain: () => void
   onExitLobby: () => void
-}
-
-const ROLE_AR: Record<HitlerRole, string> = {
-  liberal: 'ليبرالي',
-  fascist: 'فاشي',
-  fuhrer: 'الفوهر',
 }
 
 export function VictoryView({
@@ -25,83 +19,135 @@ export function VictoryView({
   const isLiberalWin = publicState.winner === 'liberal'
 
   return (
-    <div className="relative flex min-h-dvh w-full flex-col justify-between px-[18px] pb-[28px] pt-[28px]">
+    <div className="relative flex min-h-dvh w-full flex-col justify-between px-[18px] pb-[24px] pt-[20px]">
+      {/* Header */}
       <div className="text-center">
-        <div
-          className={`mx-auto flex size-[64px] items-center justify-center rounded-full border ${
-            isLiberalWin
-              ? 'border-[#38bdf866] bg-[#091b2a] text-[#38bdf8] shadow-[0_0_32px_rgba(56,189,248,0.35)]'
-              : 'border-[#ef444466] bg-[#220c0e] text-[#ef4444] shadow-[0_0_32px_rgba(239,68,68,0.35)]'
-          }`}
-        >
-          {isLiberalWin ? (
-            <Shield className="h-[30px] w-[30px]" />
-          ) : (
-            <Crown className="h-[30px] w-[30px]" />
-          )}
-        </div>
-
         <span
-          className={`mt-[14px] inline-block rounded-full border px-[12px] py-[4px] text-[11px] font-bold ${
+          className={`tabular-nums inline-flex items-center gap-[6px] rounded-full border px-[13px] py-[5px] text-[11px] font-bold ${
             isLiberalWin
-              ? 'border-[#38bdf84d] bg-[#091b2a] text-[#7dd3fc]'
+              ? 'border-[#10b9814d] bg-[#0a1d18] text-[#6ee7b7]'
               : 'border-[#ef44444d] bg-[#220c0e] text-[#fca5a5]'
           }`}
         >
-          نهاية المباراة
+          <Trophy className="h-[12px] w-[12px]" />
+          انتهت المباراة • الجولة {publicState.round}
         </span>
 
-        <h1 className="mt-[8px] text-[24px] font-extrabold text-white">
+        <div
+          className={`mx-auto mt-[14px] flex size-[58px] items-center justify-center rounded-full border-2 ${
+            isLiberalWin
+              ? 'border-[#38bdf8] bg-[#0b1b2a] text-[#f5b841] shadow-[0_0_28px_rgba(56,189,248,0.35)]'
+              : 'border-[#ef4444] bg-[#240d10] text-[#f5b841] shadow-[0_0_28px_rgba(239,68,68,0.35)]'
+          }`}
+        >
+          {isLiberalWin ? (
+            <Shield className="h-[26px] w-[26px]" />
+          ) : (
+            <Crown className="h-[26px] w-[26px]" />
+          )}
+        </div>
+
+        <h1 className="mt-[10px] text-[25px] font-extrabold text-white">
           {isLiberalWin ? 'انتصر الليبراليون!' : 'انتصر الفاشيون!'}
         </h1>
 
         {publicState.winReason && (
-          <p className="mt-[6px] text-[13px] leading-[1.6] text-[#cbd5e1]">
+          <p className="mt-[4px] text-[12px] leading-[1.5] text-[#cbd5e1]">
             {publicState.winReason}
           </p>
         )}
 
-        <div className="mt-[12px] flex items-center justify-center gap-[12px]">
-          <span className="tabular-nums rounded-full border border-[#38bdf833] bg-[#091b2a] px-[12px] py-[5px] text-[11.5px] font-bold text-[#7dd3fc]">
-            ليبرالي: {publicState.liberalPolicies} / 5
-          </span>
-          <span className="tabular-nums rounded-full border border-[#ef444433] bg-[#220c0e] px-[12px] py-[5px] text-[11.5px] font-bold text-[#fca5a5]">
-            فاشي: {publicState.fascistPolicies} / 6
-          </span>
+        {/* 3-Column Stats Bento (11A / 11B) */}
+        <div className="mt-[14px] grid grid-cols-3 gap-[8px]">
+          <div className="rounded-[14px] border border-white/10 bg-[#111116] py-[10px]">
+            <span className="tabular-nums block text-[17px] font-extrabold text-[#38bdf8]">
+              {publicState.liberalPolicies} / 5
+            </span>
+            <span className="mt-[2px] block text-[10px] font-semibold text-[#9ca3af]">
+              قوانين ليبرالية
+            </span>
+          </div>
+          <div className="rounded-[14px] border border-white/10 bg-[#111116] py-[10px]">
+            <span className="tabular-nums block text-[17px] font-extrabold text-[#f87171]">
+              {publicState.fascistPolicies} / 6
+            </span>
+            <span className="mt-[2px] block text-[10px] font-semibold text-[#9ca3af]">
+              قوانين فاشية
+            </span>
+          </div>
+          <div className="rounded-[14px] border border-white/10 bg-[#111116] py-[10px]">
+            <span className="tabular-nums block text-[17px] font-extrabold text-[#f5b841]">
+              {publicState.round}
+            </span>
+            <span className="mt-[2px] block text-[10px] font-semibold text-[#9ca3af]">
+              عدد الجولات
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Reveal All Roles */}
-      <div className="figma-rim my-[18px] rounded-[22px] bg-[#0e0e13f2] p-[16px]">
-        <h2 className="mb-[10px] text-[13px] font-bold text-[#fde68a]">
-          كشف جميع الهويات
-        </h2>
-        <div className="max-h-[300px] space-y-[8px] overflow-y-auto pl-[2px]">
+      {/* Reveal All Roles List (11A / 11B) */}
+      <div className="my-[14px] flex-1">
+        <div className="mb-[8px] flex items-center justify-between">
+          <h2 className="text-[13px] font-extrabold text-white">
+            الهويات السرية للاعبين
+          </h2>
+          <span className="tabular-nums rounded-full border border-white/12 bg-[#14141a] px-[9px] py-[2px] text-[10.5px] font-bold text-[#9ca3af]">
+            {publicState.players.length} أعضاء
+          </span>
+        </div>
+
+        <div className="max-h-[290px] space-y-[7px] overflow-y-auto pl-[2px]">
           {publicState.players.map((player) => {
             const role = allRoles[player.playerId] ?? 'liberal'
             const isMe = player.playerId === myPlayerId
+            const isWinner =
+              (isLiberalWin && role === 'liberal') ||
+              (!isLiberalWin && role !== 'liberal')
+
+            const roleLabel =
+              role === 'liberal'
+                ? isWinner
+                  ? 'ليبرالي • فائز'
+                  : 'ليبرالي'
+                : role === 'fuhrer'
+                  ? isWinner
+                    ? 'الفوهر • فائز'
+                    : 'الفوهر'
+                  : isWinner
+                    ? 'فاشي • فائز'
+                    : 'فاشي'
+
             return (
               <div
                 key={player.playerId}
-                className="flex items-center justify-between rounded-[13px] border border-white/8 bg-white/[0.03] px-[12px] py-[9px]"
+                className={`flex items-center justify-between rounded-[14px] border px-[12px] py-[8px] ${
+                  role === 'liberal'
+                    ? 'border-[#38bdf833] bg-[#09121a]'
+                    : role === 'fuhrer'
+                      ? 'border-[#f5b84140] bg-[#171209]'
+                      : 'border-[#ef444433] bg-[#180c0e]'
+                }`}
               >
-                <div className="flex items-center gap-[8px]">
-                  {!player.alive && <Skull className="h-[14px] w-[14px] text-[#ef4444]" />}
+                <div className="flex items-center gap-[9px]">
+                  <span className="flex size-[30px] items-center justify-center rounded-full border border-white/15 bg-[#121216]">
+                    <User className="h-[14px] w-[14px] text-[#d1d5db]" />
+                  </span>
                   <span className="text-[13px] font-bold text-white">
                     {isMe ? `${player.nickname} (أنت)` : player.nickname}
                   </span>
                 </div>
 
                 <span
-                  className={`rounded-full px-[10px] py-[3px] text-[11px] font-extrabold ${
+                  className={`rounded-full border px-[10px] py-[3px] text-[10.5px] font-extrabold ${
                     role === 'liberal'
-                      ? 'bg-[#38bdf826] text-[#7dd3fc]'
+                      ? 'border-[#38bdf84d] bg-[#0b2234] text-[#7dd3fc]'
                       : role === 'fuhrer'
-                        ? 'bg-[#f59e0b2e] text-[#fde68a]'
-                        : 'bg-[#ef444426] text-[#fca5a5]'
+                        ? 'border-[#f5b8414d] bg-[#2a1f0a] text-[#fde68a]'
+                        : 'border-[#ef44444d] bg-[#2b1014] text-[#fca5a5]'
                   }`}
                 >
-                  {ROLE_AR[role]}
+                  {roleLabel}
                 </span>
               </div>
             )
@@ -109,20 +155,20 @@ export function VictoryView({
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="space-y-[10px]">
+      {/* Bottom Actions */}
+      <div className="space-y-[9px]">
         <button
           type="button"
           onClick={onPlayAgain}
           className="btn-gold-3d flex w-full items-center justify-center gap-[8px] rounded-full py-[14px] text-[14.5px] font-extrabold text-[#110d05]"
         >
           <RotateCcw className="h-[16px] w-[16px]" />
-          لعب جولة جديدة
+          العب جولة جديدة
         </button>
         <button
           type="button"
           onClick={onExitLobby}
-          className="figma-rim w-full rounded-full bg-white/[0.05] py-[13px] text-[13.5px] font-bold text-[#e5e7eb] transition hover:bg-white/[0.1]"
+          className="figma-rim w-full rounded-full bg-[#131318] py-[13px] text-[13.5px] font-bold text-[#e5e7eb] transition hover:bg-white/[0.1]"
         >
           العودة إلى اللوبي
         </button>
