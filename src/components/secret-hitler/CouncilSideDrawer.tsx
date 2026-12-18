@@ -17,6 +17,7 @@ import type {
   HitlerParty,
   HitlerPublicState,
 } from '../../lib/secretHitler/types'
+import { isSfxEnabled, playSfx, setSfxEnabled as persistSfxEnabled } from '../../lib/sfx'
 
 interface CouncilSideDrawerProps {
   open: boolean
@@ -51,7 +52,7 @@ export function CouncilSideDrawer({
   onDebugForceVictory,
 }: CouncilSideDrawerProps) {
   const [activePanel, setActivePanel] = useState<'roster' | 'logs' | 'settings'>('roster')
-  const [sfxEnabled, setSfxEnabled] = useState(() => readBoolPref('suhba_sh_sfx', true))
+  const [sfxEnabled, setSfxEnabled] = useState(() => isSfxEnabled())
   const [narratorEnabled, setNarratorEnabled] = useState(() =>
     readBoolPref('suhba_sh_narrator', true)
   )
@@ -59,7 +60,8 @@ export function CouncilSideDrawer({
   const toggleSfx = () => {
     setSfxEnabled((prev) => {
       const next = !prev
-      window.localStorage.setItem('suhba_sh_sfx', String(next))
+      persistSfxEnabled(next)
+      if (next) playSfx('ui-toggle')
       return next
     })
   }

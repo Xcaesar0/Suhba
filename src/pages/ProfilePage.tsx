@@ -22,6 +22,7 @@ import { CashPill } from '../components/CashPill'
 import { ChangeAvatarModal } from '../components/ChangeAvatarModal'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
+import { isSfxEnabled, playSfx, setSfxEnabled as persistSfxEnabled } from '../lib/sfx'
 import { usePresence } from '../context/PresenceContext'
 import { usePushNotifications } from '../hooks/usePushNotifications'
 import { usePwaInstall } from '../hooks/usePwaInstall'
@@ -65,9 +66,7 @@ export function ProfilePage() {
   const [linkingOpen, setLinkingOpen] = useState(false)
   const [inventoryOpen, setInventoryOpen] = useState(false)
 
-  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => {
-    return localStorage.getItem('suhba_sfx') !== 'false'
-  })
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => isSfxEnabled())
   const [friendAlertsEnabled, setFriendAlertsEnabled] = useState<boolean>(() => {
     return localStorage.getItem('suhba_friend_alerts') !== 'false'
   })
@@ -106,7 +105,8 @@ export function ProfilePage() {
   const toggleSfx = () => {
     const next = !sfxEnabled
     setSfxEnabled(next)
-    localStorage.setItem('suhba_sfx', String(next))
+    persistSfxEnabled(next)
+    if (next) playSfx('ui-toggle')
   }
 
   const toggleFriendAlerts = () => {

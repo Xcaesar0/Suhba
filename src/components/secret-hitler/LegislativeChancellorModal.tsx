@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import type { HitlerPublicState, HitlerSecretState } from '../../lib/secretHitler/types'
+import { playSfx } from '../../lib/sfx'
 import { SwipeablePolicyCard } from './SwipeablePolicyCard'
 
 interface LegislativeChancellorModalProps {
@@ -414,6 +415,7 @@ export function LegislativeChancellorModal({
             disabled={selectedIndex === null || submitting}
             onClick={() => {
               if (selectedIndex === null) return
+              playSfx('card-swipe')
               onEnact(selectedIndex)
             }}
             className="btn-gold-3d w-full rounded-full py-[14px] text-[14.5px] font-extrabold text-[#110d05] disabled:opacity-45"

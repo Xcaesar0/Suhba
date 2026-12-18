@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Clock, Coins, Fingerprint, Lock } from 'lucide-react'
 import { COUP_ROLES, type CoupPublicPlayer, type CoupRole } from '../../lib/coupEngine'
+import { playSfx } from '../../lib/sfx'
 import {
   COUP_CARD_BACK,
   COUP_CARD_IMAGES,
@@ -49,12 +50,18 @@ export function CoupDealView({
   }, [isRevealed])
 
   const handleRevealStart = () => {
-    setIsRevealed(true)
+    setIsRevealed((prev) => {
+      if (!prev) playSfx('card-flip')
+      return true
+    })
     setHasRevealedOnce(true)
   }
 
   const handleRevealEnd = () => {
-    setIsRevealed(false)
+    setIsRevealed((prev) => {
+      if (prev) playSfx('card-flip', 0.35)
+      return false
+    })
   }
 
   const card1 = hand[0]

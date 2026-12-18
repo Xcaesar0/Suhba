@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { AlertTriangle, Check, Crown, Eye, RotateCcw, Search, Skull, Zap } from 'lucide-react'
 import type { ExecutivePowerType, HitlerPublicState } from '../../lib/secretHitler/types'
+import { playSfx } from '../../lib/sfx'
 
 interface PolicyEnactedOverlayProps {
   open: boolean
@@ -22,6 +24,12 @@ export function PolicyEnactedOverlay({
   submitting,
   onContinue,
 }: PolicyEnactedOverlayProps) {
+  useEffect(() => {
+    if (open && publicState.lastEnactedPolicy) {
+      playSfx('card-flip')
+    }
+  }, [open, publicState.lastEnactedPolicy, publicState.round])
+
   if (!open || !publicState.lastEnactedPolicy) return null
 
   const isLiberal = publicState.lastEnactedPolicy === 'liberal'

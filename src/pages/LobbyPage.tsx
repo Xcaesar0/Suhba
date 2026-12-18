@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   BookOpen,
@@ -35,6 +35,7 @@ import { usePresence } from '../context/PresenceContext'
 import { DEBUG_BOTS } from '../data/debugBots'
 import { useLobbyRoom } from '../hooks/useLobbyRoom'
 import { IS_DEBUG, withDebug } from '../lib/debugMode'
+import { playSfx } from '../lib/sfx'
 import { sendFriendRequestByTag, type FriendRecord } from '../lib/friendsApi'
 import { SUHBA_GAMES } from '../lib/gamesCatalog'
 
@@ -166,7 +167,18 @@ export function LobbyPage() {
     : liveLobby.canStart
   const reconnecting = IS_DEBUG ? false : liveLobby.reconnecting
   const reconnectAttempt = IS_DEBUG ? 1 : liveLobby.reconnectAttempt
-  const toggleReady = liveLobby.toggleReady
+  const toggleReady = async () => {
+    playSfx('ui-toggle')
+    return liveLobby.toggleReady()
+  }
+
+  const prevPlayersCountRef = useRef(players.length)
+  useEffect(() => {
+    if (players.length > prevPlayersCountRef.current) {
+      playSfx('notify-ping')
+    }
+    prevPlayersCountRef.current = players.length
+  }, [players.length])
   const updateGameType = IS_DEBUG
     ? async (next: 'hitler' | 'coup') => {
         setDebugGameType(next)

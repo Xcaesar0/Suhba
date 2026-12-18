@@ -6,6 +6,7 @@ import hitlerIcon from '../assets/icons/hitler-icon.png'
 import { useAuth } from '../context/AuthContext'
 import { IS_DEBUG, withDebug } from '../lib/debugMode'
 import { createRoom } from '../lib/roomActions'
+import { playSfx } from '../lib/sfx'
 import { Modal } from './Modal'
 
 export function BottomNav() {
@@ -15,6 +16,7 @@ export function BottomNav() {
   const [creating, setCreating] = useState<'hitler' | 'coup' | null>(null)
 
   const handleQuickCreate = async (gameType: 'hitler' | 'coup') => {
+    playSfx('ui-tap')
     if (IS_DEBUG) {
       window.sessionStorage.setItem('suhba_debug_game', gameType)
       setPickerOpen(false)

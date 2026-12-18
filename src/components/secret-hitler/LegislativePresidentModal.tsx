@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDown, BookOpen, ChevronDown, EyeOff, Fingerprint, Lock, User, X } from 'lucide-react'
 import type { HitlerPublicState, HitlerSecretState } from '../../lib/secretHitler/types'
+import { playSfx } from '../../lib/sfx'
 import { SwipeablePolicyCard } from './SwipeablePolicyCard'
 
 interface LegislativePresidentModalProps {
@@ -278,7 +279,10 @@ export function LegislativePresidentModal({
           <div className="flex flex-col items-center">
             <button
               type="button"
-              onClick={() => setDrawnCount((c) => Math.min(3, c + 1))}
+              onClick={() => {
+                playSfx('card-flip')
+                setDrawnCount((c) => Math.min(3, c + 1))
+              }}
               className="group relative w-[166px] transition-transform active:scale-95"
             >
               <div className="figma-rim-gold aspect-[2/3] w-full overflow-hidden rounded-[18px] bg-[#0e0e13] shadow-[0_20px_42px_rgba(0,0,0,0.88)]">
@@ -292,7 +296,10 @@ export function LegislativePresidentModal({
 
             <button
               type="button"
-              onClick={() => setDrawnCount((c) => Math.min(3, c + 1))}
+              onClick={() => {
+                playSfx('card-flip')
+                setDrawnCount((c) => Math.min(3, c + 1))
+              }}
               className="figma-rim mt-[16px] inline-flex items-center gap-[8px] rounded-full bg-[#14141a] px-[20px] py-[10px] text-[13px] font-extrabold text-white shadow-lg transition active:scale-95"
             >
               <ArrowDown className="h-[15px] w-[15px] text-[#f5b841]" />
@@ -495,6 +502,7 @@ export function LegislativePresidentModal({
             disabled={selectedIndex === null || submitting}
             onClick={() => {
               if (selectedIndex === null) return
+              playSfx('card-swipe')
               onDiscard(selectedIndex)
             }}
             className="btn-gold-3d w-full rounded-full py-[14px] text-[14px] font-extrabold text-[#110d05] disabled:opacity-45"

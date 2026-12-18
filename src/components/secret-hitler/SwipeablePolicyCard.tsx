@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, useMotionValue, useTransform } from 'framer-motion'
 import type { PolicyType } from '../../lib/secretHitler/types'
+import { playSfx } from '../../lib/sfx'
 
 interface SwipeablePolicyCardProps {
   policy: PolicyType
@@ -60,6 +61,7 @@ export function SwipeablePolicyCard({
           !throwing &&
           (info.offset.y >= SWIPE_THRESHOLD_PX || info.velocity.y >= 420)
         ) {
+          playSfx('card-swipe')
           setThrowing(true)
           window.setTimeout(() => {
             onSwipeCommit(index)
@@ -68,6 +70,7 @@ export function SwipeablePolicyCard({
       }}
       onTap={() => {
         if (!disabled && !throwing) {
+          playSfx('ui-tap')
           onSelect(index)
         }
       }}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Clock, User } from 'lucide-react'
 import type { HitlerPublicState, HitlerSecretState } from '../../lib/secretHitler/types'
+import { playSfx } from '../../lib/sfx'
 
 interface RoleRevealViewProps {
   publicState: HitlerPublicState
@@ -53,10 +54,18 @@ export function RoleRevealView({
   }, [holding])
 
   const startHold = () => {
-    setHolding(true)
+    setHolding((prev) => {
+      if (!prev) playSfx('card-flip')
+      return true
+    })
     setHasPeeked(true)
   }
-  const endHold = () => setHolding(false)
+  const endHold = () => {
+    setHolding((prev) => {
+      if (prev) playSfx('card-flip', 0.35)
+      return false
+    })
+  }
 
   const isLiberal = secretState.myParty === 'liberal'
 
@@ -386,7 +395,10 @@ export function RoleRevealView({
           <button
             type="button"
             disabled={submitting}
-            onClick={onConfirmRole}
+            onClick={() => {
+              playSfx('ui-tap')
+              onConfirmRole()
+            }}
             className={`relative flex h-[52px] w-full items-center justify-center rounded-full px-[20px] transition ${
               hasPeeked
                 ? 'border border-[#fef08abf] drop-shadow-[0_6px_7px_rgba(0,0,0,0.65)] active:scale-[0.98]'

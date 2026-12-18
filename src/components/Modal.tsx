@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
+import { playSfx } from '../lib/sfx'
 
 interface ModalProps {
   open: boolean
@@ -10,6 +11,10 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children }: ModalProps) {
+  useEffect(() => {
+    if (open) playSfx('modal-open')
+  }, [open])
+
   return (
     <AnimatePresence>
       {open && (

@@ -11,6 +11,7 @@ import {
 import { CoupRulebookModal } from './CoupRulebookModal'
 import { CoupSideDrawer } from './CoupSideDrawer'
 import { CoupTargetSelectView } from './CoupTargetSelectView'
+import { playSfx } from '../../lib/sfx'
 import {
   COUP_CARD_BACK,
   COUP_CARD_IMAGES,
@@ -122,20 +123,38 @@ export function CoupTableView({
     setActionError(null)
 
     if (action === 'coup' || action === 'assassinate' || action === 'steal') {
+      playSfx('ui-tap')
       setTargetingAction(action)
       return
     }
 
+    if (action === 'income' || action === 'foreign_aid' || action === 'tax') {
+      playSfx('coin-clink')
+    } else {
+      playSfx('ui-tap')
+    }
+
     const res = await onDeclareAction(action)
-    if (!res.ok && res.error) setActionError(res.error)
+    if (!res.ok && res.error) {
+      playSfx('ui-error')
+      setActionError(res.error)
+    }
   }
 
   const handleSelectTarget = async (targetId: string) => {
     if (!targetingAction || busy) return
     const action = targetingAction
     setTargetingAction(null)
+    if (action === 'coup' || action === 'assassinate' || action === 'steal') {
+      playSfx('coin-clink')
+    } else {
+      playSfx('ui-tap')
+    }
     const res = await onDeclareAction(action, targetId)
-    if (!res.ok && res.error) setActionError(res.error)
+    if (!res.ok && res.error) {
+      playSfx('ui-error')
+      setActionError(res.error)
+    }
   }
 
   const myCoins = me?.coins ?? 0
