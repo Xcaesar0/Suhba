@@ -20,6 +20,7 @@ import hitlerEnv from '../assets/lobby/hitler-env.png'
 import mafiaEnv from '../assets/lobby/mafia-env.png'
 import spotlightCone from '../assets/spotlight-cone.svg'
 import { LeaveRoomModal } from '../components/LeaveRoomModal'
+import { InviteFriendsModal } from '../components/InviteFriendsModal'
 import { LobbyAllGamesDrawer } from '../components/LobbyAllGamesDrawer'
 import { LobbySettingsDrawer } from '../components/LobbySettingsDrawer'
 import { Modal } from '../components/Modal'
@@ -188,7 +189,7 @@ export function LobbyPage() {
     : liveLobby.startGame
 
   const [copiedCode, setCopiedCode] = useState(false)
-  const [inviteCopied, setInviteCopied] = useState(false)
+  const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [qrModalOpen, setQrModalOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [allGamesOpen, setAllGamesOpen] = useState(false)
@@ -233,27 +234,6 @@ export function LobbyPage() {
     await navigator.clipboard.writeText(room.code)
     setCopiedCode(true)
     setTimeout(() => setCopiedCode(false), 1800)
-  }
-
-  const handleShareInvite = async () => {
-    if (!room?.code) return
-    const url = `${window.location.origin}/lobby/${room.code}`
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'انضم إلى غرفتي في صُحْبَة',
-          text: `رمز الغرفة: ${room.code}`,
-          url,
-        })
-        return
-      } catch {
-        // Fallback to clipboard
-      }
-    }
-    await navigator.clipboard.writeText(url)
-    setInviteCopied(true)
-    showToast('تم نسخ رابط الدعوة!')
-    setTimeout(() => setInviteCopied(false), 1800)
   }
 
   const handleConfirmLeave = async () => {
@@ -721,7 +701,7 @@ export function LobbyPage() {
           {/* Btn_InviteFriends_3D */}
           <button
             type="button"
-            onClick={handleShareInvite}
+            onClick={() => setInviteModalOpen(true)}
             className="figma-rim-gold mt-[4px] flex h-[54px] w-full items-center justify-between rounded-[18px] px-[16px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.3)] transition hover:brightness-110"
             style={{
               backgroundImage:
@@ -734,10 +714,10 @@ export function LobbyPage() {
               </span>
               <div className="flex flex-col gap-[2px]">
                 <p className="text-[12.5px] font-extrabold leading-normal text-white">
-                  {inviteCopied ? 'تم نسخ رابط الدعوة!' : 'ادعُ أصدقاءك للانضمام'}
+                  ادعُ أصدقاءك للانضمام
                 </p>
                 <p className="text-[9.5px] font-normal leading-normal text-[#c7d2fe]">
-                  دعوات بلمسة واحدة لأصدقائك، أو شارك الرمز
+                  أرسل دعوة مباشرة لأصدقائك المتصلين
                 </p>
               </div>
             </div>
@@ -870,6 +850,16 @@ export function LobbyPage() {
         open={qrModalOpen}
         roomCode={room.code}
         onClose={() => setQrModalOpen(false)}
+      />
+
+      <InviteFriendsModal
+        open={inviteModalOpen}
+        roomId={room.id}
+        roomCode={room.code}
+        gameType={activeGame}
+        roomPlayerIds={players.map((p) => p.player_id)}
+        onClose={() => setInviteModalOpen(false)}
+        onInvited={(nickname) => showToast(`تم إرسال الدعوة إلى ${nickname}`)}
       />
 
       <ReconnectingOverlay
