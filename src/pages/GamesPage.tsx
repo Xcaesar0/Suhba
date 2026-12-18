@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpDown, BookOpen, Loader2, Lock, Search, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpDown, Loader2, Lock, Search, SlidersHorizontal } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import coupIcon from '../assets/icons/coup-icon.png'
 import hitlerIcon from '../assets/icons/hitler-icon.png'
@@ -39,22 +39,31 @@ const SHORT_SUBTITLE_MAP: Record<SuhbaGameDef['id'], string> = {
 
 const CARD_STYLE_MAP: Record<
   SuhbaGameDef['id'],
-  { gradient: string; badge: string; rimClass: string; btnClass?: string }
+  { gradient: string; badge: string; rimClass: string; btnStyle?: React.CSSProperties; btnRim?: string }
 > = {
   hitler: {
     gradient:
       'linear-gradient(123.5deg, rgba(27, 14, 16, 0.9) 0%, rgba(18, 11, 12, 0.9) 71.43%)',
     badge: 'bg-[#ef44442e] border-[#ef444466] text-[#fecaca]',
     rimClass: 'figma-rim-crimson',
-    btnClass: 'btn-crimson-3d',
+    btnStyle: {
+      background: 'linear-gradient(180deg, #f87171 0%, #dc2626 50%, #991b1b 100%)',
+      boxShadow:
+        'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 2px rgba(0,0,0,0.55), 0 6px 14px rgba(0,0,0,0.65)',
+    },
+    btnRim: 'border border-[#fca5a5a6]',
   },
   coup: {
     gradient:
       'linear-gradient(123.5deg, rgba(21, 16, 30, 0.9) 0%, rgba(15, 12, 20, 0.9) 71.43%)',
     badge: 'bg-[#8b5cf62e] border-[#8b5cf666] text-[#e9d5ff]',
     rimClass: 'figma-rim-violet',
-    btnClass:
-      'figma-rim-pill rounded-full bg-gradient-to-b from-[#a78bfa] via-[#7c3aed] to-[#5b21b6] text-white font-extrabold shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-2px_2px_rgba(0,0,0,0.55),0_6px_7px_rgba(0,0,0,0.65)] transition hover:brightness-105',
+    btnStyle: {
+      background: 'linear-gradient(180deg, #a78bfa 0%, #7c3aed 50%, #5b21b6 100%)',
+      boxShadow:
+        'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 2px rgba(0,0,0,0.55), 0 6px 14px rgba(0,0,0,0.65)',
+    },
+    btnRim: 'border border-[#ddd6fea6]',
   },
   mafia: {
     gradient:
@@ -113,6 +122,7 @@ export function GamesPage() {
     const res = await createRoom(user.id, game.id)
     setCreatingId(null)
     if (res.ok) {
+      setRulesGame(null)
       navigate(`/lobby/${res.code}`)
     }
   }
@@ -179,7 +189,7 @@ export function GamesPage() {
             <SlidersHorizontal className="h-[18px] w-[18px] shrink-0 text-[#71717a]" />
           </div>
 
-          {/* Row_CategoryChips_RTL (extra vertical padding prevents glow clipping) */}
+          {/* Row_CategoryChips_RTL */}
           <div className="-my-[8px] flex w-full items-center gap-[6px] overflow-x-auto py-[8px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {GAME_CATEGORIES.map((cat) => {
               const isActive = category === cat
@@ -210,7 +220,7 @@ export function GamesPage() {
         </div>
 
         {/* Grid_GamesLibrary_2Col */}
-        <div className="grid w-full grid-cols-2 gap-x-[12px] gap-y-[10px]">
+        <div className="grid w-full grid-cols-2 gap-[12px]">
           {filteredGames.map((game) => {
             const style = CARD_STYLE_MAP[game.id]
             const isLocked = !game.active
@@ -221,9 +231,9 @@ export function GamesPage() {
                 className={`${style.rimClass} relative flex h-[196px] flex-col items-center justify-between rounded-[22px] p-[11px] text-center shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-[10px]`}
                 style={{ backgroundImage: style.gradient }}
               >
-                {/* 3D Game Icon */}
+                {/* Exact 79x79px Game Icon Container */}
                 <div
-                  className={`relative flex h-[74px] w-[74px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] p-[4px] ${
+                  className={`relative flex h-[79px] w-[79px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] p-[4px] ${
                     isLocked ? 'opacity-56' : ''
                   }`}
                 >
@@ -234,9 +244,9 @@ export function GamesPage() {
                   />
                 </div>
 
-                {/* Centered Frosted Lock Pill */}
+                {/* Centered Frosted قريباً Badge (63x25px) */}
                 {isLocked && (
-                  <div className="absolute top-[34px] left-1/2 flex -translate-x-1/2 items-center gap-[5px] rounded-full border border-[#f3da9973] bg-[#0a0a0ee6] px-[10px] py-[4px] shadow-[0_4px_5px_rgba(0,0,0,0.7)]">
+                  <div className="absolute top-[37px] left-1/2 flex h-[25px] w-[63px] -translate-x-1/2 items-center justify-center gap-[5px] rounded-full border border-[#f3da99] bg-[#09090e]/90 shadow-[0_4px_5px_rgba(0,0,0,0.7)]">
                     <Lock className="h-[11px] w-[11px] text-[#fde6b2]" />
                     <span className="text-[11px] font-bold leading-normal text-[#fde6b2]">
                       قريباً
@@ -265,33 +275,19 @@ export function GamesPage() {
                   </div>
 
                   {game.active ? (
-                    <div className="flex w-full items-center gap-[6px]">
-                      <button
-                        type="button"
-                        disabled={creatingId !== null || !user}
-                        onClick={() => handlePlay(game)}
-                        className={`flex flex-1 items-center justify-center py-[6px] text-[10.5px] leading-normal ${style.btnClass}`}
-                      >
-                        {creatingId === game.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          'العب'
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRulesGame(game)}
-                        aria-label={`قوانين ${game.titleAr}`}
-                        className="figma-rim-pill flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full bg-white/8 text-slate-200 transition hover:brightness-125"
-                      >
-                        <BookOpen className="h-[13px] w-[13px]" />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRulesGame(game)}
+                      className={`flex h-[27px] w-full items-center justify-center rounded-full text-[11px] font-extrabold leading-normal text-white transition hover:brightness-105 ${style.btnRim ?? ''}`}
+                      style={style.btnStyle}
+                    >
+                      قراءة القواعد
+                    </button>
                   ) : (
                     <button
                       type="button"
                       disabled
-                      className="flex w-full cursor-not-allowed items-center justify-center gap-[5px] rounded-full border border-[#ffffff24] bg-[#ffffff0f] px-[14px] py-[6px] text-[11px] font-semibold leading-normal text-[#cbd5e1] opacity-55"
+                      className="flex h-[27px] w-full cursor-not-allowed items-center justify-center gap-[5px] rounded-full border border-[#ffffff24] bg-white/[0.06] text-[11px] font-semibold leading-normal text-[#cbd5e1] opacity-55"
                     >
                       <Lock className="h-[10px] w-[10px]" />
                       <span>قريباً</span>
@@ -310,7 +306,7 @@ export function GamesPage() {
         title={rulesGame ? `قوانين ${rulesGame.titleAr}` : undefined}
       >
         {rulesGame && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <p className="text-xs text-slate-300">{rulesGame.tagline}</p>
             <ul className="space-y-2 text-xs leading-relaxed text-slate-300">
               {rulesGame.rulesSummary.map((rule, idx) => (
@@ -323,6 +319,18 @@ export function GamesPage() {
                 </li>
               ))}
             </ul>
+            <button
+              type="button"
+              disabled={creatingId !== null || !user}
+              onClick={() => handlePlay(rulesGame)}
+              className="btn-gold-3d flex w-full items-center justify-center py-3 text-sm disabled:opacity-50"
+            >
+              {creatingId === rulesGame.id ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                'ابدأ اللعب الآن'
+              )}
+            </button>
           </div>
         )}
       </Modal>
