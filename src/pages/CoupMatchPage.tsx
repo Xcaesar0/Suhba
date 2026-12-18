@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { CoupChallengePrompt } from '../components/coup/CoupChallengePrompt'
 import { CoupDealView } from '../components/coup/CoupDealView'
 import { CoupTableView } from '../components/coup/CoupTableView'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
@@ -20,6 +21,9 @@ export function CoupMatchPage() {
     reconnectAttempt,
     confirmDeal,
     declareAction,
+    pass,
+    block,
+    challenge,
   } = useCoupGame(matchId)
 
   if (loading) {
@@ -58,14 +62,25 @@ export function CoupMatchPage() {
           onConfirmDeal={() => void confirmDeal()}
         />
       ) : (
-        <CoupTableView
-          publicState={publicState}
-          myPlayerId={user.id}
-          myHand={secretState.hand}
-          onlineIds={onlineIds}
-          busy={actionBusy}
-          onDeclareAction={declareAction}
-        />
+        <>
+          <CoupTableView
+            publicState={publicState}
+            myPlayerId={user.id}
+            myHand={secretState.hand}
+            onlineIds={onlineIds}
+            busy={actionBusy}
+            onDeclareAction={declareAction}
+          />
+          <CoupChallengePrompt
+            publicState={publicState}
+            myPlayerId={user.id}
+            myHand={secretState.hand}
+            busy={actionBusy}
+            onChallenge={challenge}
+            onBlock={block}
+            onPass={pass}
+          />
+        </>
       )}
 
       <ReconnectingOverlay

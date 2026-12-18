@@ -9,6 +9,7 @@ import {
   type CoupRole,
 } from '../../lib/coupEngine'
 import { Modal } from '../Modal'
+import { CoupTargetSelectView } from './CoupTargetSelectView'
 import {
   COUP_CARD_BACK,
   COUP_CARD_IMAGES,
@@ -85,7 +86,7 @@ export function CoupTableView({
   const [peekingHand, setPeekingHand] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
   const [rosterOpen, setRosterOpen] = useState(false)
-  const [targetingAction, setTargetingAction] = useState<CoupActionType | null>(null)
+  const [targetingAction, setTargetingAction] = useState<'coup' | 'assassinate' | 'steal' | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   const me = publicState.players.find((p) => p.playerId === myPlayerId) ?? publicState.players[0]
@@ -132,6 +133,19 @@ export function CoupTableView({
 
   const myCoins = me?.coins ?? 0
   const mustCoup = myCoins >= 10
+
+  if (targetingAction && isMyTurn) {
+    return (
+      <CoupTargetSelectView
+        action={targetingAction}
+        publicState={publicState}
+        myPlayerId={myPlayerId}
+        busy={busy}
+        onConfirm={handleSelectTarget}
+        onCancel={() => setTargetingAction(null)}
+      />
+    )
+  }
 
   return (
     <div

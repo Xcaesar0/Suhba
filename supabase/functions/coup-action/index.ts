@@ -560,7 +560,13 @@ Deno.serve(async (req) => {
 
     if (command === 'block') {
       const pending = state.pendingAction
-      if (state.phase !== 'block_window' || !pending || !me.alive) {
+      const canDirectTargetBlock =
+        state.phase === 'challenge_window' &&
+        pending &&
+        (pending.type === 'assassinate' || pending.type === 'steal') &&
+        me.playerId === pending.targetId
+
+      if ((state.phase !== 'block_window' && !canDirectTargetBlock) || !pending || !me.alive) {
         return json({ error: 'لا يمكن المنع الآن.' }, 400)
       }
       const role = body?.role as CoupRole
