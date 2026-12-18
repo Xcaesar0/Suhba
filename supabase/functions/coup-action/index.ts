@@ -580,7 +580,12 @@ Deno.serve(async (req) => {
         (pending.type === 'assassinate' || pending.type === 'steal') &&
         me.playerId === pending.targetId
 
-      if ((state.phase !== 'block_window' && !canDirectTargetBlock) || !pending || !me.alive) {
+      if (
+        (state.phase !== 'block_window' && !canDirectTargetBlock) ||
+        !pending ||
+        pending.blockerId ||
+        !me.alive
+      ) {
         return json({ error: 'لا يمكن المنع الآن.' }, 400)
       }
       const role = body?.role as CoupRole
@@ -735,7 +740,7 @@ Deno.serve(async (req) => {
       if (aliveCount <= 1) {
         advanceTurn(state)
       } else if (pending.afterLose === 'resolve_action') {
-        if (pending.type === 'assassinate' || pending.type === 'steal') {
+        if (!pending.blockerId && (pending.type === 'assassinate' || pending.type === 'steal')) {
           state.phase = 'block_window'
           pending.passedPlayerIds = []
         } else {

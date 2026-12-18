@@ -43,14 +43,24 @@ export function CoupChallengePrompt({
   const me = publicState.players.find((p) => p.playerId === myPlayerId)
   const [peekingHand, setPeekingHand] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(10)
+  const [actionError, setActionError] = useState<string | null>(null)
   const autoPassedRef = useRef<string | null>(null)
 
   const phaseKey = `${publicState.phase}:${publicState.round}:${pending?.actorId ?? ''}:${pending?.blockerId ?? ''}:${pending?.type ?? ''}`
 
   useEffect(() => {
     setSecondsLeft(10)
+    setActionError(null)
     autoPassedRef.current = null
   }, [phaseKey])
+
+  const runAction = async (fn: () => Promise<{ ok: boolean; error?: string }>) => {
+    setActionError(null)
+    const res = await fn()
+    if (!res.ok && res.error) {
+      setActionError(res.error)
+    }
+  }
 
   const isAlive = Boolean(me?.alive)
   const hasPassed = Boolean(pending?.passedPlayerIds.includes(myPlayerId))
@@ -284,12 +294,17 @@ export function CoupChallengePrompt({
 
         {/* Decision_Stack */}
         <div className="flex w-full flex-col gap-[10px]">
+          {actionError && (
+            <p className="rounded-[12px] border border-rose-500/40 bg-rose-500/15 px-[12px] py-[8px] text-center text-[11px] font-semibold text-rose-200">
+              {actionError}
+            </p>
+          )}
           {/* Challenge CTA (in challenge_window or block_challenge_window) */}
           {(isChallengeWindow || isBlockChallenge) && (
             <button
               type="button"
               disabled={busy}
-              onClick={() => void onChallenge()}
+              onClick={() => void runAction(onChallenge)}
               className="relative flex h-[52px] w-full items-center justify-between rounded-[14px] border border-[#fde68abf] px-[14px] shadow-[0_5px_7px_rgba(220,38,38,0.4)] transition active:scale-[0.99] disabled:opacity-55"
               style={{
                 background:
@@ -315,7 +330,7 @@ export function CoupChallengePrompt({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void onBlock('contessa')}
+              onClick={() => void runAction(() => onBlock('contessa'))}
               className="flex h-[52px] w-full items-center justify-between rounded-[14px] border border-[#fda4afd9] px-[14px] shadow-[0_4px_6px_rgba(168,85,247,0.25)] transition active:scale-[0.99] disabled:opacity-55"
               style={{
                 background:
@@ -339,8 +354,8 @@ export function CoupChallengePrompt({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void onBlock('captain')}
-                className="flex h-[50px] flex-1 items-center justify-center gap-[6px] rounded-[14px] border border-[#38bdf8b3] bg-[#0c1824eb] px-[10px] text-[12.5px] font-bold text-[#bae6fd] transition active:scale-[0.99]"
+                onClick={() => void runAction(() => onBlock('captain'))}
+                className="flex h-[50px] flex-1 items-center justify-center gap-[6px] rounded-[14px] border border-[#38bdf8b3] bg-[#0c1824eb] px-[10px] text-[12.5px] font-bold text-[#bae6fd] transition active:scale-[0.99] disabled:opacity-55"
               >
                 <Shield className="h-[13px] w-[13px]" />
                 <span>تصدّي بالقبطان</span>
@@ -348,8 +363,8 @@ export function CoupChallengePrompt({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void onBlock('ambassador')}
-                className="flex h-[50px] flex-1 items-center justify-center gap-[6px] rounded-[14px] border border-[#10b981b3] bg-[#0c1c18eb] px-[10px] text-[12.5px] font-bold text-[#a7f3d0] transition active:scale-[0.99]"
+                onClick={() => void runAction(() => onBlock('ambassador'))}
+                className="flex h-[50px] flex-1 items-center justify-center gap-[6px] rounded-[14px] border border-[#10b981b3] bg-[#0c1c18eb] px-[10px] text-[12.5px] font-bold text-[#a7f3d0] transition active:scale-[0.99] disabled:opacity-55"
               >
                 <Shield className="h-[13px] w-[13px]" />
                 <span>تصدّي بالسفير</span>
@@ -361,7 +376,7 @@ export function CoupChallengePrompt({
             <button
               type="button"
               disabled={busy}
-              onClick={() => void onBlock('duke')}
+              onClick={() => void runAction(() => onBlock('duke'))}
               className="flex h-[52px] w-full items-center justify-between rounded-[14px] border border-[#c084fcb3] px-[14px] shadow-[0_4px_6px_rgba(168,85,247,0.25)] transition active:scale-[0.99] disabled:opacity-55"
               style={{
                 background:
@@ -384,12 +399,14 @@ export function CoupChallengePrompt({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void onPass()}
+            onClick={() => void runAction(onPass)}
             className="flex h-[48px] w-full items-center justify-between rounded-[14px] border border-white/16 bg-[#16161cb8] px-[14px] transition hover:bg-white/[0.08] disabled:opacity-55"
           >
             <span className="text-[12.5px] font-semibold text-[#e5e7eb]">
               {variant === 'target'
-                ? 'قبول — تخسر بطاقة نفوذ'
+                ? pending.type === 'steal'
+                  ? 'قبول — يسرق عملتين'
+                  : 'قبول — تخسر بطاقة نفوذ'
                 : variant === 'block_challenge'
                   ? `سماح — إلغاء ${ACTION_VERBS_AR[pending.type] ?? 'الحركة'}`
                   : 'سماح / تمرير'}

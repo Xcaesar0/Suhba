@@ -427,8 +427,24 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
         (pending.type === 'assassinate' || pending.type === 'steal') &&
         playerId === pending.targetId
 
-      if ((next.phase !== 'block_window' && !canDirectTargetBlock) || !pending || !player?.alive) {
+      if (
+        (next.phase !== 'block_window' && !canDirectTargetBlock) ||
+        !pending ||
+        pending.blockerId ||
+        !player?.alive
+      ) {
         return { ok: false, error: 'لا يمكن المنع الآن.' }
+      }
+
+      const validBlock =
+        (pending.type === 'foreign_aid' && role === 'duke' && playerId !== pending.actorId) ||
+        (pending.type === 'assassinate' && role === 'contessa' && playerId === pending.targetId) ||
+        (pending.type === 'steal' &&
+          (role === 'captain' || role === 'ambassador') &&
+          playerId === pending.targetId)
+
+      if (!validBlock) {
+        return { ok: false, error: 'منع غير صالح.' }
       }
 
       pending.blockerId = playerId
@@ -552,7 +568,7 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
       if (aliveCount <= 1) {
         advanceTurn(next)
       } else if (pending.afterLose === 'resolve_action') {
-        if (pending.type === 'assassinate' || pending.type === 'steal') {
+        if (!pending.blockerId && (pending.type === 'assassinate' || pending.type === 'steal')) {
           next.phase = 'block_window'
           pending.passedPlayerIds = []
         } else {
