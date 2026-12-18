@@ -16,7 +16,6 @@ interface CoupChallengePromptProps {
   myPlayerId: string
   myHand: CoupRole[]
   busy: boolean
-  disableAutoPass?: boolean
   onChallenge: () => Promise<{ ok: boolean; error?: string }>
   onBlock: (role: CoupRole) => Promise<{ ok: boolean; error?: string }>
   onPass: () => Promise<{ ok: boolean; error?: string }>
@@ -35,7 +34,6 @@ export function CoupChallengePrompt({
   myPlayerId,
   myHand,
   busy,
-  disableAutoPass = false,
   onChallenge,
   onBlock,
   onPass,
@@ -75,7 +73,7 @@ export function CoupChallengePrompt({
         (pending?.type === 'foreign_aid' ? !isActor : isTarget)))
 
   useEffect(() => {
-    if (!canRespond || disableAutoPass) return
+    if (!canRespond) return
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -86,15 +84,14 @@ export function CoupChallengePrompt({
       })
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [canRespond, disableAutoPass, phaseKey])
+  }, [canRespond, phaseKey])
 
   useEffect(() => {
-    if (disableAutoPass) return
     if (canRespond && secondsLeft === 0 && autoPassedRef.current !== phaseKey) {
       autoPassedRef.current = phaseKey
       void onPass()
     }
-  }, [canRespond, disableAutoPass, onPass, phaseKey, secondsLeft])
+  }, [canRespond, onPass, phaseKey, secondsLeft])
 
   if (!pending || !canRespond) return null
 

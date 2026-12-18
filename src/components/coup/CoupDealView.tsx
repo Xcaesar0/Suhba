@@ -15,8 +15,8 @@ interface CoupDealViewProps {
   confirmedCount: number
   totalPlayers: number
   busy: boolean
-  initialRevealed?: boolean
   onConfirmDeal: () => void
+  onDebugSwapHand?: (hand: CoupRole[]) => void
 }
 
 export function CoupDealView({
@@ -25,11 +25,11 @@ export function CoupDealView({
   confirmedCount,
   totalPlayers,
   busy,
-  initialRevealed = false,
   onConfirmDeal,
+  onDebugSwapHand,
 }: CoupDealViewProps) {
-  const [isRevealed, setIsRevealed] = useState(initialRevealed)
-  const [hasRevealedOnce, setHasRevealedOnce] = useState(initialRevealed)
+  const [isRevealed, setIsRevealed] = useState(false)
+  const [hasRevealedOnce, setHasRevealedOnce] = useState(false)
 
   const handleRevealStart = () => {
     setIsRevealed(true)
@@ -88,6 +88,25 @@ export function CoupDealView({
 
       {/* UI_Content_Stack */}
       <div className="relative z-10 flex min-h-dvh w-full flex-col items-center justify-between px-[20px] pb-[20px] pt-[26px]">
+        {/* Debug-only Role Swap Bar */}
+        {onDebugSwapHand && (
+          <div className="mb-2 flex w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#fbbf2459] bg-[#14110ad9] px-2.5 py-1.5">
+            {(Object.values(COUP_ROLES)).map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => onDebugSwapHand([r.id, hand[1] ?? 'duke'])}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                  hand[0] === r.id
+                    ? 'bg-[#fbbf24] text-[#050507]'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                }`}
+              >
+                {r.nameAr}
+              </button>
+            ))}
+          </div>
+        )}
         {/* Top_HUD_Header */}
         <div className="flex w-full flex-col items-center gap-[10px]">
           {isRevealed ? (

@@ -24,6 +24,8 @@ interface CoupTableViewProps {
   onlineIds: string[]
   busy: boolean
   onDeclareAction: (action: CoupActionType, targetId?: string) => Promise<{ ok: boolean; error?: string }>
+  onDebugAddCoins?: () => void
+  onDebugReset?: () => void
 }
 
 interface SeatPosition {
@@ -82,6 +84,8 @@ export function CoupTableView({
   onlineIds,
   busy,
   onDeclareAction,
+  onDebugAddCoins,
+  onDebugReset,
 }: CoupTableViewProps) {
   const [peekingHand, setPeekingHand] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -224,6 +228,30 @@ export function CoupTableView({
             <BookOpen className="h-[17px] w-[17px]" />
           </button>
         </header>
+
+        {/* Debug-only Controls Bar */}
+        {(onDebugAddCoins || onDebugReset) && (
+          <div className="flex items-center gap-2 rounded-full border border-[#fbbf2459] bg-[#14110ad9] px-3 py-1">
+            {onDebugAddCoins && (
+              <button
+                type="button"
+                onClick={onDebugAddCoins}
+                className="tabular-nums rounded-full bg-[#fbbf24] px-2.5 py-0.5 text-[10.5px] font-bold text-[#050507]"
+              >
+                +3 عملات
+              </button>
+            )}
+            {onDebugReset && (
+              <button
+                type="button"
+                onClick={onDebugReset}
+                className="rounded-full bg-white/12 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-200 hover:bg-white/20"
+              >
+                إعادة تعيين
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Coup_Oval_Table (326px height, 390px stage) */}
         <section className="relative -mx-[16px] h-[326px] w-[390px] shrink-0">

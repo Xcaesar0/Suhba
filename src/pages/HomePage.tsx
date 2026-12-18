@@ -13,6 +13,7 @@ import { Modal } from '../components/Modal'
 import { QrScannerModal } from '../components/QrScannerModal'
 import { useAuth } from '../context/AuthContext'
 import { GAME_CATEGORIES, type GameCategory } from '../lib/gamesCatalog'
+import { IS_DEBUG, withDebug } from '../lib/debugMode'
 import { createRoom, joinRoomByCode } from '../lib/roomActions'
 
 interface HomeGridGame {
@@ -93,7 +94,12 @@ export function HomePage() {
 
   const handleDirectJoin = async (e?: React.FormEvent) => {
     e?.preventDefault()
-    if (!user || roomCode.length !== 6 || joiningRoom) return
+    if (roomCode.length !== 6 || joiningRoom) return
+    if (IS_DEBUG) {
+      navigate(withDebug(`/lobby/${roomCode}`))
+      return
+    }
+    if (!user) return
     setJoiningRoom(true)
     setJoinError(null)
     const res = await joinRoomByCode(user.id, roomCode)
@@ -106,6 +112,12 @@ export function HomePage() {
   }
 
   const handleCreateRoom = async (gameType: 'hitler' | 'coup') => {
+    if (IS_DEBUG) {
+      window.sessionStorage.setItem('suhba_debug_game', gameType)
+      setCreatePickerOpen(false)
+      navigate(withDebug('/lobby/999999'))
+      return
+    }
     if (!user) return
     setCreatingGame(gameType)
     setCreateError(null)

@@ -13,12 +13,20 @@ import { CoupWaitingStateView } from '../components/coup/CoupWaitingStateView'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
 import { useAuth } from '../context/AuthContext'
 import { useCoupGame } from '../hooks/useCoupGame'
+import { useLocalCoupGame } from '../hooks/useLocalCoupGame'
+import { IS_DEBUG, withDebug } from '../lib/debugMode'
 import { supabase } from '../lib/supabase'
 
 export function CoupMatchPage() {
   const { matchId } = useParams<{ matchId: string }>()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  const liveGame = useCoupGame(IS_DEBUG ? undefined : matchId)
+  const localGame = useLocalCoupGame(
+    user?.id ?? 'debug-me',
+    profile?.nickname ?? 'أنت'
+  )
+
   const {
     publicState,
     secretState,
@@ -35,7 +43,7 @@ export function CoupMatchPage() {
     challenge,
     loseInfluence,
     exchangeSelect,
-  } = useCoupGame(matchId)
+  } = IS_DEBUG ? localGame : liveGame
 
   const [dismissedChallengeId, setDismissedChallengeId] = useState<string | null>(null)
   const [spectating, setSpectating] = useState(false)
@@ -48,20 +56,22 @@ export function CoupMatchPage() {
     )
   }
 
-  if (error || !publicState || !user) {
+  const effectiveUserId = user?.id ?? (IS_DEBUG ? 'debug-me' : null)
+
+  if (error || !publicState || !effectiveUserId) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center bg-[#050507] px-6 text-center">
         <p className="text-base font-bold text-white">
           {error ?? 'تعذر تحميل المباراة'}
         </p>
-        <Link to="/" className="btn-gold-3d mt-5 px-6 py-3 text-sm">
+        <Link to={withDebug('/')} className="btn-gold-3d mt-5 px-6 py-3 text-sm">
           العودة إلى الرئيسية
         </Link>
       </div>
     )
   }
 
-  const me = publicState.players.find((p) => p.playerId === user.id)
+  const me = publicState.players.find((p) => p.playerId === effectiveUserId)
   const confirmedCount = publicState.players.filter((p) => p.dealConfirmed).length
   const activeChallengeResult =
     publicState.lastChallengeResult &&
@@ -71,18 +81,18 @@ export function CoupMatchPage() {
   const mustLoseInfluence =
     !activeChallengeResult &&
     publicState.phase === 'lose_influence' &&
-    publicState.pendingAction?.loserId === user.id
+    publicState.pendingAction?.loserId === effectiveUserId
   const isMyExchange =
     !activeChallengeResult &&
     publicState.phase === 'exchange_select' &&
-    publicState.pendingAction?.actorId === user.id
+    publicState.pendingAction?.actorId === effectiveUserId
   const showWaitingState =
     !activeChallengeResult &&
     Boolean(me?.alive) &&
     ((publicState.phase === 'exchange_select' &&
-      publicState.pendingAction?.actorId !== user.id) ||
+      publicState.pendingAction?.actorId !== effectiveUserId) ||
       (publicState.phase === 'lose_influence' &&
-        publicState.pendingAction?.loserId !== user.id))
+        publicState.pendingAction?.loserId !== effectiveUserId))
   const showEliminated =
     !activeChallengeResult &&
     publicState.phase !== 'finished' &&
@@ -91,6 +101,10 @@ export function CoupMatchPage() {
     !spectating
 
   const handleReturnToLobby = async () => {
+    if (IS_DEBUG) {
+      navigate(withDebug('/lobby/999999'))
+      return
+    }
     const { data: room } = await supabase
       .from('rooms')
       .select('code')
@@ -113,28 +127,31 @@ export function CoupMatchPage() {
           totalPlayers={publicState.players.length}
           busy={actionBusy}
           onConfirmDeal={() => void confirmDeal()}
+          onDebugSwapHand={IS_DEBUG ? localGame.forceHand : undefined}
         />
       ) : publicState.phase === 'finished' ? (
         <CoupVictoryView
           publicState={publicState}
-          myPlayerId={user.id}
+          myPlayerId={effectiveUserId}
           myHand={secretState.hand}
           onReturnToLobby={() => void handleReturnToLobby()}
-          onReturnHome={() => navigate('/')}
+          onReturnHome={() => navigate(withDebug('/'))}
         />
       ) : (
         <>
           <CoupTableView
             publicState={publicState}
-            myPlayerId={user.id}
+            myPlayerId={effectiveUserId}
             myHand={secretState.hand}
             onlineIds={onlineIds}
             busy={actionBusy}
             onDeclareAction={declareAction}
+            onDebugAddCoins={IS_DEBUG ? () => localGame.addCoins(3) : undefined}
+            onDebugReset={IS_DEBUG ? localGame.resetMatch : undefined}
           />
           <CoupChallengePrompt
             publicState={publicState}
-            myPlayerId={user.id}
+            myPlayerId={effectiveUserId}
             myHand={secretState.hand}
             busy={actionBusy}
             onChallenge={challenge}
@@ -145,7 +162,7 @@ export function CoupMatchPage() {
             <CoupChallengeResultView
               result={activeChallengeResult}
               publicState={publicState}
-              myPlayerId={user.id}
+              myPlayerId={effectiveUserId}
               onDismiss={() => setDismissedChallengeId(activeChallengeResult.id)}
             />
           )}

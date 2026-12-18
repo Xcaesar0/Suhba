@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/pages/GamesPage.tsx"
+        ],
+        "createdAt": "2026-12-18T01:40:32.552Z",
+        "reason": "user confirmed: matches Figma 02_Games_Screen Coup card violet button 1:1"
+      }
+    ]
+  }
+}

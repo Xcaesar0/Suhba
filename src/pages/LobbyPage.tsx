@@ -26,7 +26,9 @@ import { Modal } from '../components/Modal'
 import { PlayerContextMenu } from '../components/PlayerContextMenu'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
 import { useAuth } from '../context/AuthContext'
+import { DEBUG_BOTS } from '../data/debugBots'
 import { useLobbyRoom } from '../hooks/useLobbyRoom'
+import { IS_DEBUG, withDebug } from '../lib/debugMode'
 import { sendFriendRequestByTag } from '../lib/friendsApi'
 import { SUHBA_GAMES } from '../lib/gamesCatalog'
 
@@ -67,30 +69,105 @@ function formatRoomCode(code: string): string {
 export function LobbyPage() {
   const { code } = useParams<{ code: string }>()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
 
-  const {
-    room,
-    players,
-    onlineIds,
-    settings,
-    loading,
-    notFound,
-    isHost,
-    me,
-    readyCount,
-    minPlayers,
-    canStart,
-    reconnecting,
-    reconnectAttempt,
-    toggleReady,
-    updateGameType,
-    updateSettings,
-    kickPlayer,
-    transferHost,
-    leaveRoom,
-    startGame,
-  } = useLobbyRoom(code)
+  const liveLobby = useLobbyRoom(IS_DEBUG ? undefined : code)
+
+  const [debugGameType, setDebugGameType] = useState<'hitler' | 'coup'>(() => {
+    if (typeof window === 'undefined') return 'coup'
+    return window.sessionStorage.getItem('suhba_debug_game') === 'hitler' ? 'hitler' : 'coup'
+  })
+  const [debugBotCount, setDebugBotCount] = useState<number>(() => {
+    if (typeof window === 'undefined') return 3
+    const raw = Number(window.sessionStorage.getItem('suhba_debug_bot_count') ?? '3')
+    return Number.isFinite(raw) && raw >= 1 && raw <= 7 ? raw : 3
+  })
+  const [debugSettings, setDebugSettings] = useState({
+    discussionSeconds: 60,
+    challengeSeconds: 10,
+    turnSeconds: 45,
+    sfx: true,
+    narrator: true,
+  })
+
+  const humanId = user?.id ?? 'debug-me'
+  const debugPlayers = useMemo(() => {
+    const mePlayer = {
+      id: 'debug-rp-me',
+      room_id: 'debug-room',
+      player_id: humanId,
+      seat_index: 0,
+      is_ready: true,
+      joined_at: '',
+      profile: {
+        id: humanId,
+        nickname: profile?.nickname ?? 'أنت',
+        tag: profile?.tag ?? '#SUH-0001',
+        avatar_id: profile?.avatar_id ?? 'default',
+        level: profile?.level ?? 1,
+      },
+    }
+    const bots = DEBUG_BOTS.slice(0, debugBotCount).map((b, idx) => ({
+      id: `debug-rp-${b.id}`,
+      room_id: 'debug-room',
+      player_id: b.id,
+      seat_index: idx + 1,
+      is_ready: true,
+      joined_at: '',
+      profile: {
+        id: b.id,
+        nickname: b.nickname,
+        tag: b.tag,
+        avatar_id: b.avatar_id,
+        level: b.level,
+      },
+    }))
+    return [mePlayer, ...bots]
+  }, [debugBotCount, humanId, profile?.avatar_id, profile?.level, profile?.nickname, profile?.tag])
+
+  const room = IS_DEBUG
+    ? {
+        id: 'debug-room',
+        code: code ?? '999999',
+        host_id: humanId,
+        game_type: debugGameType,
+        status: 'waiting' as const,
+        settings: debugSettings,
+        created_at: '',
+      }
+    : liveLobby.room
+  const players = IS_DEBUG ? debugPlayers : liveLobby.players
+  const onlineIds = IS_DEBUG ? debugPlayers.map((p) => p.player_id) : liveLobby.onlineIds
+  const settings = IS_DEBUG ? debugSettings : liveLobby.settings
+  const loading = IS_DEBUG ? false : liveLobby.loading
+  const notFound = IS_DEBUG ? false : liveLobby.notFound
+  const isHost = IS_DEBUG ? true : liveLobby.isHost
+  const me = IS_DEBUG ? debugPlayers[0] : liveLobby.me
+  const readyCount = IS_DEBUG ? debugPlayers.length : liveLobby.readyCount
+  const minPlayers = IS_DEBUG ? (debugGameType === 'coup' ? 2 : 5) : liveLobby.minPlayers
+  const canStart = IS_DEBUG
+    ? debugPlayers.length >= (debugGameType === 'coup' ? 2 : 5)
+    : liveLobby.canStart
+  const reconnecting = IS_DEBUG ? false : liveLobby.reconnecting
+  const reconnectAttempt = IS_DEBUG ? 1 : liveLobby.reconnectAttempt
+  const toggleReady = liveLobby.toggleReady
+  const updateGameType = IS_DEBUG
+    ? async (next: 'hitler' | 'coup') => {
+        setDebugGameType(next)
+        window.sessionStorage.setItem('suhba_debug_game', next)
+      }
+    : liveLobby.updateGameType
+  const updateSettings = IS_DEBUG
+    ? async (next: typeof debugSettings) => setDebugSettings(next)
+    : liveLobby.updateSettings
+  const kickPlayer = liveLobby.kickPlayer
+  const transferHost = liveLobby.transferHost
+  const leaveRoom = IS_DEBUG ? async () => {} : liveLobby.leaveRoom
+  const startGame = IS_DEBUG
+    ? async () => {
+        navigate(withDebug(`/game/${debugGameType}/debug-match`))
+      }
+    : liveLobby.startGame
 
   const [copiedCode, setCopiedCode] = useState(false)
   const [inviteCopied, setInviteCopied] = useState(false)
@@ -163,7 +240,7 @@ export function LobbyPage() {
   const handleConfirmLeave = async () => {
     await leaveRoom()
     setLeaveOpen(false)
-    navigate('/', { replace: true })
+    navigate(withDebug('/'), { replace: true })
   }
 
   const handleStartGame = async () => {
@@ -491,10 +568,42 @@ export function LobbyPage() {
             </span>
           </div>
 
+          {/* Debug-only Bot Count Pill */}
+          {IS_DEBUG && (
+            <div className="mb-1 flex items-center justify-between rounded-[14px] border border-[#fbbf2466] bg-[#1a150ad9] px-[12px] py-[7px]">
+              <span className="text-[11px] font-bold text-[#fde68a]">
+                وضع التجربة • عدد اللاعبين
+              </span>
+              <div className="flex items-center gap-[4px]">
+                {[2, 4, 6, 8].map((total) => {
+                  const bots = total - 1
+                  const active = debugBotCount === bots
+                  return (
+                    <button
+                      key={total}
+                      type="button"
+                      onClick={() => {
+                        setDebugBotCount(bots)
+                        window.sessionStorage.setItem('suhba_debug_bot_count', String(bots))
+                      }}
+                      className={`tabular-nums rounded-full px-[8px] py-[2px] text-[10.5px] font-bold transition ${
+                        active
+                          ? 'bg-[#fbbf24] text-[#050507]'
+                          : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                      }`}
+                    >
+                      {total}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex w-full flex-col gap-[8px]">
             {players.map((player) => {
               const isPlayerHost = player.player_id === room.host_id
-              const isSelf = player.player_id === user?.id
+              const isSelf = player.player_id === humanId
               const isReady = player.is_ready || isPlayerHost
               const isOnline = onlineSet.has(player.player_id)
               const menuOpen = openMenuPlayerId === player.player_id
