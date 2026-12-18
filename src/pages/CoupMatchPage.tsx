@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { CoupChallengePrompt } from '../components/coup/CoupChallengePrompt'
+import { CoupChallengeResultView } from '../components/coup/CoupChallengeResultView'
 import { CoupDealView } from '../components/coup/CoupDealView'
+import { CoupLoseInfluenceModal } from '../components/coup/CoupLoseInfluenceModal'
 import { CoupTableView } from '../components/coup/CoupTableView'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
 import { useAuth } from '../context/AuthContext'
@@ -24,7 +27,10 @@ export function CoupMatchPage() {
     pass,
     block,
     challenge,
+    loseInfluence,
   } = useCoupGame(matchId)
+
+  const [dismissedChallengeId, setDismissedChallengeId] = useState<string | null>(null)
 
   if (loading) {
     return (
@@ -49,6 +55,15 @@ export function CoupMatchPage() {
 
   const me = publicState.players.find((p) => p.playerId === user.id)
   const confirmedCount = publicState.players.filter((p) => p.dealConfirmed).length
+  const activeChallengeResult =
+    publicState.lastChallengeResult &&
+    publicState.lastChallengeResult.id !== dismissedChallengeId
+      ? publicState.lastChallengeResult
+      : null
+  const mustLoseInfluence =
+    !activeChallengeResult &&
+    publicState.phase === 'lose_influence' &&
+    publicState.pendingAction?.loserId === user.id
 
   return (
     <>
@@ -80,6 +95,22 @@ export function CoupMatchPage() {
             onBlock={block}
             onPass={pass}
           />
+          {activeChallengeResult && (
+            <CoupChallengeResultView
+              result={activeChallengeResult}
+              publicState={publicState}
+              myPlayerId={user.id}
+              onDismiss={() => setDismissedChallengeId(activeChallengeResult.id)}
+            />
+          )}
+          {mustLoseInfluence && (
+            <CoupLoseInfluenceModal
+              hand={secretState.hand}
+              reason={publicState.pendingAction?.loseReason}
+              busy={actionBusy}
+              onConfirmLose={loseInfluence}
+            />
+          )}
         </>
       )}
 

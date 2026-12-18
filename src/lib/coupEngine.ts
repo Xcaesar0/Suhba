@@ -55,6 +55,18 @@ export interface CoupLogEntry {
   createdAt: string
 }
 
+export interface CoupChallengeResult {
+  id: string
+  verdict: 'bluff' | 'truth'
+  claimedRole: CoupRole
+  claimantId: string
+  challengerId: string
+  loserId: string
+  actionType: CoupActionType
+  refundedCoins?: number
+  needsReplacement: boolean
+}
+
 export interface CoupPublicState {
   roomId: string
   phase: CoupPhase
@@ -64,6 +76,7 @@ export interface CoupPublicState {
   deckCount: number
   players: CoupPublicPlayer[]
   pendingAction: CoupPendingAction | null
+  lastChallengeResult?: CoupChallengeResult | null
   winnerId: string | null
   logs: CoupLogEntry[]
 }

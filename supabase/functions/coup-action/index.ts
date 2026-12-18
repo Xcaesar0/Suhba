@@ -41,6 +41,18 @@ interface CoupLogEntry {
   createdAt: string
 }
 
+interface CoupChallengeResult {
+  id: string
+  verdict: 'bluff' | 'truth'
+  claimedRole: CoupRole
+  claimantId: string
+  challengerId: string
+  loserId: string
+  actionType: CoupActionType
+  refundedCoins?: number
+  needsReplacement: boolean
+}
+
 interface CoupPublicState {
   roomId: string
   phase:
@@ -58,6 +70,7 @@ interface CoupPublicState {
   deckCount: number
   players: CoupPublicPlayer[]
   pendingAction: CoupPendingAction | null
+  lastChallengeResult?: CoupChallengeResult | null
   winnerId: string | null
   logs: CoupLogEntry[]
 }
@@ -405,6 +418,7 @@ Deno.serve(async (req) => {
       const actionType = body?.actionType as CoupActionType
       const targetId = body?.targetId as string | undefined
 
+      state.lastChallengeResult = null
       if (me.coins >= 10 && actionType !== 'coup') {
         return json({ error: 'لديك 10 عملات أو أكثر — الانقلاب إلزامي!' }, 400)
       }
@@ -633,13 +647,43 @@ Deno.serve(async (req) => {
         pending.loserId = me.playerId
         pending.loseReason = 'challenge_lost'
         pending.afterLose = isBlockChallenge ? 'advance_turn' : 'resolve_action'
+        state.lastChallengeResult = {
+          id: crypto.randomUUID(),
+          verdict: 'truth',
+          claimedRole,
+          claimantId: suspectId,
+          challengerId: me.playerId,
+          loserId: me.playerId,
+          actionType: pending.type,
+          needsReplacement: true,
+        }
         addLog(state, `${getNickname(state, suspectId)} كشف ${ROLE_NAMES_AR[claimedRole]}! خسر ${me.nickname} التحدّي.`)
       } else {
         // Suspect bluffed: suspect loses influence, action/block fails
+        let refundedCoins: number | undefined
+        if (!isBlockChallenge && pending.type === 'assassinate') {
+          const actor = state.players.find((p) => p.playerId === pending.actorId)
+          if (actor) {
+            actor.coins += 3
+            state.treasury = Math.max(0, state.treasury - 3)
+            refundedCoins = 3
+          }
+        }
         state.phase = 'lose_influence'
         pending.loserId = suspectId
         pending.loseReason = 'challenge_lost'
         pending.afterLose = isBlockChallenge ? 'resolve_action' : 'advance_turn'
+        state.lastChallengeResult = {
+          id: crypto.randomUUID(),
+          verdict: 'bluff',
+          claimedRole,
+          claimantId: suspectId,
+          challengerId: me.playerId,
+          loserId: suspectId,
+          actionType: pending.type,
+          refundedCoins,
+          needsReplacement: false,
+        }
         addLog(state, `${me.nickname} كشف كذب ${getNickname(state, suspectId)} (${ROLE_NAMES_AR[claimedRole]})!`)
       }
 
@@ -653,6 +697,7 @@ Deno.serve(async (req) => {
         return json({ error: 'ليس مطلوباً منك خسارة بطاقة.' }, 400)
       }
 
+      state.lastChallengeResult = null
       const cardIndex = Number(body?.cardIndex ?? 0)
       const { data: secRow } = await admin
         .from('game_secrets')

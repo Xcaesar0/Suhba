@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, Coins, Menu, UserRound, X } from 'lucide-react'
+import { BookOpen, Coins, Menu, UserRound, X, Zap } from 'lucide-react'
 import {
   COUP_ROLES,
   canAffordAction,
@@ -197,13 +197,21 @@ export function CoupTableView({
           </button>
 
           <div className="flex flex-col items-center gap-[2px] text-center">
-            <span className="tabular-nums text-[11px] font-medium leading-normal text-[#d8b4fe]">
-              انقلاب • الجولة {publicState.round}
+            <span
+              className={`tabular-nums text-[11px] font-medium leading-normal ${
+                isMyTurn && mustCoup ? 'text-[#fca5a5]' : 'text-[#d8b4fe]'
+              }`}
+            >
+              {isMyTurn && mustCoup
+                ? `رصيدك ${myCoins} عملات – انقلاب إجباري`
+                : `انقلاب • الجولة ${publicState.round}`}
             </span>
             <h1 className="text-[15px] font-bold leading-normal text-white">
-              {isMyTurn
-                ? 'دورك الآن — اختر إجراءك'
-                : `دور ${turnPlayer?.nickname ?? '...'}`}
+              {isMyTurn && mustCoup
+                ? 'انقلاب إجباري – اختر الهدف'
+                : isMyTurn
+                  ? 'دورك الآن — اختر إجراءك'
+                  : `دور ${turnPlayer?.nickname ?? '...'}`}
             </h1>
           </div>
 
@@ -411,31 +419,41 @@ export function CoupTableView({
           </div>
         </section>
 
-        {/* Actions_Panel */}
+          {/* Actions_Panel */}
         <section className="flex w-full flex-col gap-[8px]">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-semibold leading-normal text-[#b8ae98]">
-              {targetingAction
-                ? 'اختر لاعباً مستهدفاً من الطاولة أعلاه'
-                : mustCoup && isMyTurn
-                  ? 'لديك 10 عملات — الانقلاب إلزامي!'
-                  : isMyTurn
-                    ? 'اختر حركتك لهذا الدور'
-                    : `بانتظار حركة ${turnPlayer?.nickname ?? '...'}`}
+            <p className="tabular-nums text-[12px] font-semibold leading-normal text-[#b8ae98]">
+              {isMyTurn && mustCoup
+                ? 'الحركة المتاحة فقط: انقلاب (-7)'
+                : isMyTurn
+                  ? 'اختر حركتك لهذا الدور'
+                  : `بانتظار حركة ${turnPlayer?.nickname ?? '...'}`}
             </p>
-            {targetingAction && (
-              <button
-                type="button"
-                onClick={() => setTargetingAction(null)}
-                className="rounded-full border border-white/20 bg-white/10 px-[10px] py-[3px] text-[10px] font-semibold text-white"
-              >
-                إلغاء
-              </button>
-            )}
           </div>
 
           {actionError && (
             <p className="text-[11px] font-semibold text-rose-400">{actionError}</p>
+          )}
+
+          {/* 04C_Coup_Forced_Coup CTA when coins >= 10 */}
+          {isMyTurn && mustCoup && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleActionPress('coup')}
+              className="flex h-[52px] w-full items-center justify-center gap-[8px] rounded-full border border-[#fde68abf] px-[20px] shadow-[0_6px_8px_rgba(220,38,38,0.45)] transition active:scale-[0.99] disabled:opacity-55"
+              style={{
+                background:
+                  'linear-gradient(180deg, #f87171 0%, #dc2626 50%, #991b1b 100%)',
+                boxShadow:
+                  'inset 0px 1px 1px rgba(255,255,255,0.5), 0px 6px 8px rgba(220,38,38,0.45)',
+              }}
+            >
+              <Zap className="h-[14px] w-[14px] text-[#fde68a]" />
+              <span className="tabular-nums text-[14px] font-bold text-white">
+                تنفيذ انقلاب إجباري (-7 عملات)
+              </span>
+            </button>
           )}
 
           {/* Row_Basic_Actions */}
@@ -444,7 +462,9 @@ export function CoupTableView({
               type="button"
               disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'income')}
               onClick={() => void handleActionPress('income')}
-              className="flex h-[46px] flex-1 flex-col items-center justify-center rounded-[12px] border border-[#ffffff73] bg-[#14151cd1] transition hover:brightness-110 disabled:opacity-45"
+              className={`flex h-[46px] flex-1 flex-col items-center justify-center rounded-[12px] border border-[#ffffff73] bg-[#14151cd1] transition hover:brightness-110 ${
+                mustCoup ? 'opacity-35' : 'disabled:opacity-45'
+              }`}
             >
               <span className="tabular-nums text-[12px] font-bold text-[#f3f4f6]">
                 دخل +1
@@ -455,7 +475,9 @@ export function CoupTableView({
               type="button"
               disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'foreign_aid')}
               onClick={() => void handleActionPress('foreign_aid')}
-              className="flex h-[46px] flex-1 flex-col items-center justify-center gap-px rounded-[12px] border border-[#34d39973] bg-[#0c1c18d1] transition hover:brightness-110 disabled:opacity-45"
+              className={`flex h-[46px] flex-1 flex-col items-center justify-center gap-px rounded-[12px] border border-[#34d39973] bg-[#0c1c18d1] transition hover:brightness-110 ${
+                mustCoup ? 'opacity-35' : 'disabled:opacity-45'
+              }`}
             >
               <span className="tabular-nums text-[12px] font-bold text-[#a7f3d0]">
                 مساعدة +2
@@ -463,18 +485,20 @@ export function CoupTableView({
               <span className="text-[8.5px] font-medium text-[#6ee7b7]">تُمنع</span>
             </button>
 
-            <button
-              type="button"
-              disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'coup')}
-              onClick={() => void handleActionPress('coup')}
-              className={`flex h-[46px] flex-1 flex-col items-center justify-center rounded-[12px] border border-[#ef444447] bg-[#220e108c] transition hover:brightness-110 ${
-                !isMyTurn || !canAffordAction(myCoins, 'coup') ? 'opacity-55' : ''
-              }`}
-            >
-              <span className="tabular-nums text-[12px] font-bold text-[#fca5a5]">
-                انقلاب (-7)
-              </span>
-            </button>
+            {!(isMyTurn && mustCoup) && (
+              <button
+                type="button"
+                disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'coup')}
+                onClick={() => void handleActionPress('coup')}
+                className={`flex h-[46px] flex-1 flex-col items-center justify-center rounded-[12px] border border-[#ef444447] bg-[#220e108c] transition hover:brightness-110 ${
+                  !isMyTurn || !canAffordAction(myCoins, 'coup') ? 'opacity-55' : ''
+                }`}
+              >
+                <span className="tabular-nums text-[12px] font-bold text-[#fca5a5]">
+                  انقلاب (-7)
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Row_Claim_1 */}
@@ -483,7 +507,9 @@ export function CoupTableView({
               type="button"
               disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'tax')}
               onClick={() => void handleActionPress('tax')}
-              className="flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#a855f7b3] bg-[#1a1028d9] transition hover:brightness-110 disabled:opacity-45"
+              className={`flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#a855f7b3] bg-[#1a1028d9] transition hover:brightness-110 ${
+                mustCoup ? 'opacity-35' : 'disabled:opacity-45'
+              }`}
             >
               <span className="tabular-nums text-[13px] font-bold text-[#e9d5ff]">
                 ضريبة (+3)
@@ -495,7 +521,9 @@ export function CoupTableView({
               type="button"
               disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'assassinate')}
               onClick={() => void handleActionPress('assassinate')}
-              className="flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#ef4444b3] bg-[#1e0e12d9] transition hover:brightness-110 disabled:opacity-45"
+              className={`flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#ef4444b3] bg-[#1e0e12d9] transition hover:brightness-110 ${
+                mustCoup ? 'opacity-35' : 'disabled:opacity-45'
+              }`}
             >
               <span className="tabular-nums text-[13px] font-bold text-[#fecaca]">
                 اغتيال (-3)
@@ -510,7 +538,9 @@ export function CoupTableView({
               type="button"
               disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'steal')}
               onClick={() => void handleActionPress('steal')}
-              className="flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#38bdf8b3] bg-[#0c1824d9] transition hover:brightness-110 disabled:opacity-45"
+              className={`flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#38bdf8b3] bg-[#0c1824d9] transition hover:brightness-110 ${
+                mustCoup ? 'opacity-35' : 'disabled:opacity-45'
+              }`}
             >
               <span className="tabular-nums text-[13px] font-bold text-[#bae6fd]">
                 سطو (+2)
@@ -522,7 +552,9 @@ export function CoupTableView({
               type="button"
               disabled={!isMyTurn || busy || !canAffordAction(myCoins, 'exchange')}
               onClick={() => void handleActionPress('exchange')}
-              className="flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#10b981b3] bg-[#0c1c18d9] transition hover:brightness-110 disabled:opacity-45"
+              className={`flex h-[54px] flex-1 flex-col items-center justify-center gap-[2px] rounded-[14px] border border-[#10b981b3] bg-[#0c1c18d9] transition hover:brightness-110 ${
+                mustCoup ? 'opacity-35' : 'disabled:opacity-45'
+              }`}
             >
               <span className="text-[13px] font-bold text-[#a7f3d0]">
                 تبادل أوراق
@@ -534,7 +566,9 @@ export function CoupTableView({
 
         {/* Bottom Hint */}
         <p className="w-full text-center text-[10.5px] font-normal leading-normal text-[#9ca3af]">
-          يمكن لأي لاعب التحدّي عند الادّعاء بشخصية غير الدخل أو الانقلاب.
+          {isMyTurn && mustCoup
+            ? 'حسب قوانين انقلاب: عند امتلاك 10 عملات أو أكثر يجب تنفيذ انقلاب.'
+            : 'يمكن لأي لاعب التحدّي عند الادّعاء بشخصية غير الدخل أو الانقلاب.'}
         </p>
       </div>
 
