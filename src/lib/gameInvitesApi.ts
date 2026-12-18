@@ -101,6 +101,19 @@ export async function sendGameInvite(params: {
   if (error || !data) {
     return { ok: false, error: error?.message ?? 'تعذر إرسال الدعوة.' }
   }
+
+  const gameLabel = params.gameType === 'coup' ? 'انقلاب' : 'هتلر السري'
+  void supabase.functions.invoke('send-push', {
+    body: {
+      category: 'game_invite',
+      targetUserId: params.receiverId,
+      title: `دعوة للعب ${gameLabel}`,
+      body: `يدعوك صديق للانضمام إلى غرفة ${gameLabel} (${params.roomCode})`,
+      url: `/lobby/${params.roomCode}`,
+      tag: `game-invite-${params.roomCode}`,
+    },
+  })
+
   return { ok: true, id: data.id }
 }
 

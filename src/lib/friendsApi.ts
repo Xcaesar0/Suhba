@@ -100,6 +100,18 @@ export async function sendFriendRequestByTag(
     return { ok: false, error: insertError.message }
   }
 
+  // Fire-and-forget Web Push notification to recipient
+  void supabase.functions.invoke('send-push', {
+    body: {
+      category: 'friend_request',
+      targetUserId: target.id,
+      title: 'طلب صداقة جديد',
+      body: 'أرسل لك لاعب في صُحْبَة طلب صداقة جديد!',
+      url: '/friends?tab=requests',
+      tag: `friend-request-${requesterId}`,
+    },
+  })
+
   return { ok: true }
 }
 

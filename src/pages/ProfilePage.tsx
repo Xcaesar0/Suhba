@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  Bell,
   Camera,
   Check,
   Download,
@@ -22,6 +23,7 @@ import { ChangeAvatarModal } from '../components/ChangeAvatarModal'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
 import { usePresence } from '../context/PresenceContext'
+import { usePushNotifications } from '../hooks/usePushNotifications'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { IS_DEBUG } from '../lib/debugMode'
 import { supabase } from '../lib/supabase'
@@ -47,6 +49,7 @@ export function ProfilePage() {
   const { isStandalone, canPromptInstall, isIosSafari, triggerInstall } =
     usePwaInstall()
   const [iosInstallHint, setIosInstallHint] = useState(false)
+  const push = usePushNotifications()
 
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
@@ -615,6 +618,120 @@ export function ProfilePage() {
               />
             </button>
           </div>
+        </section>
+
+        {/* Browser Push Notifications Card */}
+        <section
+          className="figma-rim flex w-full flex-col gap-[10px] rounded-[18px] px-[16px] py-[12px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[9px]"
+          style={{
+            backgroundImage:
+              'linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.03) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-[8px]">
+            <div className="flex items-center gap-[9px]">
+              <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[9px] border border-[#f3da994d] bg-[#f59e0b1a] text-[#fde047]">
+                <Bell className="h-[15px] w-[15px]" />
+              </span>
+              <div>
+                <h3 className="text-[12.5px] font-bold leading-tight text-white">
+                  إشعارات المتصفح
+                </h3>
+                <p className="mt-[2px] text-[10px] text-[#a1a1aa]">
+                  تنبيهات فورية للطلبات ودعوات اللعب
+                </p>
+              </div>
+            </div>
+
+            {push.permission === 'granted' || push.isSubscribed ? (
+              <span className="rounded-full border border-[#34d39966] bg-[#10b98124] px-[10px] py-[4px] text-[10px] font-bold text-[#6ee7b7]">
+                مفعّلة
+              </span>
+            ) : push.permission === 'denied' ? (
+              <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-[9px] py-[4px] text-[9.5px] font-semibold text-rose-300">
+                محظورة
+              </span>
+            ) : !push.requiresIosStandalone && (push.supported || IS_DEBUG) ? (
+              <button
+                type="button"
+                disabled={push.busy}
+                onClick={() => void push.enablePush()}
+                className="btn-gold-3d shrink-0 px-[12px] py-[6px] text-[10.5px] font-extrabold disabled:opacity-60"
+              >
+                {push.busy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  'تفعيل إشعارات المتصفح'
+                )}
+              </button>
+            ) : null}
+          </div>
+
+          {push.requiresIosStandalone && (
+            <p className="rounded-[12px] border border-[#f59e0b40] bg-[#f59e0b14] px-[10px] py-[8px] text-[10.5px] leading-relaxed text-[#fde68a]">
+              على iPhone، أضف صُحْبَة للشاشة الرئيسية أولاً لتفعيل الإشعارات
+            </p>
+          )}
+
+          {push.permission === 'denied' && (
+            <p className="text-[10.5px] text-rose-300/90">
+              تم الحظر من إعدادات المتصفح — يمكنك السماح بالإشعارات من أيقونة القفل في شريط العنوان.
+            </p>
+          )}
+
+          {push.error && (
+            <p className="text-[10.5px] text-rose-400">{push.error}</p>
+          )}
+
+          {(push.permission === 'granted' || push.isSubscribed || IS_DEBUG) && (
+            <div className="mt-[2px] flex flex-col border-t border-[#ffffff14] pt-[6px]">
+              {(
+                [
+                  { key: 'notifyFriendRequests', label: 'طلبات الصداقة' },
+                  { key: 'notifyGameInvites', label: 'دعوات اللعب' },
+                  { key: 'notifyPromotions', label: 'العروض والتحديثات' },
+                ] as const
+              ).map((item, idx) => {
+                const checked = push.prefs[item.key]
+                return (
+                  <div key={item.key}>
+                    {idx > 0 && <div className="h-px w-full bg-[#ffffff10]" />}
+                    <div className="flex h-[40px] w-full items-center justify-between">
+                      <span className="text-[11.5px] font-medium text-[#e4e4e7]">
+                        {item.label}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={checked}
+                        aria-label={item.label}
+                        onClick={() => void push.updatePreference(item.key, !checked)}
+                        className={`relative h-[22px] w-[38px] rounded-full transition ${
+                          checked ? 'bg-emerald-500' : 'bg-white/15'
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-[2px] h-[18px] w-[18px] rounded-full bg-white transition ${
+                            checked ? 'left-[2px]' : 'right-[2px]'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {IS_DEBUG && (
+            <button
+              type="button"
+              onClick={() => void push.sendDebugTestNotification()}
+              className="mt-[2px] flex h-[36px] w-full items-center justify-center rounded-full border border-[#fbbf2459] bg-[#f59e0b1a] text-[11px] font-bold text-[#fde047] transition hover:bg-[#f59e0b26]"
+            >
+              اختبار الإشعار
+            </button>
+          )}
         </section>
 
         {/* Install App Button (hidden when already in standalone mode) */}

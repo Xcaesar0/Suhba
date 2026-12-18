@@ -259,6 +259,46 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          notify_friend_requests: boolean
+          notify_game_invites: boolean
+          notify_promotions: boolean
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          notify_friend_requests?: boolean
+          notify_game_invites?: boolean
+          notify_promotions?: boolean
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          notify_friend_requests?: boolean
+          notify_game_invites?: boolean
+          notify_promotions?: boolean
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       room_players: {
         Row: {
           id: string
