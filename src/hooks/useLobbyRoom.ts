@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth, type Profile } from '../context/AuthContext'
+import { IS_DEBUG } from '../lib/debugMode'
 import { supabase } from '../lib/supabase'
 import type { Json, Tables } from '../types/database'
 
@@ -63,6 +64,7 @@ export function useLobbyRoom(rawCode: string | undefined) {
 
   const retryTimerRef = useRef<number | null>(null)
   const attemptRef = useRef(0)
+  const broadcastChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
 
   const fetchPlayers = useCallback(async (roomId: string) => {
     const { data: rpRows } = await supabase
@@ -102,7 +104,7 @@ export function useLobbyRoom(rawCode: string | undefined) {
   }, [])
 
   const loadInitial = useCallback(async () => {
-    if (!code || !user) return
+    if (IS_DEBUG || !code || !user) return
     setLoading(true)
     setNotFound(false)
 
@@ -132,6 +134,11 @@ export function useLobbyRoom(rawCode: string | undefined) {
         },
         { onConflict: 'room_id,player_id', ignoreDuplicates: true }
       )
+      void broadcastChannelRef.current?.send({
+        type: 'broadcast',
+        event: 'player_sync',
+        payload: { playerId: user.id },
+      })
     }
 
     await fetchPlayers(roomRow.id)
@@ -151,7 +158,7 @@ export function useLobbyRoom(rawCode: string | undefined) {
 
   // Realtime Postgres Changes + Presence + Reconnect Watchdog
   useEffect(() => {
-    if (!room?.id || !user) return
+    if (IS_DEBUG || !room?.id || !user) return
 
     const roomId = room.id
     let disposed = false
@@ -208,6 +215,7 @@ export function useLobbyRoom(rawCode: string | undefined) {
           attemptRef.current = 0
           setReconnecting(false)
           setReconnectAttempt(1)
+          void fetchPlayers(roomId)
         } else if (
           status === 'CHANNEL_ERROR' ||
           status === 'TIMED_OUT' ||
@@ -225,29 +233,49 @@ export function useLobbyRoom(rawCode: string | undefined) {
         const state = presenceChannel.presenceState()
         setOnlineIds(Object.keys(state))
       })
+      .on('broadcast', { event: 'player_sync' }, () => {
+        void fetchPlayers(roomId)
+      })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           await presenceChannel.track({ online_at: new Date().toISOString() })
+          await presenceChannel.send({
+            type: 'broadcast',
+            event: 'player_sync',
+            payload: { playerId: user.id },
+          })
         }
       })
+
+    broadcastChannelRef.current = presenceChannel
 
     const handleOffline = () => scheduleRetry()
     const handleOnline = () => {
       attemptRef.current = 0
       setReconnecting(false)
-      fetchPlayers(roomId)
+      void fetchPlayers(roomId)
+    }
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchPlayers(roomId)
+      }
     }
 
     window.addEventListener('offline', handleOffline)
     window.addEventListener('online', handleOnline)
+    window.addEventListener('focus', handleFocus)
+    document.addEventListener('visibilitychange', handleFocus)
 
     return () => {
       disposed = true
+      broadcastChannelRef.current = null
       if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current)
       window.removeEventListener('offline', handleOffline)
       window.removeEventListener('online', handleOnline)
-      supabase.removeChannel(pgChannel)
-      supabase.removeChannel(presenceChannel)
+      window.removeEventListener('focus', handleFocus)
+      document.removeEventListener('visibilitychange', handleFocus)
+      void supabase.removeChannel(pgChannel)
+      void supabase.removeChannel(presenceChannel)
     }
   }, [code, fetchPlayers, navigate, room?.id, user])
 
@@ -336,21 +364,17 @@ export function useLobbyRoom(rawCode: string | undefined) {
 
   const leaveRoom = useCallback(async () => {
     if (!room || !user) return
-    if (isHost) {
-      const nextHost = players.find((p) => p.player_id !== user.id)
-      if (nextHost) {
-        await supabase
-          .from('rooms')
-          .update({ host_id: nextHost.player_id })
-          .eq('id', room.id)
-      }
-    }
     await supabase
       .from('room_players')
       .delete()
       .eq('room_id', room.id)
       .eq('player_id', user.id)
-  }, [isHost, players, room, user])
+    void broadcastChannelRef.current?.send({
+      type: 'broadcast',
+      event: 'player_sync',
+      payload: { playerId: user.id },
+    })
+  }, [room, user])
 
   const startGame = useCallback(async () => {
     if (!room || !canStart) return

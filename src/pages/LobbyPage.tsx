@@ -29,6 +29,7 @@ import { PlayerContextMenu } from '../components/PlayerContextMenu'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
 import { RoomQrModal } from '../components/RoomQrModal'
 import { useAuth } from '../context/AuthContext'
+import { usePresence } from '../context/PresenceContext'
 import { DEBUG_BOTS } from '../data/debugBots'
 import { useLobbyRoom } from '../hooks/useLobbyRoom'
 import { IS_DEBUG, withDebug } from '../lib/debugMode'
@@ -73,6 +74,11 @@ export function LobbyPage() {
   const { code } = useParams<{ code: string }>()
   const navigate = useNavigate()
   const { user, profile } = useAuth()
+  const { friends } = usePresence()
+  const friendIdSet = useMemo(
+    () => new Set(friends.map((f) => f.profile.id)),
+    [friends]
+  )
 
   const liveLobby = useLobbyRoom(IS_DEBUG ? undefined : code)
 
@@ -688,8 +694,15 @@ export function LobbyPage() {
                     isHost={isHost}
                     isSelf={isSelf}
                     isTargetHost={isPlayerHost}
+                    isFriend={
+                      friendIdSet.has(player.player_id) ||
+                      (IS_DEBUG && player.seat_index === 1)
+                    }
                     onClose={() => setOpenMenuPlayerId(null)}
                     onAddFriend={() => handleAddFriendFromMenu(player.profile.tag)}
+                    onViewProfile={() =>
+                      navigate(withDebug(`/friends?friend=${player.player_id}`))
+                    }
                     onTransferHost={() => transferHost(player.player_id)}
                     onKickPlayer={() => kickPlayer(player.player_id)}
                   />

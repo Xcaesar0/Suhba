@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Camera,
   Check,
@@ -23,11 +23,6 @@ import { useAuth } from '../context/AuthContext'
 import { usePresence } from '../context/PresenceContext'
 import { IS_DEBUG } from '../lib/debugMode'
 import { supabase } from '../lib/supabase'
-import {
-  fetchFriendsAndRequests,
-  type FriendRecord,
-  type PendingRequestRecord,
-} from '../lib/friendsApi'
 import { getArabicGameName } from '../lib/gamesCatalog'
 
 export function ProfilePage() {
@@ -41,7 +36,12 @@ export function ProfilePage() {
     signOut,
   } = useAuth()
   const navigate = useNavigate()
-  const { onlinePlayerIds } = usePresence()
+  const {
+    onlinePlayerIds,
+    friends,
+    incomingRequests: incoming,
+    refreshFriends,
+  } = usePresence()
 
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
@@ -53,8 +53,6 @@ export function ProfilePage() {
     IS_DEBUG ? localStorage.getItem('suhba_debug_avatar') : null
   )
 
-  const [friends, setFriends] = useState<FriendRecord[]>([])
-  const [incoming, setIncoming] = useState<PendingRequestRecord[]>([])
   const [addFriendOpen, setAddFriendOpen] = useState(false)
   const [linkingOpen, setLinkingOpen] = useState(false)
   const [inventoryOpen, setInventoryOpen] = useState(false)
@@ -65,17 +63,6 @@ export function ProfilePage() {
   const [friendAlertsEnabled, setFriendAlertsEnabled] = useState<boolean>(() => {
     return localStorage.getItem('suhba_friend_alerts') !== 'false'
   })
-
-  const loadFriends = useCallback(async () => {
-    if (!user) return
-    const res = await fetchFriendsAndRequests(user.id)
-    setFriends(res.friends)
-    setIncoming(res.incomingRequests)
-  }, [user])
-
-  useEffect(() => {
-    loadFriends()
-  }, [loadFriends])
 
   const onlineSet = useMemo(() => new Set(onlinePlayerIds), [onlinePlayerIds])
   const onlineFriends = useMemo(
@@ -643,7 +630,7 @@ export function ProfilePage() {
         open={addFriendOpen}
         onClose={() => setAddFriendOpen(false)}
         incomingRequests={incoming}
-        onChanged={loadFriends}
+        onChanged={refreshFriends}
       />
 
       <AccountLinkingModal

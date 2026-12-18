@@ -1,40 +1,33 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Search, Users } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import spotlightCone from '../assets/spotlight-cone.svg'
 import { AddFriendModal } from '../components/AddFriendModal'
 import { Avatar } from '../components/Avatar'
 import { FriendProfileModal } from '../components/FriendProfileModal'
-import { useAuth } from '../context/AuthContext'
 import { usePresence } from '../context/PresenceContext'
-import {
-  fetchFriendsAndRequests,
-  type FriendRecord,
-  type PendingRequestRecord,
-} from '../lib/friendsApi'
+import { withDebug } from '../lib/debugMode'
+import { type FriendRecord } from '../lib/friendsApi'
 
 type FilterTab = 'all' | 'online' | 'offline'
 
 export function FriendsPage() {
-  const { user } = useAuth()
-  const { onlinePlayerIds } = usePresence()
-  const [friends, setFriends] = useState<FriendRecord[]>([])
-  const [incoming, setIncoming] = useState<PendingRequestRecord[]>([])
+  const { onlinePlayerIds, friends, incomingRequests: incoming, refreshFriends } = usePresence()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [tab, setTab] = useState<FilterTab>('all')
   const [addOpen, setAddOpen] = useState(false)
   const [selectedFriend, setSelectedFriend] = useState<FriendRecord | null>(null)
 
-  const loadData = useCallback(async () => {
-    if (!user) return
-    const res = await fetchFriendsAndRequests(user.id)
-    setFriends(res.friends)
-    setIncoming(res.incomingRequests)
-  }, [user])
-
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    const targetId = searchParams.get('friend')
+    if (!targetId) return
+    const match = friends.find((f) => f.profile.id === targetId)
+    if (match) {
+      setSelectedFriend(match)
+      setSearchParams({}, { replace: true })
+    }
+  }, [friends, searchParams, setSearchParams])
 
   const onlineSet = useMemo(() => new Set(onlinePlayerIds), [onlinePlayerIds])
 
@@ -95,7 +88,7 @@ export function FriendsPage() {
         <header className="flex w-full items-center justify-between gap-[8px]">
           <div className="flex items-center gap-[8px]">
             <Link
-              to="/profile"
+              to={withDebug('/profile')}
               aria-label="العودة"
               className="figma-rim-pill flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[#0A0A0D]/80 text-white shadow-[0_6px_7px_rgba(0,0,0,0.65)] transition hover:brightness-110"
             >
@@ -252,14 +245,14 @@ export function FriendsPage() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         incomingRequests={incoming}
-        onChanged={loadData}
+        onChanged={refreshFriends}
       />
 
       <FriendProfileModal
         friend={selectedFriend}
         online={selectedFriend ? onlineSet.has(selectedFriend.profile.id) : false}
         onClose={() => setSelectedFriend(null)}
-        onRemoved={loadData}
+        onRemoved={refreshFriends}
       />
     </div>
   )

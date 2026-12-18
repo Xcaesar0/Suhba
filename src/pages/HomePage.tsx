@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Bell, Crown, Flame, Loader2, Lock, ScanLine, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -12,9 +12,9 @@ import { CashPill } from '../components/CashPill'
 import { Modal } from '../components/Modal'
 import { QrScannerModal } from '../components/QrScannerModal'
 import { useAuth } from '../context/AuthContext'
+import { usePresence } from '../context/PresenceContext'
 import { GAME_CATEGORIES, type GameCategory } from '../lib/gamesCatalog'
 import { IS_DEBUG, withDebug } from '../lib/debugMode'
-import { fetchFriendsAndRequests } from '../lib/friendsApi'
 import { createRoom, joinRoomByCode } from '../lib/roomActions'
 
 interface HomeGridGame {
@@ -82,6 +82,7 @@ const HOME_GRID_GAMES: HomeGridGame[] = [
 
 export function HomePage() {
   const { user, profile } = useAuth()
+  const { incomingRequests } = usePresence()
   const navigate = useNavigate()
 
   const [activeCategory, setActiveCategory] = useState<GameCategory>('الكل')
@@ -92,21 +93,7 @@ export function HomePage() {
   const [createPickerOpen, setCreatePickerOpen] = useState(false)
   const [creatingGame, setCreatingGame] = useState<'hitler' | 'coup' | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
-  const [pendingNotifCount, setPendingNotifCount] = useState(0)
-
-  useEffect(() => {
-    if (!user || IS_DEBUG) {
-      setPendingNotifCount(0)
-      return
-    }
-    let active = true
-    fetchFriendsAndRequests(user.id).then((res) => {
-      if (active) setPendingNotifCount(res.incomingRequests.length)
-    })
-    return () => {
-      active = false
-    }
-  }, [user])
+  const pendingNotifCount = IS_DEBUG ? 0 : incomingRequests.length
 
   const effectiveAvatar =
     (IS_DEBUG ? window.localStorage.getItem('suhba_debug_avatar') : null) ??

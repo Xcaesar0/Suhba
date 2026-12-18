@@ -1,4 +1,4 @@
-import { Crown, UserPlus, UserX } from 'lucide-react'
+import { Crown, UserPlus, UserRound, UserX } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 interface PlayerContextMenuProps {
@@ -6,8 +6,10 @@ interface PlayerContextMenuProps {
   isHost: boolean
   isSelf: boolean
   isTargetHost: boolean
+  isFriend?: boolean
   onClose: () => void
   onAddFriend: () => void
+  onViewProfile?: () => void
   onTransferHost: () => void
   onKickPlayer: () => void
 }
@@ -17,8 +19,10 @@ export function PlayerContextMenu({
   isHost,
   isSelf,
   isTargetHost,
+  isFriend = false,
   onClose,
   onAddFriend,
+  onViewProfile,
   onTransferHost,
   onKickPlayer,
 }: PlayerContextMenuProps) {
@@ -45,17 +49,31 @@ export function PlayerContextMenu({
       className="absolute top-[46px] left-0 z-40 flex w-[184px] flex-col rounded-[16px] border border-[#ffffff5c] bg-[#121217f5] px-[6px] py-[4px] shadow-[0_12px_14px_rgba(0,0,0,0.85)] backdrop-blur-[12px]"
     >
       {!isSelf && (
-        <button
-          type="button"
-          onClick={() => {
-            onAddFriend()
-            onClose()
-          }}
-          className="flex w-full items-center gap-[10px] rounded-[10px] p-[10px] text-right text-[11.5px] font-semibold leading-normal text-[#f4f4f5] transition hover:bg-white/8"
-        >
-          <UserPlus className="h-[15px] w-[15px] shrink-0 text-[#f4f4f5]" />
-          <span>إضافة صديق</span>
-        </button>
+        isFriend ? (
+          <button
+            type="button"
+            onClick={() => {
+              onViewProfile?.()
+              onClose()
+            }}
+            className="flex w-full items-center gap-[10px] rounded-[10px] p-[10px] text-right text-[11.5px] font-semibold leading-normal text-[#f4f4f5] transition hover:bg-white/8"
+          >
+            <UserRound className="h-[15px] w-[15px] shrink-0 text-[#f4f4f5]" />
+            <span>عرض الملف الشخصي</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              onAddFriend()
+              onClose()
+            }}
+            className="flex w-full items-center gap-[10px] rounded-[10px] p-[10px] text-right text-[11.5px] font-semibold leading-normal text-[#f4f4f5] transition hover:bg-white/8"
+          >
+            <UserPlus className="h-[15px] w-[15px] shrink-0 text-[#f4f4f5]" />
+            <span>إضافة صديق</span>
+          </button>
+        )
       )}
 
       {showHostActions && (
