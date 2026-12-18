@@ -324,53 +324,72 @@ export function LobbyPage() {
             </button>
           </div>
 
-          {/* Carousel_PeekingTrack (300px) */}
-          <motion.div
-            className="relative flex h-[300px] w-full cursor-grab items-center justify-center active:cursor-grabbing"
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.22}
-            onDragEnd={(_, info) => {
-              const currentIdx = CAROUSEL_SLIDES.findIndex((s) => s.id === carouselSlide)
-              if (info.offset.x < -45 || info.velocity.x < -300) {
-                const nextIdx = (currentIdx + CAROUSEL_SLIDES.length - 1) % CAROUSEL_SLIDES.length
-                selectSlide(CAROUSEL_SLIDES[nextIdx].id)
-              } else if (info.offset.x > 45 || info.velocity.x > 300) {
-                const nextIdx = (currentIdx + 1) % CAROUSEL_SLIDES.length
-                selectSlide(CAROUSEL_SLIDES[nextIdx].id)
-              }
-            }}
+          {/* Carousel_PeekingTrack (300px) isolated in dir="ltr" */}
+          <div
+            dir="ltr"
+            className="relative -mx-[16px] w-[calc(100%+32px)] overflow-hidden py-[8px]"
           >
-            {CAROUSEL_SLIDES.map((slide, index) => {
-              const currentIdx = CAROUSEL_SLIDES.findIndex((s) => s.id === carouselSlide)
-              const rawDiff = index - currentIdx
-              const slot =
-                rawDiff === 0
-                  ? 0
-                  : rawDiff === 1 || rawDiff === -2
-                    ? 1
-                    : -1
-              const isCenter = slot === 0
-              const isOfficial = slide.id === activeGame
-              const targetX = slot === 0 ? 0 : slot === 1 ? -246 : 246
+            <motion.div
+              className="relative h-[300px] w-full cursor-grab active:cursor-grabbing"
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.22}
+              onDragEnd={(_, info) => {
+                const currentIdx = CAROUSEL_SLIDES.findIndex((s) => s.id === carouselSlide)
+                if (info.offset.x < -45 || info.velocity.x < -300) {
+                  const nextIdx = (currentIdx + 1) % CAROUSEL_SLIDES.length
+                  selectSlide(CAROUSEL_SLIDES[nextIdx].id)
+                } else if (info.offset.x > 45 || info.velocity.x > 300) {
+                  const prevIdx =
+                    (currentIdx + CAROUSEL_SLIDES.length - 1) % CAROUSEL_SLIDES.length
+                  selectSlide(CAROUSEL_SLIDES[prevIdx].id)
+                }
+              }}
+            >
+              {CAROUSEL_SLIDES.map((slide, index) => {
+                const currentIdx = CAROUSEL_SLIDES.findIndex((s) => s.id === carouselSlide)
+                const rawDiff = index - currentIdx
+                const slot =
+                  rawDiff === 0
+                    ? 0
+                    : rawDiff === 1 || rawDiff === -2
+                      ? 1
+                      : -1
+                const isCenter = slot === 0
+                const isOfficial = slide.id === activeGame
+                const targetX = slot * 264
 
-              return (
-                <motion.div
-                  key={slide.id}
-                  animate={{
-                    x: targetX,
-                    scale: isCenter ? 1 : 0.89,
-                    opacity: isCenter ? (slide.active ? 1 : 0.92) : slide.active ? 0.72 : 0.55,
-                  }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-                  style={{ zIndex: isCenter ? 20 : 10 }}
-                  onClick={() => {
-                    if (!isCenter) selectSlide(slide.id)
-                  }}
-                  className={`figma-rim absolute flex h-[300px] w-[264px] flex-col justify-between overflow-hidden rounded-[24px] bg-[#0a0a0deb] p-[14px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] ${
-                    !isCenter ? 'cursor-pointer' : ''
-                  }`}
-                >
+                return (
+                  <motion.div
+                    key={slide.id}
+                    dir="rtl"
+                    initial={false}
+                    animate={{
+                      x: targetX,
+                      scale: isCenter ? 1 : 0.89,
+                      opacity: isCenter
+                        ? slide.active
+                          ? 1
+                          : 0.92
+                        : slide.active
+                          ? 0.72
+                          : 0.55,
+                    }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                    style={{
+                      position: 'absolute',
+                      left: '50%',
+                      top: 0,
+                      marginLeft: '-132px',
+                      zIndex: isCenter ? 20 : 10,
+                    }}
+                    onClick={() => {
+                      if (!isCenter) selectSlide(slide.id)
+                    }}
+                    className={`figma-rim absolute flex h-[300px] w-[264px] shrink-0 flex-col justify-between overflow-hidden rounded-[24px] bg-[#0a0a0deb] p-[14px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] ${
+                      !isCenter ? 'cursor-pointer' : ''
+                    }`}
+                  >
                   <img
                     src={slide.env}
                     alt={slide.titleAr}
@@ -457,7 +476,8 @@ export function LobbyPage() {
                 </motion.div>
               )
             })}
-          </motion.div>
+            </motion.div>
+          </div>
         </section>
 
         {/* 3. Section_LobbyPlayers */}
