@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CouncilTableView } from '../components/secret-hitler/CouncilTableView'
-import { ExecutivePowerView } from '../components/secret-hitler/ExecutivePowerView'
+import { ExecutivePowerModal } from '../components/secret-hitler/ExecutivePowerModal'
 import { LegislativeChancellorModal } from '../components/secret-hitler/LegislativeChancellorModal'
 import { LegislativePresidentModal } from '../components/secret-hitler/LegislativePresidentModal'
 import { PolicyEnactedOverlay } from '../components/secret-hitler/PolicyEnactedOverlay'
 import { RoleRevealView } from '../components/secret-hitler/RoleRevealView'
 import { SecretHitlerRulebookModal } from '../components/secret-hitler/SecretHitlerRulebookModal'
 import { SecretHitlerSideDrawer } from '../components/secret-hitler/SecretHitlerSideDrawer'
-import { VictoryView } from '../components/secret-hitler/VictoryView'
+import { SecretHitlerVictoryModal } from '../components/secret-hitler/SecretHitlerVictoryModal'
 import { VoteResultsModal } from '../components/secret-hitler/VoteResultsModal'
 import { VotingBallotModal } from '../components/secret-hitler/VotingBallotModal'
 import { useAuth } from '../context/AuthContext'
@@ -34,9 +34,6 @@ export function SecretHitlerMatchPage() {
   const [executiveModalOpen, setExecutiveModalOpen] = useState(false)
 
   const { publicState, secretState } = game
-  const president = publicState.players[publicState.presidentIndex]
-  const isMePresident = president?.playerId === humanId
-
   // Auto-open contextual modals on phase transitions
   useEffect(() => {
     if (publicState.phase === 'voting') {
@@ -54,12 +51,12 @@ export function SecretHitlerMatchPage() {
       setLegislativeModalOpen(false)
     }
 
-    if (publicState.phase === 'executive_power' && isMePresident) {
+    if (publicState.phase === 'executive_power') {
       setExecutiveModalOpen(true)
     } else {
       setExecutiveModalOpen(false)
     }
-  }, [isMePresident, publicState.phase])
+  }, [publicState.phase])
 
   const handleExitLobby = () => {
     if (IS_DEBUG) {
@@ -119,14 +116,6 @@ export function SecretHitlerMatchPage() {
             submitting={game.submitting}
             onConfirmRole={game.confirmRole}
             onOpenRulebook={() => setRulebookOpen(true)}
-          />
-        ) : publicState.phase === 'game_over' ? (
-          <VictoryView
-            publicState={publicState}
-            allRoles={game.serverRoles}
-            myPlayerId={humanId}
-            onPlayAgain={() => game.resetMatch()}
-            onExitLobby={handleExitLobby}
           />
         ) : (
           <CouncilTableView
@@ -196,7 +185,7 @@ export function SecretHitlerMatchPage() {
         onContinue={game.continueAfterEnacted}
       />
 
-      <ExecutivePowerView
+      <ExecutivePowerModal
         open={executiveModalOpen && publicState.phase === 'executive_power'}
         publicState={publicState}
         secretState={secretState}
@@ -204,8 +193,16 @@ export function SecretHitlerMatchPage() {
         submitting={game.submitting}
         onUsePower={game.useExecutivePower}
         onFinishInvestigate={game.finishInvestigate}
-        onOpenRulebook={() => setRulebookOpen(true)}
         onClose={() => setExecutiveModalOpen(false)}
+      />
+
+      <SecretHitlerVictoryModal
+        open={publicState.phase === 'game_over'}
+        publicState={publicState}
+        allRoles={game.serverRoles}
+        myPlayerId={humanId}
+        onPlayAgain={() => game.resetMatch()}
+        onExitLobby={handleExitLobby}
       />
 
       <SecretHitlerSideDrawer
