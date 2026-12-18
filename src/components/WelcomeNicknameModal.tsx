@@ -30,7 +30,7 @@ export function WelcomeNicknameModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-[4px]">
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -41,7 +41,7 @@ export function WelcomeNicknameModal() {
           <UserPlus className="h-6 w-6" />
         </div>
 
-        <div className="mt-4 inline-flex items-center rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3.5 py-1 text-[11px] font-bold text-[#FCD34D]">
+        <div className="mt-4 inline-flex items-center rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-1 text-[11px] font-bold text-[#FCD34D]">
           مرحباً بك في صُحْبَة
         </div>
 

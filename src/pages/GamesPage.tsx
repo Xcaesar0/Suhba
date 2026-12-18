@@ -27,6 +27,15 @@ const GAME_ICON_MAP: Record<SuhbaGameDef['id'], string> = {
   who_am_i: whoAmIIcon,
 }
 
+const SHORT_SUBTITLE_MAP: Record<SuhbaGameDef['id'], string> = {
+  hitler: 'خداع سياسي وسري',
+  coup: 'نفوذ وخداع بلا أوراق',
+  mafia: 'اكتشف القاتل قبل الفجر',
+  spy: 'اكشف الجاسوس بالأسئلة',
+  who_am_i: 'حرب الولاء والخيانة',
+  password: 'اندماج في الكلمات',
+}
+
 const CARD_STYLE_MAP: Record<
   SuhbaGameDef['id'],
   { gradient: string; badge: string; btnClass?: string }
@@ -105,7 +114,7 @@ export function GamesPage() {
     <div className="relative min-h-dvh bg-[#050507] pb-28">
       <div className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-[420px] max-w-[430px] spotlight-white" />
 
-      <main className="relative mx-auto max-w-[430px] space-y-3.5 px-4 pt-6">
+      <main className="relative mx-auto max-w-[430px] space-y-3 px-4 pt-6">
         {/* Header */}
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -129,7 +138,7 @@ export function GamesPage() {
         </header>
 
         {/* Search Pill */}
-        <div className="relative flex h-[46px] items-center rounded-full border border-white/25 bg-[#0A0A0D]/80 px-4">
+        <div className="relative flex h-[44px] items-center rounded-full border border-white/25 bg-[#0A0A0D]/80 px-4">
           <Search className="h-4 w-4 shrink-0 text-slate-400" />
           <input
             type="search"
@@ -163,7 +172,7 @@ export function GamesPage() {
         </div>
 
         {/* 2-Column Games Grid */}
-        <div className="grid grid-cols-2 gap-3 pt-0.5">
+        <div className="grid grid-cols-2 gap-2.5 pt-0.5">
           {filteredGames.map((game) => {
             const style = CARD_STYLE_MAP[game.id]
             const isLocked = !game.active
@@ -171,12 +180,12 @@ export function GamesPage() {
             return (
               <div
                 key={game.id}
-                className="relative flex flex-col items-center justify-between rounded-[22px] border border-white/30 p-3.5 text-center shadow-lg"
+                className="relative flex flex-col items-center justify-between rounded-[22px] border border-white/30 p-3 text-center shadow-lg"
                 style={{ backgroundImage: style.gradient }}
               >
                 {/* 3D Game Icon */}
                 <div
-                  className={`relative flex h-[68px] w-[76px] items-center justify-center overflow-hidden rounded-2xl ${
+                  className={`relative flex h-[58px] w-[68px] items-center justify-center overflow-hidden rounded-2xl ${
                     isLocked ? 'opacity-55' : ''
                   }`}
                 >
@@ -189,16 +198,16 @@ export function GamesPage() {
 
                 {/* Centered Frosted Lock Pill */}
                 {isLocked && (
-                  <div className="absolute top-9 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#F3DA99]/45 bg-[#0A0A0E]/90 px-2.5 py-1 shadow-md">
+                  <div className="absolute top-7 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#F3DA99]/45 bg-[#0A0A0E]/90 px-2.5 py-0.5 shadow-md">
                     <Lock className="h-3 w-3 text-[#FDE6B2]" />
                     <span className="text-[11px] font-bold text-[#FDE6B2]">قريباً</span>
                   </div>
                 )}
 
                 {/* Title, Subtitle & Players Pill */}
-                <div className={`mt-2 flex w-full flex-col items-center gap-1 ${isLocked ? 'opacity-55' : ''}`}>
-                  <h2 className="text-[15px] font-extrabold text-white">{game.titleAr}</h2>
-                  <p className="line-clamp-1 text-[10px] text-[#A1A1AA]">{game.tagline}</p>
+                <div className={`mt-1.5 flex w-full flex-col items-center gap-1 ${isLocked ? 'opacity-55' : ''}`}>
+                  <h2 className="text-[14px] font-extrabold text-white">{game.titleAr}</h2>
+                  <p className="text-[10px] text-[#A1A1AA]">{SHORT_SUBTITLE_MAP[game.id]}</p>
                   <span
                     className={`tabular-nums mt-0.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[9px] font-semibold ${style.badge}`}
                   >
@@ -206,15 +215,15 @@ export function GamesPage() {
                   </span>
                 </div>
 
-                {/* Bottom Action */}
-                <div className="mt-3 w-full space-y-1.5">
+                {/* Single-Row Bottom Action */}
+                <div className="mt-2.5 w-full">
                   {game.active ? (
-                    <>
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         disabled={creatingId !== null || !user}
                         onClick={() => handlePlay(game)}
-                        className={`flex w-full items-center justify-center py-2 text-xs ${style.btnClass}`}
+                        className={`flex flex-1 items-center justify-center py-2 text-[11px] ${style.btnClass}`}
                       >
                         {creatingId === game.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -225,12 +234,12 @@ export function GamesPage() {
                       <button
                         type="button"
                         onClick={() => setRulesGame(game)}
-                        className="flex w-full items-center justify-center gap-1 rounded-full py-1 text-[10px] font-semibold text-slate-300 transition hover:text-white"
+                        aria-label={`قوانين ${game.titleAr}`}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/8 text-slate-200 transition hover:border-white/40 hover:text-white"
                       >
-                        <BookOpen className="h-3 w-3" />
-                        <span>قراءة القواعد</span>
+                        <BookOpen className="h-3.5 w-3.5" />
                       </button>
-                    </>
+                    </div>
                   ) : (
                     <button
                       type="button"

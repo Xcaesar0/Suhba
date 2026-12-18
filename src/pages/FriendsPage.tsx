@@ -149,7 +149,7 @@ export function FriendsPage() {
             <p className="text-sm font-bold text-white">لا يوجد أصدقاء مطابقون</p>
             <p className="mt-1 text-xs text-slate-400">
               أضف أصدقاءك عبر وسم{' '}
-              <code className="tabular-nums text-[#FBBF24]">#SUH-XXXX</code>.
+              <code dir="ltr" className="tabular-nums text-[#FBBF24]">#SUH-XXXX</code>
             </p>
           </div>
         ) : (

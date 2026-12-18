@@ -40,10 +40,10 @@ export function AccountLinkingModal({ open, onClose }: AccountLinkingModalProps)
             type="button"
             onClick={handleGoogleLink}
             disabled={loading || isGoogleLinked}
-            className="flex w-full items-center justify-between rounded-2xl border border-white/20 bg-[#14141C] px-4 py-3.5 text-sm font-bold text-white transition hover:border-white/40 disabled:opacity-75"
+            className="flex w-full items-center justify-between gap-2 rounded-2xl border border-white/20 bg-[#14141C] px-3.5 py-3 text-xs font-bold text-white transition hover:border-white/40 disabled:opacity-75"
           >
-            <span className="flex items-center gap-3">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-sm font-extrabold text-black">
+            <span className="flex items-center gap-2.5 whitespace-nowrap">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-extrabold text-black">
                 G
               </span>
               <span>
@@ -54,28 +54,28 @@ export function AccountLinkingModal({ open, onClose }: AccountLinkingModalProps)
             </span>
 
             {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#FBBF24]" />
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#FBBF24]" />
             ) : isGoogleLinked ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             ) : (
-              <ChevronLeft className="h-4 w-4 text-slate-400" />
+              <ChevronLeft className="h-4 w-4 shrink-0 text-slate-400" />
             )}
           </button>
 
           <button
             type="button"
             disabled
-            className="flex w-full cursor-not-allowed items-center justify-between rounded-2xl border border-white/10 bg-[#0B0B10] px-4 py-3.5 text-sm font-semibold text-slate-400 opacity-[0.58]"
+            className="flex w-full cursor-not-allowed items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#0B0B10] px-3.5 py-3 text-xs font-semibold text-slate-400 opacity-[0.58]"
           >
-            <span className="flex items-center gap-3">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#1877F2]/30 text-sm font-extrabold text-blue-300">
+            <span className="flex items-center gap-2.5 whitespace-nowrap">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1877F2]/30 text-xs font-extrabold text-blue-300">
                 f
               </span>
               <span>المتابعة باستخدام Facebook</span>
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#FCD34D]">
-              <Lock className="h-3 w-3" />
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#FCD34D]">
+              <Lock className="h-2.5 w-2.5" />
               <span>قريباً</span>
             </span>
           </button>

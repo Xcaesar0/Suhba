@@ -282,10 +282,10 @@ export function ProfilePage() {
 
         {/* Online Friends Section */}
         <section className="space-y-2.5 pt-1">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-sm font-extrabold text-white">الأصدقاء المتصلون</h2>
-              <span className="tabular-nums rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <h2 className="text-xs font-extrabold text-white">الأصدقاء المتصلون</h2>
+              <span className="tabular-nums rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                 {onlineFriends.length}
               </span>
               <button
@@ -299,7 +299,7 @@ export function ProfilePage() {
 
             <Link
               to="/friends"
-              className="tabular-nums inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#FBBF24] hover:underline"
+              className="tabular-nums inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-semibold text-[#FBBF24] hover:underline"
             >
               <span>عرض الكل ({friends.length})</span>
               <ChevronLeft className="h-3.5 w-3.5" />
