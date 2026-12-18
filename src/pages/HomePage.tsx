@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bell, Crown, Flame, Loader2, Lock, ScanLine, UserRound } from 'lucide-react'
+import { ArrowLeft, Bell, Crown, Flame, Loader2, Lock, ScanLine, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import coupIcon from '../assets/icons/coup-icon.png'
 import hitlerIcon from '../assets/icons/hitler-icon.png'
@@ -9,11 +9,11 @@ import passwordIcon from '../assets/icons/password-icon.png'
 import spyIcon from '../assets/icons/spy-icon.png'
 import spotlightCone from '../assets/spotlight-cone.svg'
 import { CashPill } from '../components/CashPill'
-import { JoinRoomModal } from '../components/JoinRoomModal'
 import { Modal } from '../components/Modal'
+import { QrScannerModal } from '../components/QrScannerModal'
 import { useAuth } from '../context/AuthContext'
 import { GAME_CATEGORIES, type GameCategory } from '../lib/gamesCatalog'
-import { createRoom } from '../lib/roomActions'
+import { createRoom, joinRoomByCode } from '../lib/roomActions'
 
 interface HomeGridGame {
   id: 'coup' | 'mafia' | 'password' | 'spy'
@@ -83,10 +83,27 @@ export function HomePage() {
   const navigate = useNavigate()
 
   const [activeCategory, setActiveCategory] = useState<GameCategory>('الكل')
-  const [joinOpen, setJoinOpen] = useState(false)
+  const [roomCode, setRoomCode] = useState('')
+  const [joiningRoom, setJoiningRoom] = useState(false)
+  const [joinError, setJoinError] = useState<string | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
   const [createPickerOpen, setCreatePickerOpen] = useState(false)
   const [creatingGame, setCreatingGame] = useState<'hitler' | 'coup' | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
+
+  const handleDirectJoin = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!user || roomCode.length !== 6 || joiningRoom) return
+    setJoiningRoom(true)
+    setJoinError(null)
+    const res = await joinRoomByCode(user.id, roomCode)
+    setJoiningRoom(false)
+    if (!res.ok) {
+      setJoinError(res.error)
+      return
+    }
+    navigate(`/lobby/${res.code}`)
+  }
 
   const handleCreateRoom = async (gameType: 'hitler' | 'coup') => {
     if (!user) return
@@ -175,31 +192,66 @@ export function HomePage() {
         {/* 2. Section_PrivateRoomControls */}
         <div className="flex w-full flex-col gap-[12px]">
           {/* Row_RoomCodeAndQR */}
-          <div className="flex w-full items-center gap-[10px]">
-            <button
-              type="button"
-              onClick={() => setJoinOpen(true)}
-              className="figma-rim-pill flex h-[46px] flex-1 items-center gap-[8px] rounded-full px-[16px] py-[12px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-[9px] transition hover:brightness-110"
-              style={{
-                backgroundImage:
-                  'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.78) 0%, rgba(10, 10, 13, 0.78) 100%)',
-              }}
-            >
-              <span className="text-[14px] font-bold leading-normal text-[#a1a1aa]">#</span>
-              <span className="text-[12px] font-normal leading-normal text-[#71717a]">
-                أدخل رمز الغرفة...
-              </span>
-            </button>
+          <form onSubmit={handleDirectJoin} className="flex w-full flex-col gap-[6px]">
+            <div className="flex w-full items-center gap-[10px]">
+              <div
+                className={`figma-rim-pill flex h-[46px] flex-1 items-center gap-[8px] rounded-full px-[16px] py-[12px] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-[9px] transition ${
+                  joinError ? 'ring-1 ring-[#ef4444cc]' : ''
+                }`}
+                style={{
+                  backgroundImage:
+                    'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.78) 0%, rgba(10, 10, 13, 0.78) 100%)',
+                }}
+              >
+                <span className="text-[14px] font-bold leading-normal text-[#a1a1aa]">#</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  dir="ltr"
+                  value={roomCode}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '').slice(0, 6)
+                    setRoomCode(digits)
+                    if (joinError) setJoinError(null)
+                  }}
+                  placeholder="أدخل رمز الغرفة..."
+                  aria-label="أدخل رمز الغرفة"
+                  className="tabular-nums w-full bg-transparent text-right text-[13px] font-bold leading-normal text-white placeholder:font-normal placeholder:text-[12px] placeholder:text-[#71717a] focus:outline-none"
+                />
+                {roomCode.length === 6 && (
+                  <button
+                    type="submit"
+                    disabled={joiningRoom}
+                    aria-label="انضمام للغرفة"
+                    className="btn-gold-3d flex h-[30px] w-[30px] shrink-0 items-center justify-center disabled:opacity-60"
+                  >
+                    {joiningRoom ? (
+                      <Loader2 className="h-[14px] w-[14px] animate-spin" />
+                    ) : (
+                      <ArrowLeft className="h-[14px] w-[14px]" />
+                    )}
+                  </button>
+                )}
+              </div>
 
-            <button
-              type="button"
-              onClick={() => setJoinOpen(true)}
-              aria-label="مسح رمز QR"
-              className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] border border-[#22d3ee59] bg-[#0B171B]/90 text-[#22D3EE] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.16)] transition hover:bg-[#0E2026]"
-            >
-              <ScanLine className="h-[20px] w-[20px]" />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => setQrOpen(true)}
+                aria-label="مسح رمز QR"
+                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-[14px] border border-[#22d3ee59] bg-[#0B171B]/90 text-[#22D3EE] shadow-[0_6px_7px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.16)] transition hover:bg-[#0E2026]"
+              >
+                <ScanLine className="h-[20px] w-[20px]" />
+              </button>
+            </div>
+
+            {joinError && (
+              <p className="px-[8px] text-[11px] font-medium text-[#fca5a5]">
+                {joinError}
+              </p>
+            )}
+          </form>
 
           {/* Card_HeroCreateRoom */}
           <motion.section
@@ -397,8 +449,8 @@ export function HomePage() {
         </section>
       </main>
 
-      {/* Join Room Modal */}
-      <JoinRoomModal open={joinOpen} onClose={() => setJoinOpen(false)} />
+      {/* Real QR Scanner Modal */}
+      <QrScannerModal open={qrOpen} onClose={() => setQrOpen(false)} />
 
       {/* Create Room Game Picker Modal */}
       <Modal

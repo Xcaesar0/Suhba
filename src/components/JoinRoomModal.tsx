@@ -29,7 +29,7 @@ export function JoinRoomModal({ open, onClose }: JoinRoomModalProps) {
   }
 
   const setCharAt = (index: number, raw: string) => {
-    const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    const cleaned = raw.replace(/\D/g, '')
     if (!cleaned) {
       const next = [...chars]
       next[index] = ''
@@ -64,8 +64,7 @@ export function JoinRoomModal({ open, onClose }: JoinRoomModalProps) {
     e.preventDefault()
     const pasted = e.clipboardData
       .getData('text')
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
+      .replace(/\D/g, '')
       .slice(0, 6)
     if (!pasted) return
     const next = ['', '', '', '', '', '']
@@ -80,7 +79,7 @@ export function JoinRoomModal({ open, onClose }: JoinRoomModalProps) {
   const handlePasteButton = async () => {
     try {
       const text = await navigator.clipboard.readText()
-      const cleaned = text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+      const cleaned = text.replace(/\D/g, '').slice(0, 6)
       if (!cleaned) return
       const next = ['', '', '', '', '', '']
       for (let i = 0; i < cleaned.length; i += 1) {
@@ -163,7 +162,7 @@ export function JoinRoomModal({ open, onClose }: JoinRoomModalProps) {
                           inputRefs.current[index] = el
                         }}
                         type="text"
-                        inputMode="text"
+                        inputMode="numeric"
                         maxLength={6}
                         value={char}
                         onFocus={() => setFocusedIndex(index)}

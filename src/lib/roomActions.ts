@@ -1,21 +1,15 @@
 import { SUHBA_GAMES } from './gamesCatalog'
 import { supabase } from './supabase'
 
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
 export function generateRoomCode(): string {
-  let code = ''
-  for (let i = 0; i < 6; i += 1) {
-    code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]
-  }
-  return code
+  return String(Math.floor(100000 + Math.random() * 900000))
 }
 
 export async function createRoom(
   hostId: string,
   gameType: 'hitler' | 'coup'
 ): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     const code = generateRoomCode()
     const { data: room, error } = await supabase
       .from('rooms')
@@ -60,10 +54,10 @@ export async function joinRoomByCode(
   playerId: string,
   rawCode: string
 ): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
-  const code = rawCode.trim().toUpperCase()
+  const code = rawCode.replace(/\D/g, '').slice(0, 6)
   const invalidMsg = 'رمز الغرفة غير صحيح أو الغرفة ممتلئة / بدأت الجولة بالفعل.'
 
-  if (!/^[A-Z0-9]{6}$/.test(code)) {
+  if (!/^\d{6}$/.test(code)) {
     return { ok: false, error: invalidMsg }
   }
 

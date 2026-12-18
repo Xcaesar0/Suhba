@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import {
   BookOpen,
   Check,
@@ -19,6 +20,7 @@ import hitlerEnv from '../assets/lobby/hitler-env.png'
 import mafiaEnv from '../assets/lobby/mafia-env.png'
 import spotlightCone from '../assets/spotlight-cone.svg'
 import { LeaveRoomModal } from '../components/LeaveRoomModal'
+import { LobbyAllGamesDrawer } from '../components/LobbyAllGamesDrawer'
 import { LobbySettingsDrawer } from '../components/LobbySettingsDrawer'
 import { Modal } from '../components/Modal'
 import { PlayerContextMenu } from '../components/PlayerContextMenu'
@@ -27,6 +29,32 @@ import { useAuth } from '../context/AuthContext'
 import { useLobbyRoom } from '../hooks/useLobbyRoom'
 import { sendFriendRequestByTag } from '../lib/friendsApi'
 import { SUHBA_GAMES } from '../lib/gamesCatalog'
+
+const CAROUSEL_SLIDES = [
+  {
+    id: 'hitler' as const,
+    titleAr: 'هتلر السري',
+    tagline: 'لعبة الخداع السياسي والشك',
+    env: hitlerEnv,
+    active: true,
+  },
+  {
+    id: 'coup' as const,
+    titleAr: 'انقلاب',
+    tagline: 'نفوذ وخداع بلا أوراق',
+    env: coupEnv,
+    active: true,
+  },
+  {
+    id: 'mafia' as const,
+    titleAr: 'مافيا',
+    tagline: 'اكتشف القاتل قبل الفجر',
+    env: mafiaEnv,
+    active: false,
+  },
+] as const
+
+type CarouselSlideId = (typeof CAROUSEL_SLIDES)[number]['id']
 
 function formatRoomCode(code: string): string {
   const clean = code.trim().toUpperCase()
@@ -67,6 +95,7 @@ export function LobbyPage() {
   const [copiedCode, setCopiedCode] = useState(false)
   const [inviteCopied, setInviteCopied] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [allGamesOpen, setAllGamesOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [openMenuPlayerId, setOpenMenuPlayerId] = useState<string | null>(null)
@@ -74,12 +103,29 @@ export function LobbyPage() {
   const [toast, setToast] = useState<string | null>(null)
 
   const activeGame = room?.game_type === 'coup' ? 'coup' : 'hitler'
+  const [carouselSlide, setCarouselSlide] = useState<CarouselSlideId>(activeGame)
+
+  useEffect(() => {
+    setCarouselSlide(activeGame)
+  }, [activeGame])
+
   const onlineSet = useMemo(() => new Set(onlineIds), [onlineIds])
 
   const activeGameMeta = useMemo(
     () => SUHBA_GAMES.find((g) => g.id === activeGame) ?? SUHBA_GAMES[0],
     [activeGame]
   )
+
+  const selectSlide = (slideId: CarouselSlideId) => {
+    setCarouselSlide(slideId)
+    if (slideId === 'hitler' || slideId === 'coup') {
+      if (isHost && slideId !== activeGame) {
+        void updateGameType(slideId)
+      } else if (!isHost && slideId !== activeGame) {
+        showToast('يمكن للمضيف فقط تغيير لعبة الغرفة')
+      }
+    }
+  }
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -247,28 +293,27 @@ export function LobbyPage() {
         {/* 2. Section_GameCarousel */}
         <section className="flex w-full flex-col gap-[8px]">
           <div className="flex w-full items-center justify-between">
-            {/* Pagination Dots */}
+            {/* Clickable Pagination Dots */}
             <div className="flex items-center gap-[5px]">
-              <span
-                className={`h-[5px] rounded-full transition-all ${
-                  activeGame === 'hitler'
-                    ? 'w-[20px] bg-[#FBBF24]'
-                    : 'w-[5px] bg-white/25'
-                }`}
-              />
-              <span
-                className={`h-[5px] rounded-full transition-all ${
-                  activeGame === 'coup'
-                    ? 'w-[20px] bg-[#FBBF24]'
-                    : 'w-[5px] bg-white/25'
-                }`}
-              />
-              <span className="h-[5px] w-[5px] rounded-full bg-white/20" />
+              {CAROUSEL_SLIDES.map((slide) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  aria-label={slide.titleAr}
+                  onClick={() => selectSlide(slide.id)}
+                  className={`h-[5px] rounded-full transition-all ${
+                    carouselSlide === slide.id
+                      ? 'w-[20px] bg-[#FBBF24]'
+                      : 'w-[5px] bg-white/25 hover:bg-white/45'
+                  }`}
+                />
+              ))}
             </div>
 
-            <Link
-              to="/games"
-              className="figma-rim-pill flex items-center gap-[5px] rounded-full px-[10px] py-[5px] text-[10px] font-semibold leading-normal text-[#f4f4f5] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[8px]"
+            <button
+              type="button"
+              onClick={() => setAllGamesOpen(true)}
+              className="figma-rim-pill flex items-center gap-[5px] rounded-full px-[10px] py-[5px] text-[10px] font-semibold leading-normal text-[#f4f4f5] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[8px] transition hover:brightness-110"
               style={{
                 backgroundImage:
                   'linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.04) 100%), linear-gradient(90deg, rgba(10, 10, 13, 0.8) 0%, rgba(10, 10, 13, 0.8) 100%)',
@@ -276,119 +321,143 @@ export function LobbyPage() {
             >
               <LayoutGrid className="h-[11px] w-[11px] text-[#FBBF24]" />
               <span>كل الألعاب</span>
-            </Link>
+            </button>
           </div>
 
           {/* Carousel_PeekingTrack (300px) */}
-          <div className="relative h-[300px] w-full">
-            {/* Peeking Left/Right Inactive Cards */}
-            <button
-              type="button"
-              disabled={!isHost}
-              onClick={() => updateGameType(activeGame === 'hitler' ? 'coup' : 'hitler')}
-              className="absolute top-[16px] -right-[202px] flex h-[268px] w-[232px] flex-col justify-between overflow-hidden rounded-[24px] border border-[#ffffff42] bg-[#0a0a0deb] p-[14px] text-right opacity-70 shadow-[0_6px_7px_rgba(0,0,0,0.65)] transition hover:opacity-90 disabled:cursor-default"
-            >
-              <img
-                src={activeGame === 'hitler' ? coupEnv : hitlerEnv}
-                alt=""
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-[#05050759] to-[#050507d9]" />
-              <span />
-              <div className="relative">
-                <p className="text-[18px] font-extrabold text-white">
-                  {activeGame === 'hitler' ? 'انقلاب' : 'هتلر السري'}
-                </p>
-                <p className="text-[11px] text-[#e4e4e7]">
-                  {activeGame === 'hitler'
-                    ? 'نفوذ وخداع بلا أوراق'
-                    : 'لعبة الخداع السياسي والشك'}
-                </p>
-              </div>
-            </button>
+          <motion.div
+            className="relative flex h-[300px] w-full cursor-grab items-center justify-center active:cursor-grabbing"
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.22}
+            onDragEnd={(_, info) => {
+              const currentIdx = CAROUSEL_SLIDES.findIndex((s) => s.id === carouselSlide)
+              if (info.offset.x < -45 || info.velocity.x < -300) {
+                const nextIdx = (currentIdx + CAROUSEL_SLIDES.length - 1) % CAROUSEL_SLIDES.length
+                selectSlide(CAROUSEL_SLIDES[nextIdx].id)
+              } else if (info.offset.x > 45 || info.velocity.x > 300) {
+                const nextIdx = (currentIdx + 1) % CAROUSEL_SLIDES.length
+                selectSlide(CAROUSEL_SLIDES[nextIdx].id)
+              }
+            }}
+          >
+            {CAROUSEL_SLIDES.map((slide, index) => {
+              const currentIdx = CAROUSEL_SLIDES.findIndex((s) => s.id === carouselSlide)
+              const rawDiff = index - currentIdx
+              const slot =
+                rawDiff === 0
+                  ? 0
+                  : rawDiff === 1 || rawDiff === -2
+                    ? 1
+                    : -1
+              const isCenter = slot === 0
+              const isOfficial = slide.id === activeGame
+              const targetX = slot === 0 ? 0 : slot === 1 ? -246 : 246
 
-            <div className="pointer-events-none absolute top-[16px] -left-[202px] flex h-[268px] w-[232px] flex-col justify-between overflow-hidden rounded-[24px] border border-[#ffffff42] bg-[#0a0a0deb] p-[14px] text-right opacity-55 shadow-[0_6px_7px_rgba(0,0,0,0.65)]">
-              <img
-                src={mafiaEnv}
-                alt=""
-                className="absolute inset-0 h-full w-full object-cover opacity-55"
-              />
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#05050759] to-[#050507d9]" />
-              <div className="absolute top-[121px] left-1/2 flex -translate-x-1/2 items-center gap-[5px] rounded-full border border-[#f3da9973] bg-[#0a0a0ee6] px-[10px] py-[5px]">
-                <Lock className="h-[11px] w-[11px] text-[#fde6b2]" />
-                <span className="text-[11px] font-bold text-[#fde6b2]">قريباً</span>
-              </div>
-              <span />
-              <div className="relative">
-                <p className="text-[18px] font-extrabold text-white">مافيا</p>
-                <p className="text-[11px] text-[#e4e4e7]">اكتشف القاتل قبل الفجر</p>
-              </div>
-            </div>
-
-            {/* Center Active Game Card (264x300) */}
-            <div className="figma-rim relative mx-auto flex h-[300px] w-[264px] flex-col justify-between overflow-hidden rounded-[24px] bg-[#0a0a0deb] p-[14px] shadow-[0_6px_7px_rgba(0,0,0,0.65)]">
-              <img
-                src={activeGame === 'hitler' ? hitlerEnv : coupEnv}
-                alt={activeGameMeta.titleAr}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-[#05050759] via-[45%] to-[#050507d9]" />
-
-              <div className="relative flex w-full items-center justify-between">
-                <span className="inline-flex items-center rounded-full border border-[#34d3998c] bg-[#10b98140] px-[10px] py-[4px] text-[9.5px] font-bold leading-normal text-[#6ee7b7] backdrop-blur-[6px]">
-                  ✓ اللعبة الحالية
-                </span>
-
-                {isHost && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateGameType(activeGame === 'hitler' ? 'coup' : 'hitler')
-                    }
-                    className="rounded-full border border-white/20 bg-black/50 px-[8px] py-[3px] text-[9.5px] font-semibold text-slate-200 backdrop-blur-[6px] transition hover:border-white/40"
-                  >
-                    تبديل إلى {activeGame === 'hitler' ? 'انقلاب' : 'هتلر السري'}
-                  </button>
-                )}
-              </div>
-
-              <div className="relative flex w-full flex-col gap-[10px]">
-                <div className="flex flex-col gap-[4px]">
-                  <h1 className="text-[24px] font-extrabold leading-normal text-white">
-                    {activeGameMeta.titleAr}
-                  </h1>
-                  <p className="text-[11px] font-normal leading-normal text-[#e4e4e7]">
-                    {activeGame === 'hitler'
-                      ? 'لعبة الخداع السياسي والشك'
-                      : 'نفوذ وخداع بلا أوراق'}
-                  </p>
-                </div>
-
-                {/* Btn_EmbeddedGameSettings */}
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  className="flex h-[44px] w-full items-center justify-between gap-[6px] whitespace-nowrap rounded-[14px] border border-[#ffffff38] bg-[#121217d9] px-[12px] backdrop-blur-[8px] transition hover:border-white/40"
+              return (
+                <motion.div
+                  key={slide.id}
+                  animate={{
+                    x: targetX,
+                    scale: isCenter ? 1 : 0.89,
+                    opacity: isCenter ? (slide.active ? 1 : 0.92) : slide.active ? 0.72 : 0.55,
+                  }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                  style={{ zIndex: isCenter ? 20 : 10 }}
+                  onClick={() => {
+                    if (!isCenter) selectSlide(slide.id)
+                  }}
+                  className={`figma-rim absolute flex h-[300px] w-[264px] flex-col justify-between overflow-hidden rounded-[24px] bg-[#0a0a0deb] p-[14px] text-right shadow-[0_6px_7px_rgba(0,0,0,0.65)] ${
+                    !isCenter ? 'cursor-pointer' : ''
+                  }`}
                 >
-                  <span className="flex items-center gap-[6px]">
-                    <SlidersHorizontal className="h-[13px] w-[13px] text-[#FBBF24]" />
-                    <span className="text-[10.5px] font-bold leading-normal text-white">
-                      إعدادات اللعبة
-                    </span>
-                  </span>
+                  <img
+                    src={slide.env}
+                    alt={slide.titleAr}
+                    draggable={false}
+                    className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+                      !slide.active ? 'opacity-55' : ''
+                    }`}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-[#05050759] via-[45%] to-[#050507d9]" />
 
-                  <span className="tabular-nums flex items-center gap-[6px] text-[#fde68a]">
-                    <span className="text-[9.5px] font-semibold leading-normal">
-                      {settingsSummary}
-                    </span>
-                    <span className="text-[15px] font-bold leading-normal text-[#fbbf24]">
-                      ‹
-                    </span>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
+                  {!slide.active && (
+                    <div className="pointer-events-none absolute top-[121px] left-1/2 z-10 flex -translate-x-1/2 items-center gap-[5px] rounded-full border border-[#f3da9973] bg-[#0a0a0ee6] px-[10px] py-[5px]">
+                      <Lock className="h-[11px] w-[11px] text-[#fde6b2]" />
+                      <span className="text-[11px] font-bold text-[#fde6b2]">قريباً</span>
+                    </div>
+                  )}
+
+                  <div className="relative flex w-full items-center justify-between">
+                    {isCenter && slide.active ? (
+                      <span
+                        className={`inline-flex items-center rounded-full border px-[10px] py-[4px] text-[9.5px] font-bold leading-normal backdrop-blur-[6px] ${
+                          isOfficial
+                            ? 'border-[#34d3998c] bg-[#10b98140] text-[#6ee7b7]'
+                            : 'border-white/20 bg-black/55 text-slate-200'
+                        }`}
+                      >
+                        {isOfficial ? '✓ اللعبة الحالية' : 'معاينة'}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+
+                    {isCenter && !slide.active && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setCarouselSlide(activeGame)
+                        }}
+                        className="rounded-full border border-white/20 bg-black/60 px-[10px] py-[4px] text-[9.5px] font-semibold text-slate-200 backdrop-blur-[6px] transition hover:border-white/40"
+                      >
+                        العودة للعبة الحالية
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="relative flex w-full flex-col gap-[10px]">
+                    <div className="flex flex-col gap-[4px]">
+                      <h1 className="text-[24px] font-extrabold leading-normal text-white">
+                        {slide.titleAr}
+                      </h1>
+                      <p className="text-[11px] font-normal leading-normal text-[#e4e4e7]">
+                        {slide.tagline}
+                      </p>
+                    </div>
+
+                    {isCenter && slide.active && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSettingsOpen(true)
+                        }}
+                        className="flex h-[44px] w-full items-center justify-between gap-[6px] whitespace-nowrap rounded-[14px] border border-[#ffffff38] bg-[#121217d9] px-[12px] backdrop-blur-[8px] transition hover:border-white/40"
+                      >
+                        <span className="flex items-center gap-[6px]">
+                          <SlidersHorizontal className="h-[13px] w-[13px] text-[#FBBF24]" />
+                          <span className="text-[10.5px] font-bold leading-normal text-white">
+                            إعدادات اللعبة
+                          </span>
+                        </span>
+
+                        <span className="tabular-nums flex items-center gap-[6px] text-[#fde68a]">
+                          <span className="text-[9.5px] font-semibold leading-normal">
+                            {settingsSummary}
+                          </span>
+                          <span className="text-[15px] font-bold leading-normal text-[#fbbf24]">
+                            ‹
+                          </span>
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              )
+            })}
+          </motion.div>
         </section>
 
         {/* 3. Section_LobbyPlayers */}
@@ -628,6 +697,17 @@ export function LobbyPage() {
           </ul>
         </div>
       </Modal>
+
+      <LobbyAllGamesDrawer
+        open={allGamesOpen}
+        onClose={() => setAllGamesOpen(false)}
+        selectedGame={activeGame}
+        isHost={isHost}
+        onSelectGame={(game) => {
+          setCarouselSlide(game)
+          void updateGameType(game)
+        }}
+      />
 
       <ReconnectingOverlay
         visible={reconnecting}
