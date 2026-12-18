@@ -13,7 +13,7 @@ interface SecretHitlerVictoryModalProps {
 const ROLE_AR: Record<HitlerRole, string> = {
   liberal: 'ليبرالي',
   fascist: 'فاشي',
-  fuhrer: 'الفوهر',
+  fuhrer: 'الفوهرر',
 }
 
 export function SecretHitlerVictoryModal({

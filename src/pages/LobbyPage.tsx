@@ -351,7 +351,7 @@ export function LobbyPage() {
           </button>
 
           {/* Center: Copy + Room Code + Share QR */}
-          <div className="flex items-center gap-[8px]">
+          <div className="relative flex items-center gap-[8px]">
             <button
               type="button"
               onClick={handleCopyCode}
@@ -364,6 +364,14 @@ export function LobbyPage() {
                 <Copy className="h-[12px] w-[12px]" />
               )}
             </button>
+            {copiedCode && (
+              <span
+                role="status"
+                className="pointer-events-none absolute -bottom-[22px] right-0 z-30 whitespace-nowrap rounded-full border border-emerald-400/40 bg-[#0d1f18] px-[8px] py-[2px] text-[9.5px] font-bold text-emerald-300 shadow-md"
+              >
+                تم النسخ ✓
+              </span>
+            )}
 
             <div className="flex flex-col items-center justify-center text-center">
               <span className="text-[8.5px] font-medium leading-normal text-[#a1a1aa]">
@@ -632,18 +640,19 @@ export function LobbyPage() {
           )}
 
           <div className="flex w-full flex-col gap-[8px]">
-            {players.map((player) => {
+            {players.map((player, idx) => {
               const isPlayerHost = player.player_id === room.host_id
               const isSelf = player.player_id === humanId
               const isReady = player.is_ready || isPlayerHost
               const isOnline = onlineSet.has(player.player_id)
               const menuOpen = openMenuPlayerId === player.player_id
+              const openUpward = players.length > 2 && idx >= players.length - 2
 
               return (
                 <div
                   key={player.id}
                   className={`figma-rim relative flex h-[52px] w-full items-center justify-between rounded-[15px] px-[12px] shadow-[0_6px_7px_rgba(0,0,0,0.65)] backdrop-blur-[8px] ${
-                    menuOpen ? 'z-30' : 'z-10'
+                    menuOpen ? 'z-50' : 'z-10'
                   }`}
                   style={{
                     backgroundImage: isPlayerHost
@@ -720,6 +729,7 @@ export function LobbyPage() {
                       friendIdSet.has(player.player_id) ||
                       (IS_DEBUG && player.seat_index === 1)
                     }
+                    openUpward={openUpward}
                     onClose={() => setOpenMenuPlayerId(null)}
                     onAddFriend={() => handleAddFriendFromMenu(player.profile.tag)}
                     onViewProfile={() => {

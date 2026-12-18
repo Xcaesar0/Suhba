@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { agreeVerb } from '../../lib/arabicGrammar'
 import {
   Ban,
   BookOpen,
@@ -31,7 +32,7 @@ interface LegislativeChancellorModalProps {
 const ROLE_AR: Record<HitlerSecretState['myRole'], string> = {
   liberal: 'ليبرالي',
   fascist: 'فاشي',
-  fuhrer: 'الفوهر',
+  fuhrer: 'الفوهرر',
 }
 
 export function LegislativeChancellorModal({
@@ -161,12 +162,12 @@ export function LegislativeChancellorModal({
             <h2 className="text-[19px] font-bold text-white">
               {publicState.vetoRequested
                 ? `بانتظار رد الرئيس ${president?.nickname ?? ''}...`
-                : `المستشار ${chancellor?.nickname ?? ''} يختار القانون...`}
+                : `المستشار ${chancellor?.nickname ?? ''} ${agreeVerb(chancellor?.nickname, 'يختار', 'تختار')} القانون...`}
             </h2>
             <p className="text-[12px] leading-[1.55] text-[#c4c9d4]">
               {publicState.vetoRequested
                 ? 'طلب المستشار حق النقض لإلغاء القانونين، وبانتظار موافقة الرئيس.'
-                : `استلم قانونين من الرئيس ${president?.nickname ?? ''} ويقرر الآن أي قانون سيُقرّ أمام المجلس.`}
+                : `${agreeVerb(chancellor?.nickname, 'استلم', 'استلمت')} قانونين من الرئيس ${president?.nickname ?? ''} ${agreeVerb(chancellor?.nickname, 'ويقرر', 'وتقرر')} الآن أي قانون سيُقرّ أمام المجلس.`}
             </p>
           </div>
 
@@ -235,7 +236,7 @@ export function LegislativeChancellorModal({
                   <p className="mt-[2px] text-[10.5px] font-semibold text-[#fca5a5]">
                     الحلفاء:{' '}
                     {secretState.knownFascists
-                      .map((f) => `${f.nickname}${f.role === 'fuhrer' ? ' (الفوهر)' : ''}`)
+                      .map((f) => `${f.nickname}${f.role === 'fuhrer' ? ' (الفوهرر)' : ''}`)
                       .join('، ')}
                   </p>
                 )}

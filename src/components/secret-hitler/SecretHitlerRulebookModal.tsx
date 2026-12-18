@@ -94,7 +94,7 @@ export function SecretHitlerRulebookModal({
                 </div>
                 <p className="mt-[6px] text-[11.5px] leading-[1.6] text-[#cbd5e1]">
                   لا يعرفون هويات بعضهم البعض. يفوزون عند إقرار 5 قوانين
-                  ليبرالية أو عند إعدام الفوهر.
+                  ليبرالية أو عند إعدام الفوهرر.
                 </p>
               </div>
 
@@ -109,8 +109,8 @@ export function SecretHitlerRulebookModal({
                   </span>
                 </div>
                 <p className="mt-[6px] text-[11.5px] leading-[1.6] text-[#cbd5e1]">
-                  يعرفون هويات بعضهم وهوية الفوهر. يفوزون عند إقرار 6 قوانين
-                  فاشية أو انتخاب الفوهر مستشاراً بعد 3 قوانين فاشية.
+                  يعرفون هويات بعضهم وهوية الفوهرر. يفوزون عند إقرار 6 قوانين
+                  فاشية أو انتخاب الفوهرر مستشاراً بعد 3 قوانين فاشية.
                 </p>
               </div>
 
@@ -118,7 +118,7 @@ export function SecretHitlerRulebookModal({
                 <div className="flex items-center justify-between gap-[8px]">
                   <span className="inline-flex items-center gap-[6px] text-[13.5px] font-extrabold text-[#fde68a]">
                     <Crown className="h-[15px] w-[15px]" />
-                    الفوهر (الزعيم السري)
+                    الفوهرر (الزعيم السري)
                   </span>
                   <span className="rounded-full border border-[#f5b8414d] bg-[#291e0b] px-[9px] py-[2px] text-[10px] font-bold text-[#fde68a]">
                     هدف الفوز
@@ -188,7 +188,7 @@ export function SecretHitlerRulebookModal({
                   الإعدام (القانون الفاشي 4 و 5)
                 </div>
                 <p className="mt-[4px] text-[11.5px] leading-[1.6] text-[#cbd5e1]">
-                  يختار الرئيس لاعباً لإعدامه. إذا أُعدم الفوهر يفوز الليبراليون
+                  يختار الرئيس لاعباً لإعدامه. إذا أُعدم الفوهرر يفوز الليبراليون
                   فوراً!
                 </p>
               </div>

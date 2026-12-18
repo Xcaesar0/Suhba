@@ -1,3 +1,4 @@
+import { agreeVerb } from '../arabicGrammar'
 import type {
   ExecutivePowerType,
   HitlerLogEntry,
@@ -331,7 +332,7 @@ export function applyNominateChancellor(
     p.lastVote = undefined
   }
   full.server.votes = {}
-  addLog(publicState, `رشّح ${pres.nickname} اللاعب ${target.nickname} لمنصب المستشار.`)
+  addLog(publicState, `${agreeVerb(pres.nickname, 'رشّح', 'رشّحت')} ${pres.nickname} ${target.nickname} لمنصب المستشار.`)
   return { ok: true }
 }
 
@@ -386,7 +387,7 @@ export function applyProceedFromVoteResults(full: HitlerFullState): void {
       publicState.chancellorId = candidateId
       publicState.phase = 'game_over'
       publicState.winner = 'fascist'
-      publicState.winReason = `تم انتخاب الفوهر (${candidate?.nickname ?? ''}) مستشاراً بعد 3 سياسات فاشية!`
+      publicState.winReason = `تم انتخاب الفوهرر (${candidate?.nickname ?? ''}) مستشاراً بعد 3 سياسات فاشية!`
       addLog(publicState, publicState.winReason)
       return
     }
@@ -406,7 +407,7 @@ export function applyProceedFromVoteResults(full: HitlerFullState): void {
     publicState.drawPileCount = server.drawPile.length
     publicState.discardPileCount = server.discardPile.length
     publicState.phase = 'legislative_president'
-    addLog(publicState, `تم اعتماد الحكومة! سحب ${president?.nickname ?? 'الرئيس'} 3 سياسات.`)
+    addLog(publicState, `تم اعتماد الحكومة! ${agreeVerb(president?.nickname, 'سحب', 'سحبت')} ${president?.nickname ?? 'الرئيس'} 3 سياسات.`)
     return
   }
 
@@ -479,7 +480,7 @@ export function applyPresidentDiscard(
   server.discardPile.push(discarded)
   publicState.discardPileCount = server.discardPile.length
   publicState.phase = 'legislative_chancellor'
-  addLog(publicState, `سلّم ${pres.nickname} سياستين إلى المستشار.`)
+  addLog(publicState, `${agreeVerb(pres.nickname, 'سلّم', 'سلّمت')} ${pres.nickname} سياستين إلى المستشار.`)
   return { ok: true }
 }
 
@@ -687,7 +688,7 @@ export function applyExecutivePower(
       nickname: target.nickname,
       party,
     }
-    addLog(publicState, `حقّق ${pres.nickname} في ولاء ${target.nickname}.`)
+    addLog(publicState, `${agreeVerb(pres.nickname, 'حقّق', 'حقّقت')} ${pres.nickname} في ولاء ${target.nickname}.`)
     return { ok: true }
   }
 
@@ -699,7 +700,7 @@ export function applyExecutivePower(
     publicState.chancellorCandidateId = null
     publicState.chancellorId = null
     publicState.phase = 'nomination'
-    addLog(publicState, `عيّن ${pres.nickname} اللاعب ${target.nickname} رئيساً في انتخابات استثنائية!`)
+    addLog(publicState, `${agreeVerb(pres.nickname, 'عيّن', 'عيّنت')} ${pres.nickname} ${target.nickname} رئيساً في انتخابات استثنائية!`)
     return { ok: true }
   }
 
@@ -707,12 +708,12 @@ export function applyExecutivePower(
     target.alive = false
     publicState.executedPlayerId = targetId
     publicState.activePower = null
-    addLog(publicState, `نفّذ ${pres.nickname} حكم الإعدام بحق ${target.nickname}!`)
+    addLog(publicState, `${agreeVerb(pres.nickname, 'نفّذ', 'نفّذت')} ${pres.nickname} حكم الإعدام بحق ${target.nickname}!`)
 
     if (server.roles[targetId] === 'fuhrer') {
       publicState.phase = 'game_over'
       publicState.winner = 'liberal'
-      publicState.winReason = `تم إعدام الفوهر (${target.nickname})! انتصار الليبراليين.`
+      publicState.winReason = `تم إعدام الفوهرر (${target.nickname})! انتصار الليبراليين.`
       return { ok: true }
     }
 

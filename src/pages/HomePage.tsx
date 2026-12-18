@@ -81,7 +81,7 @@ const HOME_GRID_GAMES: HomeGridGame[] = [
 ]
 
 export function HomePage() {
-  const { user, profile } = useAuth()
+  const { user, profile, loading: authLoading } = useAuth()
   const { incomingRequests } = usePresence()
   const navigate = useNavigate()
 
@@ -197,9 +197,13 @@ export function HomePage() {
             </div>
 
             <div className="flex flex-col items-start gap-[3px]">
-              <p className="text-[12px] font-bold leading-normal text-white">
-                أهلاً بك، {profile?.nickname ?? 'زائر'}
-              </p>
+              {authLoading && !profile ? (
+                <div className="h-[18px] w-[108px] animate-pulse rounded-full bg-white/10" />
+              ) : (
+                <p className="text-[12px] font-bold leading-normal text-white">
+                  أهلاً بك، {profile?.nickname ?? 'زائر'}
+                </p>
+              )}
               <span
                 className="tabular-nums inline-flex items-center justify-center rounded-full border border-[#fbbf2473] px-[8px] py-[2px] text-[10px] font-semibold leading-normal text-[#fcd34d] shadow-[inset_0_1px_1px_rgba(254,243,199,0.28)]"
                 style={{
@@ -247,7 +251,6 @@ export function HomePage() {
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
-                  maxLength={6}
                   dir="ltr"
                   value={roomCode}
                   onChange={(e) => {

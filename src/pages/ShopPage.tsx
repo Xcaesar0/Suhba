@@ -2,6 +2,7 @@ import { Clock, LayoutGrid, Lock, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import spotlightCone from '../assets/spotlight-cone.svg'
 import { CashPill } from '../components/CashPill'
+import { withDebug } from '../lib/debugMode'
 
 export function ShopPage() {
   return (
@@ -64,7 +65,7 @@ export function ShopPage() {
 
             {/* Btn_ReturnToGames (50px height) */}
             <Link
-              to="/games"
+              to={withDebug('/games')}
               className="btn-gold-3d flex h-[50px] w-full items-center justify-center gap-[8px] px-[20px] py-[12px] text-[15px] leading-normal"
             >
               <LayoutGrid className="h-[18px] w-[18px]" />

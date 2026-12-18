@@ -107,7 +107,7 @@ export function ExecutivePowerModal({
     )
   }
 
-  // Investigate Result Reveal (party affiliation only — never reveals الفوهر specifically)
+  // Investigate Result Reveal (party affiliation only — never reveals الفوهرر specifically)
   if (power === 'investigate_loyalty' && secretState.investigatedTarget) {
     const res = secretState.investigatedTarget
     const isLib = res.party === 'liberal'
@@ -145,7 +145,7 @@ export function ExecutivePowerModal({
               {isLib ? 'ليبرالي' : 'فاشي'}
             </p>
             <p className="mt-[5px] text-[11.5px] text-[#cbd5e1]">
-              تظهر الانتماءات الحزبية فقط (ليبرالي أو فاشي) ولا يُكشف الفوهر تحديداً.
+              تظهر الانتماءات الحزبية فقط (ليبرالي أو فاشي) ولا يُكشف الفوهرر تحديداً.
             </p>
           </div>
 
@@ -328,7 +328,7 @@ export function ExecutivePowerModal({
             ? 'سيظهر لك انتماؤه (ليبرالي أو فاشي) سراً.'
             : power === 'special_election'
               ? 'يتولى اللاعب المختار الرئاسة في الجولة القادمة، ثم يعود ترتيب الدور الطبيعي بعدها.'
-              : 'سيغادر اللاعب المُعدم المجلس فوراً، وتنتهي اللعبة إذا كان هو الفوهر.'}
+              : 'سيغادر اللاعب المُعدم المجلس فوراً، وتنتهي اللعبة إذا كان هو الفوهرر.'}
         </p>
 
         {/* Execution Crimson Confirmation Step */}
@@ -369,7 +369,7 @@ export function ExecutivePowerModal({
           </div>
         ) : (
           <>
-            <div className="mt-[14px] max-h-[240px] space-y-[8px] overflow-y-auto pl-[2px]">
+            <div className="no-scrollbar mt-[14px] max-h-[240px] space-y-[8px] overflow-y-auto pl-[2px]">
               {candidates.map((player) => {
                 const active = selectedTarget === player.playerId
                 return (

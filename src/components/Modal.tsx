@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { playSfx } from '../lib/sfx'
@@ -15,11 +16,11 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     if (open) playSfx('modal-open')
   }, [open])
 
-  return (
+  const content = (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#050507]/[0.88] p-4 backdrop-blur-[8px]"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#050507]/[0.90] p-4 backdrop-blur-[8px]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -29,7 +30,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             role="dialog"
             aria-modal="true"
             aria-label={title ?? 'نافذة'}
-            className="figma-rim-gold relative max-h-[90dvh] w-full max-w-[390px] overflow-y-auto rounded-[28px] bg-[#0E0E13] p-6 text-right shadow-[0_24px_48px_rgba(0,0,0,0.92)] md:max-w-[460px]"
+            className="figma-rim-gold relative max-h-[90dvh] w-full max-w-[390px] overflow-y-auto rounded-[28px] bg-[#0E0E13] p-6 text-right shadow-[0_24px_48px_rgba(0,0,0,0.95)] md:max-w-[460px]"
             style={{ backgroundColor: '#0E0E13' }}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -65,4 +66,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
       )}
     </AnimatePresence>
   )
+
+  if (typeof document === 'undefined') return content
+  return createPortal(content, document.body)
 }

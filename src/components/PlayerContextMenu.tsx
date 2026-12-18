@@ -7,6 +7,7 @@ interface PlayerContextMenuProps {
   isSelf: boolean
   isTargetHost: boolean
   isFriend?: boolean
+  openUpward?: boolean
   onClose: () => void
   onAddFriend: () => void
   onViewProfile?: () => void
@@ -20,6 +21,7 @@ export function PlayerContextMenu({
   isSelf,
   isTargetHost,
   isFriend = false,
+  openUpward = false,
   onClose,
   onAddFriend,
   onViewProfile,
@@ -46,7 +48,9 @@ export function PlayerContextMenu({
   return (
     <div
       ref={menuRef}
-      className="absolute top-[46px] left-0 z-40 flex w-[184px] flex-col rounded-[16px] border border-[#ffffff5c] bg-[#121217f5] px-[6px] py-[4px] shadow-[0_12px_14px_rgba(0,0,0,0.85)] backdrop-blur-[12px]"
+      className={`absolute ${
+        openUpward ? 'bottom-[46px]' : 'top-[46px]'
+      } left-0 z-50 flex w-[184px] flex-col rounded-[16px] border border-[#ffffff5c] bg-[#121217f5] px-[6px] py-[4px] shadow-[0_12px_14px_rgba(0,0,0,0.85)] backdrop-blur-[12px]`}
     >
       {!isSelf && (
         isFriend ? (

@@ -22,7 +22,7 @@ const ROLE_CARD_URLS: Record<HitlerSecretState['myRole'], string> = {
 const ROLE_TITLES: Record<HitlerSecretState['myRole'], string> = {
   liberal: 'ليبرالي',
   fascist: 'فاشي',
-  fuhrer: 'الفوهر',
+  fuhrer: 'الفوهرر',
 }
 
 export function RoleRevealView({
@@ -248,12 +248,14 @@ export function RoleRevealView({
                   : '0px 0px 28px 0px rgba(239,68,68,0.25), 0px 20px 38px 0px rgba(0,0,0,0.85)',
               }}
             >
-              <img
-                src={ROLE_CARD_URLS[secretState.myRole]}
-                alt={ROLE_TITLES[secretState.myRole]}
-                draggable={false}
-                className="pointer-events-none size-full select-none object-cover"
-              />
+              {secretState.myRole && ROLE_CARD_URLS[secretState.myRole] && (
+                <img
+                  src={ROLE_CARD_URLS[secretState.myRole]}
+                  alt={ROLE_TITLES[secretState.myRole]}
+                  draggable={false}
+                  className="pointer-events-none size-full select-none object-cover"
+                />
+              )}
             </div>
           </motion.div>
         </div>
@@ -282,7 +284,7 @@ export function RoleRevealView({
                     ? 'دورك: ليبرالي (حزب الليبراليين)'
                     : secretState.knownFascists.length > 0
                       ? 'حلفاؤك السريون في المجلس'
-                      : 'دورك: الفوهر (الزعيم السري)'}
+                      : 'دورك: الفوهرر (الزعيم السري)'}
                 </span>
               </div>
 
@@ -319,7 +321,7 @@ export function RoleRevealView({
                             : 'border-[#f8717180] bg-[#ef444433] text-[#fecaca]'
                         }`}
                       >
-                        {ally.role === 'fuhrer' ? 'الفوهر' : 'فاشي'}
+                        {ally.role === 'fuhrer' ? 'الفوهرر' : 'فاشي'}
                       </span>
                     </div>
                   ))}
@@ -327,8 +329,8 @@ export function RoleRevealView({
               ) : (
                 <p className="text-[11.5px] leading-[1.55] text-[#cbd5e1]">
                   {isLiberal
-                    ? 'هدفك: إقرار 5 قوانين ليبرالية أو كشف الفوهر.'
-                    : 'أنت الفوهر — في الجلسات الكبيرة (7–10 لاعبين) لا تعرف هوية الفاشيين.'}
+                    ? 'هدفك: إقرار 5 قوانين ليبرالية أو كشف الفوهرر.'
+                    : 'أنت الفوهرر — في الجلسات الكبيرة (7–10 لاعبين) لا تعرف هوية الفاشيين.'}
                 </p>
               )}
             </div>

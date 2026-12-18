@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { EyeOff, RefreshCw, ShieldOff } from 'lucide-react'
+import { agreeVerb } from '../../lib/arabicGrammar'
 import { COUP_ROLES, type CoupPublicState, type CoupRole } from '../../lib/coupEngine'
 import { COUP_CARD_BACK, COUP_CARD_IMAGES, getCoupCardCropClass } from './coupAssets'
 
@@ -64,14 +65,14 @@ export function CoupWaitingStateView({
 
         <h2 className="w-full text-center text-[18px] font-bold text-white">
           {isExchange
-            ? `${actorName} يبدّل أوراقه الآن`
-            : `${actorName} يختار بطاقة ليخسرها`}
+            ? `${actorName} ${agreeVerb(actorName, 'يبدّل أوراقه', 'تبدّل أوراقها')} الآن`
+            : `${actorName} ${agreeVerb(actorName, 'يختار بطاقة ليخسرها', 'تختار بطاقة لتخسرها')}`}
         </h2>
 
         <p className="w-full text-center text-[12px] text-[#c4c9d4]">
           {isExchange
-            ? 'يختار أوراقه للاحتفاظ بها بقدرة السفير...'
-            : 'ينفّذ اختيار البطاقة المفقودة الآن...'}
+            ? `${agreeVerb(actorName, 'يختار أوراقه للاحتفاظ بها', 'تختار أوراقها للاحتفاظ بها')} بقدرة السفير...`
+            : `${agreeVerb(actorName, 'ينفّذ', 'تنفّذ')} اختيار البطاقة المفقودة الآن...`}
         </p>
 
         <div className="flex items-center gap-[8px] rounded-full border border-[#34d39973] bg-[#10b9812e] px-[14px] py-[6px]">

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion';
 import { Lock, X } from 'lucide-react';
 import hitlerIcon from '../assets/icons/hitler-icon.png';
@@ -32,11 +33,11 @@ export function LobbyAllGamesDrawer({
   isHost,
   onSelectGame,
 }: LobbyAllGamesDrawerProps) {
-  return (
+  const content = (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-[#050507]/[0.86] backdrop-blur-[8px]"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-[#050507]/[0.88] backdrop-blur-[8px]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -137,4 +138,7 @@ export function LobbyAllGamesDrawer({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return content;
+  return createPortal(content, document.body);
 }

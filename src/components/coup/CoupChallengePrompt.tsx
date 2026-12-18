@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Clock, Crosshair, EyeOff, Shield, UserRound, Zap } from 'lucide-react'
+import { agreeVerb } from '../../lib/arabicGrammar'
 import {
   COUP_ROLES,
   type CoupPublicState,
@@ -199,25 +200,25 @@ export function CoupChallengePrompt({
               </div>
               <p className="text-[14.5px] font-bold leading-snug text-white">
                 {variant === 'target'
-                  ? `${actorName} يستهدفك بـ${pending.type === 'assassinate' ? 'الاغتيال' : 'السطو'}`
+                  ? `${actorName} ${agreeVerb(actorName, 'يستهدفك', 'تستهدفك')} بـ${pending.type === 'assassinate' ? 'الاغتيال' : 'السطو'}`
                   : variant === 'block_challenge'
-                    ? `${blockerName} تدّعي ${claimedRoleMeta.nameAr} للتصدّي`
+                    ? `${blockerName} ${agreeVerb(blockerName, 'يدّعي', 'تدّعي')} ${claimedRoleMeta.nameAr} للتصدّي`
                     : pending.type === 'foreign_aid'
-                      ? `${actorName} يطلب مساعدة خارجية (+2)`
+                      ? `${actorName} ${agreeVerb(actorName, 'يطلب', 'تطلب')} مساعدة خارجية (+2)`
                       : pending.targetId
-                        ? `${actorName} يدّعي ${claimedRoleMeta.nameAr} ضد ${targetName}`
-                        : `${actorName} يدّعي ${claimedRoleMeta.nameAr}`}
+                        ? `${actorName} ${agreeVerb(actorName, 'يدّعي', 'تدّعي')} ${claimedRoleMeta.nameAr} ضد ${targetName}`
+                        : `${actorName} ${agreeVerb(actorName, 'يدّعي', 'تدّعي')} ${claimedRoleMeta.nameAr}`}
               </p>
             </div>
 
             <p className="text-[12px] font-normal leading-snug text-[#c4c9d4]">
               {variant === 'target'
-                ? `يدّعي امتلاك بطاقة ${claimedRoleMeta.nameAr}${pending.type === 'assassinate' ? ' • يدفع 3 عملات' : ' • يسرق عملتين'}`
+                ? `${agreeVerb(actorName, 'يدّعي', 'تدّعي')} امتلاك بطاقة ${claimedRoleMeta.nameAr}${pending.type === 'assassinate' ? ` • ${agreeVerb(actorName, 'يدفع', 'تدفع')} 3 عملات` : ` • ${agreeVerb(actorName, 'يسرق', 'تسرق')} عملتين`}`
                 : variant === 'block_challenge'
-                  ? 'الورقة لا تزال سرية ولم تُكشف. هل تصدّقها؟'
+                  ? `الورقة لا تزال سرية ولم تُكشف. هل ${agreeVerb(blockerName, 'تصدّقه', 'تصدّقها')}؟`
                   : pending.type === 'foreign_aid'
                     ? 'يمكن لأي لاعب التصدّي بادّعاء امتلاك الدوق.'
-                    : 'الورقة لا تزال سرية ولم تُكشف. هل تصدّق ادّعاءه؟'}
+                    : `الورقة لا تزال سرية ولم تُكشف. هل تصدّق ${agreeVerb(actorName, 'ادّعاءه', 'ادّعاءها')}؟`}
             </p>
 
             {variant === 'target' && pending.type === 'assassinate' && (

@@ -43,6 +43,9 @@ export function LeaveRoomModal({
           />
 
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="تأكيد مغادرة الغرفة"
             className="relative flex w-full max-w-[342px] flex-col items-center justify-center gap-[16px] rounded-[26px] border border-[#fca5a573] bg-[#0d0d12f0] px-[22px] py-[24px] text-center shadow-[0_24px_24px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(252,165,165,0.18)] backdrop-blur-[12px]"
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}

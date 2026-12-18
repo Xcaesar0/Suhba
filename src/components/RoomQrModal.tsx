@@ -45,6 +45,9 @@ export function RoomQrModal({ open, roomCode, onClose }: RoomQrModalProps) {
         >
           <motion.div
             dir="rtl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="رمز QR للغرفة"
             className="figma-rim-gold relative flex max-h-[90dvh] w-full max-w-[358px] flex-col items-center gap-[16px] overflow-y-auto rounded-[26px] bg-[#0d0d12f0] p-[22px] text-center shadow-[0_24px_24px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(253,230,138,0.22)] backdrop-blur-[12px] md:max-w-[440px]"
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}

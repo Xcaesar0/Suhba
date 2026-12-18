@@ -87,6 +87,9 @@ export function ChangeAvatarModal({
 
           <motion.div
             dir="rtl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="تغيير الصورة الشخصية"
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -166,9 +169,9 @@ export function ChangeAvatarModal({
                   )}
                 </div>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                  <div className="flex items-center gap-[6px]">
-                    <span className="whitespace-nowrap text-[11.5px] font-bold leading-tight text-white">
+                <div className="flex min-w-0 flex-1 flex-col gap-[4px] overflow-hidden">
+                  <div className="flex min-w-0 flex-wrap items-center gap-[6px]">
+                    <span className="truncate text-[11.5px] font-bold leading-tight text-white">
                       المزامنة من حساب Google
                     </span>
                     {isGoogleLinked ? (

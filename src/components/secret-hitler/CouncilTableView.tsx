@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Flame, Scale, Skull, User, Vote } from 'lucide-react'
+import { agreeVerb } from '../../lib/arabicGrammar'
 import type {
   ExecutivePowerType,
   HitlerPublicPlayer,
@@ -64,8 +65,8 @@ function getHeaderLabels(
         eyebrow: `الجولة ${state.round} • مرحلة الترشيح`,
         title:
           pres?.playerId === myPlayerId
-            ? `${pres.nickname} (أنت) يختار المستشار...`
-            : `الرئيس ${presName} يختار المستشار...`,
+            ? `${pres.nickname} (أنت) ${agreeVerb(pres.nickname, 'يختار', 'تختار')} المستشار...`
+            : `الرئيس ${presName} ${agreeVerb(presName, 'يختار', 'تختار')} المستشار...`,
       }
     case 'voting':
       return {
@@ -80,7 +81,7 @@ function getHeaderLabels(
     case 'legislative_president':
       return {
         eyebrow: `الجولة ${state.round} • الجلسة التشريعية`,
-        title: `الرئيس ${presName} يدرس القوانين...`,
+        title: `الرئيس ${presName} ${agreeVerb(presName, 'يدرس', 'تدرس')} القوانين...`,
       }
     case 'legislative_chancellor': {
       const chan = state.players.find((p) => p.playerId === state.chancellorId)
@@ -89,7 +90,7 @@ function getHeaderLabels(
         eyebrow: `الجولة ${state.round} • الجلسة التشريعية`,
         title: state.vetoRequested
           ? `طلب نقض • بانتظار ${presName}`
-          : `المستشار ${chanName} يختار قانوناً...`,
+          : `المستشار ${chanName} ${agreeVerb(chan?.nickname, 'يختار', 'تختار')} قانوناً...`,
       }
     }
     case 'executive_power':
@@ -598,11 +599,13 @@ export function CouncilTableView({
         <div className="pointer-events-none fixed inset-x-0 bottom-[86px] z-40 flex justify-center px-[18px]">
           <div className="figma-rim-gold flex items-center gap-[12px] rounded-[20px] bg-[#0e0e13f5] p-[12px] shadow-[0_18px_40px_rgba(0,0,0,0.92)] backdrop-blur-md">
             <div className="aspect-[2/3] w-[62px] shrink-0 overflow-hidden rounded-[10px] border border-white/15">
-              <img
-                src={HITLER_ROLE_CARDS[secretState.myRole]}
-                alt="هويتك"
-                className="h-full w-full object-cover"
-              />
+              {secretState.myRole && HITLER_ROLE_CARDS[secretState.myRole] && (
+                <img
+                  src={HITLER_ROLE_CARDS[secretState.myRole]}
+                  alt="هويتك"
+                  className="h-full w-full object-cover"
+                />
+              )}
             </div>
             <div className="max-w-[220px] text-right">
               <p className="text-[13.5px] font-extrabold text-white">
@@ -610,7 +613,7 @@ export function CouncilTableView({
                   ? 'ليبرالي'
                   : secretState.myRole === 'fascist'
                     ? 'فاشي'
-                    : 'الفوهر'}
+                    : 'الفوهرر'}
               </p>
               <p className="mt-[2px] text-[11px] text-[#cbd5e1]">
                 {secretState.myParty === 'liberal'
@@ -621,7 +624,7 @@ export function CouncilTableView({
                 <p className="mt-[4px] text-[10.5px] font-semibold text-[#fca5a5]">
                   الحلفاء:{' '}
                   {secretState.knownFascists
-                    .map((f) => `${f.nickname}${f.role === 'fuhrer' ? ' (الفوهر)' : ''}`)
+                    .map((f) => `${f.nickname}${f.role === 'fuhrer' ? ' (الفوهرر)' : ''}`)
                     .join('، ')}
                 </p>
               )}

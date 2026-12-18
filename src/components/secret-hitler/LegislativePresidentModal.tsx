@@ -18,7 +18,7 @@ interface LegislativePresidentModalProps {
 const ROLE_AR: Record<HitlerSecretState['myRole'], string> = {
   liberal: 'ليبرالي',
   fascist: 'فاشي',
-  fuhrer: 'الفوهر',
+  fuhrer: 'الفوهرر',
 }
 
 export function LegislativePresidentModal({
@@ -178,7 +178,7 @@ export function LegislativePresidentModal({
                   <p className="mt-[2px] text-[10.5px] font-semibold text-[#fca5a5]">
                     الحلفاء:{' '}
                     {secretState.knownFascists
-                      .map((f) => `${f.nickname}${f.role === 'fuhrer' ? ' (الفوهر)' : ''}`)
+                      .map((f) => `${f.nickname}${f.role === 'fuhrer' ? ' (الفوهرر)' : ''}`)
                       .join('، ')}
                   </p>
                 )}

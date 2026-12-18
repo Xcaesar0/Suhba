@@ -26,7 +26,7 @@ import { isSfxEnabled, playSfx, setSfxEnabled as persistSfxEnabled } from '../li
 import { usePresence } from '../context/PresenceContext'
 import { usePushNotifications } from '../hooks/usePushNotifications'
 import { usePwaInstall } from '../hooks/usePwaInstall'
-import { IS_DEBUG } from '../lib/debugMode'
+import { IS_DEBUG, withDebug } from '../lib/debugMode'
 import { supabase } from '../lib/supabase'
 import { getArabicGameName } from '../lib/gamesCatalog'
 
@@ -276,7 +276,7 @@ export function ProfilePage() {
 
             {/* Right-aligned Username + Pen + Tag Pill */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-[8px]">
-              {authLoading && !profile && !IS_DEBUG ? (
+              {authLoading && !profile ? (
                 <div className="flex flex-col items-start gap-[8px]">
                   <div className="h-[22px] w-[124px] animate-pulse rounded-full bg-white/10" />
                   <div className="h-[20px] w-[96px] animate-pulse rounded-full bg-white/[0.06]" />
@@ -505,7 +505,7 @@ export function ProfilePage() {
             </div>
 
             <Link
-              to="/friends"
+              to={withDebug('/friends')}
               className="tabular-nums inline-flex shrink-0 items-center gap-[3px] whitespace-nowrap text-[#fbbf24] hover:underline"
             >
               <span className="text-[10.5px] font-semibold leading-normal">

@@ -112,8 +112,8 @@ export function VictoryView({
                   : 'ليبرالي'
                 : role === 'fuhrer'
                   ? isWinner
-                    ? 'الفوهر • فائز'
-                    : 'الفوهر'
+                    ? 'الفوهرر • فائز'
+                    : 'الفوهرر'
                   : isWinner
                     ? 'فاشي • فائز'
                     : 'فاشي'

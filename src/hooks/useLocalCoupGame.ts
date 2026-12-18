@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DEBUG_BOTS } from '../data/debugBots'
+import { agreeVerb } from '../lib/arabicGrammar'
 import type {
   CoupActionType,
   CoupPublicPlayer,
@@ -214,7 +215,7 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
       pending.loserId = target.playerId
       pending.loseReason = 'assassinate'
       pending.afterLose = 'advance_turn'
-      addLog(state, `${actor.nickname} ينفّذ اغتيالاً ضد ${target.nickname}!`)
+      addLog(state, `${actor.nickname} ${agreeVerb(actor.nickname, 'ينفّذ', 'تنفّذ')} اغتيالاً ضد ${target.nickname}!`)
     } else if (pending.type === 'exchange') {
       const hand = serverRef.current.hands[actor.playerId] ?? []
       const deck = serverRef.current.deck
@@ -310,7 +311,7 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
           claimedRole: 'duke',
           passedPlayerIds: [],
         }
-        addLog(next, `${actor.nickname} يدّعي الدوق لأخذ ضريبة (+3).`)
+        addLog(next, `${actor.nickname} ${agreeVerb(actor.nickname, 'يدّعي', 'تدّعي')} الدوق لأخذ ضريبة (+3).`)
         commitState(next)
         return { ok: true }
       }
@@ -329,7 +330,7 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
           claimedRole: 'assassin',
           passedPlayerIds: [],
         }
-        addLog(next, `${actor.nickname} يدّعي القاتل لاغتيال ${target.nickname}.`)
+        addLog(next, `${actor.nickname} ${agreeVerb(actor.nickname, 'يدّعي', 'تدّعي')} القاتل لاغتيال ${target.nickname}.`)
         commitState(next)
         return { ok: true }
       }
@@ -345,7 +346,7 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
           claimedRole: 'captain',
           passedPlayerIds: [],
         }
-        addLog(next, `${actor.nickname} يدّعي القبطان للسطو على ${target.nickname}.`)
+        addLog(next, `${actor.nickname} ${agreeVerb(actor.nickname, 'يدّعي', 'تدّعي')} القبطان للسطو على ${target.nickname}.`)
         commitState(next)
         return { ok: true }
       }
@@ -358,7 +359,7 @@ export function useLocalCoupGame(humanId: string, humanNickname: string) {
           claimedRole: 'ambassador',
           passedPlayerIds: [],
         }
-        addLog(next, `${actor.nickname} يدّعي السفير لتبادل الأوراق.`)
+        addLog(next, `${actor.nickname} ${agreeVerb(actor.nickname, 'يدّعي', 'تدّعي')} السفير لتبادل الأوراق.`)
         commitState(next)
         return { ok: true }
       }

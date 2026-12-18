@@ -195,6 +195,9 @@ export function QrScannerModal({ open, onClose }: QrScannerModalProps) {
           onClick={handleClose}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="مسح رمز الغرفة (QR)"
             className="figma-rim-gold relative flex w-full max-w-[374px] flex-col gap-[16px] rounded-[26px] bg-[#0d0d12f0] p-[20px] text-right shadow-[0_24px_24px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(253,230,138,0.22)] backdrop-blur-[12px]"
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -239,15 +242,17 @@ export function QrScannerModal({ open, onClose }: QrScannerModalProps) {
                 </div>
               )}
 
-              {/* Strict 1:1 Square Scan Box with Corner Brackets */}
-              <div className="pointer-events-none absolute flex items-center justify-center">
-                <div className="relative aspect-square h-[220px] w-[220px] shrink-0 rounded-[18px] border border-[#22D3EE]/35">
-                  <span className="absolute -left-[2px] -top-[2px] h-[22px] w-[22px] rounded-tl-[14px] border-l-[3px] border-t-[3px] border-[#22D3EE]" />
-                  <span className="absolute -right-[2px] -top-[2px] h-[22px] w-[22px] rounded-tr-[14px] border-r-[3px] border-t-[3px] border-[#22D3EE]" />
-                  <span className="absolute -bottom-[2px] -left-[2px] h-[22px] w-[22px] rounded-bl-[14px] border-b-[3px] border-l-[3px] border-[#22D3EE]" />
-                  <span className="absolute -bottom-[2px] -right-[2px] h-[22px] w-[22px] rounded-br-[14px] border-b-[3px] border-r-[3px] border-[#22D3EE]" />
+              {/* Strict 1:1 Square Scan Box with Corner Brackets (only while scanning) */}
+              {cameraState === 'scanning' && (
+                <div className="pointer-events-none absolute flex items-center justify-center">
+                  <div className="relative aspect-square h-[220px] w-[220px] shrink-0 rounded-[18px] border border-[#22D3EE]/35">
+                    <span className="absolute -left-[2px] -top-[2px] h-[22px] w-[22px] rounded-tl-[14px] border-l-[3px] border-t-[3px] border-[#22D3EE]" />
+                    <span className="absolute -right-[2px] -top-[2px] h-[22px] w-[22px] rounded-tr-[14px] border-r-[3px] border-t-[3px] border-[#22D3EE]" />
+                    <span className="absolute -bottom-[2px] -left-[2px] h-[22px] w-[22px] rounded-bl-[14px] border-b-[3px] border-l-[3px] border-[#22D3EE]" />
+                    <span className="absolute -bottom-[2px] -right-[2px] h-[22px] w-[22px] rounded-br-[14px] border-b-[3px] border-r-[3px] border-[#22D3EE]" />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {(cameraState === 'denied' || cameraState === 'unsupported') && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-[8px] px-[20px] text-center">

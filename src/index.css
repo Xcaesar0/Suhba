@@ -21,7 +21,21 @@
     color: var(--text-primary);
     font-family: 'Alexandria', sans-serif;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   /* Enforce English lining tabular numerals (0-9) for counters, timers, room codes & stats */
