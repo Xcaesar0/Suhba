@@ -36,11 +36,10 @@ export function SecretHitlerMatchPage() {
   const president = publicState.players[publicState.presidentIndex]
   const isMePresident = president?.playerId === humanId
   const isMeChancellor = publicState.chancellorId === humanId
-  const me = publicState.players.find((p) => p.playerId === humanId)
 
   // Auto-open contextual modals when phase transitions require human action
   useEffect(() => {
-    if (publicState.phase === 'voting' && me?.alive && !me.hasVoted) {
+    if (publicState.phase === 'voting') {
       setVoteModalOpen(true)
     } else {
       setVoteModalOpen(false)
@@ -65,8 +64,6 @@ export function SecretHitlerMatchPage() {
   }, [
     isMeChancellor,
     isMePresident,
-    me?.alive,
-    me?.hasVoted,
     publicState.phase,
     publicState.vetoRequested,
   ])
@@ -159,6 +156,7 @@ export function SecretHitlerMatchPage() {
       <VotingBallotModal
         open={voteModalOpen && publicState.phase === 'voting'}
         publicState={publicState}
+        secretState={secretState}
         myPlayerId={humanId}
         submitting={game.submitting}
         onCastVote={game.castVote}
