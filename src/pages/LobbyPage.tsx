@@ -187,7 +187,14 @@ export function LobbyPage() {
         showToast(`تم نقل القيادة إلى ${target?.profile.nickname ?? 'اللاعب'}`)
       }
     : liveLobby.transferHost
-  const leaveRoom = IS_DEBUG ? async () => {} : liveLobby.leaveRoom
+  const leaveRoom = IS_DEBUG
+    ? async () => {
+        if (isHost) {
+          const next = debugPlayers.find((p) => p.player_id !== humanId)
+          if (next) setDebugHostId(next.player_id)
+        }
+      }
+    : liveLobby.leaveRoom
   const startGame = IS_DEBUG
     ? async () => {
         navigate(withDebug(`/game/${debugGameType}/debug-match`))

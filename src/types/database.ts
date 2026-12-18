@@ -346,7 +346,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      leave_room_and_transfer_host: {
+        Args: { p_room_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

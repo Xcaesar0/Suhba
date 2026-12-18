@@ -66,6 +66,15 @@ export function useLobbyRoom(rawCode: string | undefined) {
   const attemptRef = useRef(0)
   const broadcastChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
 
+  const fetchRoom = useCallback(async (roomId: string) => {
+    const { data } = await supabase
+      .from('rooms')
+      .select('*')
+      .eq('id', roomId)
+      .maybeSingle()
+    if (data) setRoom(data)
+  }, [])
+
   const fetchPlayers = useCallback(async (roomId: string) => {
     const { data: rpRows } = await supabase
       .from('room_players')
@@ -234,6 +243,7 @@ export function useLobbyRoom(rawCode: string | undefined) {
         setOnlineIds(Object.keys(state))
       })
       .on('broadcast', { event: 'player_sync' }, () => {
+        void fetchRoom(roomId)
         void fetchPlayers(roomId)
       })
       .subscribe(async (status) => {
@@ -277,7 +287,7 @@ export function useLobbyRoom(rawCode: string | undefined) {
       void supabase.removeChannel(pgChannel)
       void supabase.removeChannel(presenceChannel)
     }
-  }, [code, fetchPlayers, navigate, room?.id, user])
+  }, [code, fetchPlayers, fetchRoom, navigate, room?.id, user])
 
   const isHost = Boolean(room && user && room.host_id === user.id)
   const settings = useMemo(() => parseLobbySettings(room?.settings), [room?.settings])
@@ -364,12 +374,10 @@ export function useLobbyRoom(rawCode: string | undefined) {
 
   const leaveRoom = useCallback(async () => {
     if (!room || !user) return
-    await supabase
-      .from('room_players')
-      .delete()
-      .eq('room_id', room.id)
-      .eq('player_id', user.id)
-    void broadcastChannelRef.current?.send({
+    await supabase.rpc('leave_room_and_transfer_host', {
+      p_room_id: room.id,
+    })
+    await broadcastChannelRef.current?.send({
       type: 'broadcast',
       event: 'player_sync',
       payload: { playerId: user.id },
