@@ -354,6 +354,12 @@ export function useLobbyRoom(rawCode: string | undefined) {
 
   const startGame = useCallback(async () => {
     if (!room || !canStart) return
+    if (room.game_type === 'coup') {
+      const { error } = await supabase.functions.invoke('coup-action', {
+        body: { command: 'start_game', roomId: room.id },
+      })
+      if (!error) return
+    }
     await supabase
       .from('rooms')
       .update({ status: 'playing' })
