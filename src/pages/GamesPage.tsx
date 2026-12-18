@@ -10,6 +10,7 @@ import whoAmIIcon from '../assets/icons/who-am-i-icon.png'
 import spotlightCone from '../assets/spotlight-cone.svg'
 import { CashPill } from '../components/CashPill'
 import { Modal } from '../components/Modal'
+import { CoupRulebookModal } from '../components/coup/CoupRulebookModal'
 import { useAuth } from '../context/AuthContext'
 import {
   GAME_CATEGORIES,
@@ -300,8 +301,13 @@ export function GamesPage() {
         </div>
       </main>
 
+      <CoupRulebookModal
+        open={rulesGame?.id === 'coup'}
+        onClose={() => setRulesGame(null)}
+      />
+
       <Modal
-        open={rulesGame !== null}
+        open={rulesGame !== null && rulesGame.id !== 'coup'}
         onClose={() => setRulesGame(null)}
         title={rulesGame ? `قوانين ${rulesGame.titleAr}` : undefined}
       >

@@ -157,7 +157,7 @@ export function CoupDealView({
         <div className="flex flex-col items-center gap-[18px]">
           {!isRevealed ? (
             <>
-              {/* 01A_Coup_Deal_FaceDown: 2 tilted face-down cards */}
+              {/* 01A_Coup_Deal_FaceDown: 2 straight face-down cards */}
               <div className="flex items-center justify-center gap-[14px]">
                 <motion.div
                   whileTap={{ scale: 0.97 }}
@@ -166,24 +166,18 @@ export function CoupDealView({
                   onPointerLeave={handleRevealEnd}
                   onPointerCancel={handleRevealEnd}
                   onContextMenu={(e) => e.preventDefault()}
-                  className="flex h-[225px] w-[157px] cursor-pointer items-center justify-center select-none touch-none"
+                  className="relative h-[218px] w-[146px] cursor-pointer rounded-[16px] border-[1.5px] border-[#fde68ad9] select-none touch-none"
+                  style={{
+                    boxShadow:
+                      '0px 14px 24px 0px rgba(0,0,0,0.85), 0px 0px 24px 1px rgba(126,34,206,0.32)',
+                  }}
                 >
-                  <div className="-rotate-3">
-                    <div
-                      className="relative h-[218px] w-[146px] rounded-[16px] border-[1.5px] border-[#fde68ad9]"
-                      style={{
-                        boxShadow:
-                          '0px 14px 24px 0px rgba(0,0,0,0.85), 0px 0px 24px 1px rgba(126,34,206,0.32)',
-                      }}
-                    >
-                      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[15px]">
-                        <img
-                          alt="بطاقة مقلوبة"
-                          src={COUP_CARD_BACK}
-                          className={getCoupCardCropClass()}
-                        />
-                      </div>
-                    </div>
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[15px]">
+                    <img
+                      alt="بطاقة مقلوبة"
+                      src={COUP_CARD_BACK}
+                      className={getCoupCardCropClass()}
+                    />
                   </div>
                 </motion.div>
 
@@ -194,24 +188,18 @@ export function CoupDealView({
                   onPointerLeave={handleRevealEnd}
                   onPointerCancel={handleRevealEnd}
                   onContextMenu={(e) => e.preventDefault()}
-                  className="flex h-[225px] w-[157px] cursor-pointer items-center justify-center select-none touch-none"
+                  className="relative h-[218px] w-[146px] cursor-pointer rounded-[16px] border-[1.5px] border-[#fde68ad9] select-none touch-none"
+                  style={{
+                    boxShadow:
+                      '0px 14px 24px 0px rgba(0,0,0,0.85), 0px 0px 24px 1px rgba(126,34,206,0.32)',
+                  }}
                 >
-                  <div className="rotate-3">
-                    <div
-                      className="relative h-[218px] w-[146px] rounded-[16px] border-[1.5px] border-[#fde68ad9]"
-                      style={{
-                        boxShadow:
-                          '0px 14px 24px 0px rgba(0,0,0,0.85), 0px 0px 24px 1px rgba(126,34,206,0.32)',
-                      }}
-                    >
-                      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[15px]">
-                        <img
-                          alt="بطاقة مقلوبة"
-                          src={COUP_CARD_BACK}
-                          className={getCoupCardCropClass()}
-                        />
-                      </div>
-                    </div>
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[15px]">
+                    <img
+                      alt="بطاقة مقلوبة"
+                      src={COUP_CARD_BACK}
+                      className={getCoupCardCropClass()}
+                    />
                   </div>
                 </motion.div>
               </div>

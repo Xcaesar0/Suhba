@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, Coins, Menu, UserRound, X, Zap } from 'lucide-react'
+import { BookOpen, Coins, Menu, UserRound, Zap } from 'lucide-react'
 import {
   COUP_ROLES,
   canAffordAction,
@@ -9,6 +9,7 @@ import {
   type CoupRole,
 } from '../../lib/coupEngine'
 import { CoupRulebookModal } from './CoupRulebookModal'
+import { CoupSideDrawer } from './CoupSideDrawer'
 import { CoupTargetSelectView } from './CoupTargetSelectView'
 import {
   COUP_CARD_BACK,
@@ -24,6 +25,7 @@ interface CoupTableViewProps {
   onlineIds: string[]
   busy: boolean
   onDeclareAction: (action: CoupActionType, targetId?: string) => Promise<{ ok: boolean; error?: string }>
+  onLeaveMatch?: () => void
   onDebugAddCoins?: () => void
   onDebugReset?: () => void
 }
@@ -84,6 +86,7 @@ export function CoupTableView({
   onlineIds,
   busy,
   onDeclareAction,
+  onLeaveMatch,
   onDebugAddCoins,
   onDebugReset,
 }: CoupTableViewProps) {
@@ -638,39 +641,15 @@ export function CoupTableView({
       {/* 07_Coup_Rulebook_Modal */}
       <CoupRulebookModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
 
-      {/* Roster & Logs Drawer */}
-      {rosterOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-[6px]"
-          onClick={() => setRosterOpen(false)}
-        >
-          <div
-            className="w-full max-w-[390px] rounded-t-[24px] border-t border-white/15 bg-[#0e0e13] px-[18px] pb-[24px] pt-[14px]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-white">اللاعبون وسجل الجولة</h2>
-              <button
-                type="button"
-                onClick={() => setRosterOpen(false)}
-                className="flex size-8 items-center justify-center rounded-full bg-white/10 text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="max-h-[260px] space-y-2 overflow-y-auto text-xs">
-              {publicState.logs.map((log) => (
-                <div
-                  key={log.id}
-                  className="rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2 text-slate-200"
-                >
-                  {log.text}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 12C_Council_Side_Drawer adapted for Coup */}
+      <CoupSideDrawer
+        open={rosterOpen}
+        onClose={() => setRosterOpen(false)}
+        publicState={publicState}
+        myPlayerId={myPlayerId}
+        onOpenRulebook={() => setRulesOpen(true)}
+        onLeaveMatch={() => onLeaveMatch?.()}
+      />
     </div>
   )
 }

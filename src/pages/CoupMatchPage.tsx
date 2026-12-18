@@ -148,6 +148,7 @@ export function CoupMatchPage() {
             onlineIds={onlineIds}
             busy={actionBusy}
             onDeclareAction={declareAction}
+            onLeaveMatch={() => void handleReturnToLobby()}
             onDebugAddCoins={IS_DEBUG ? () => localGame.addCoins(3) : undefined}
             onDebugReset={IS_DEBUG ? localGame.resetMatch : undefined}
           />

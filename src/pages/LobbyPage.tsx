@@ -23,6 +23,7 @@ import { LeaveRoomModal } from '../components/LeaveRoomModal'
 import { LobbyAllGamesDrawer } from '../components/LobbyAllGamesDrawer'
 import { LobbySettingsDrawer } from '../components/LobbySettingsDrawer'
 import { Modal } from '../components/Modal'
+import { CoupRulebookModal } from '../components/coup/CoupRulebookModal'
 import { PlayerContextMenu } from '../components/PlayerContextMenu'
 import { ReconnectingOverlay } from '../components/ReconnectingOverlay'
 import { RoomQrModal } from '../components/RoomQrModal'
@@ -806,8 +807,13 @@ export function LobbyPage() {
         onConfirmLeave={handleConfirmLeave}
       />
 
+      <CoupRulebookModal
+        open={rulesOpen && activeGame === 'coup'}
+        onClose={() => setRulesOpen(false)}
+      />
+
       <Modal
-        open={rulesOpen}
+        open={rulesOpen && activeGame !== 'coup'}
         onClose={() => setRulesOpen(false)}
         title={`قوانين ${activeGameMeta.titleAr}`}
       >
