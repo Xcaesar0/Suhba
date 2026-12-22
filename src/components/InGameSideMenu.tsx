@@ -28,6 +28,7 @@ export interface SideMenuPlayer {
   initial: string;
   isHost?: boolean;
   isYou?: boolean;
+  isGuest?: boolean;
   status?: 'online' | 'reconnecting';
 }
 
@@ -259,10 +260,15 @@ export function InGameSideMenu({
 
             {players.map((player, index) => {
               const isMenuOpen = openPlayerMenuId === player.id;
-              const isSelf = Boolean(player.isYou || (currentUserId && player.id === currentUserId));
+              const isSelf = Boolean(
+                player.isYou ||
+                  (currentUserId && player.id === currentUserId) ||
+                  (isHost && player.isHost),
+              );
               const canAddFriend =
                 !isSelf &&
                 !isGuest &&
+                !player.isGuest &&
                 !friendIds.includes(player.id) &&
                 Boolean(onAddFriend || embedded);
               const canKick = isHost && !isSelf && !player.isHost;
@@ -352,6 +358,10 @@ export function InGameSideMenu({
                                   />
                                   <span>إضافة صديق</span>
                                 </button>
+                              )}
+
+                              {canAddFriend && canKick && (
+                                <span className="lobby-popover__hairline" aria-hidden="true" />
                               )}
 
                               {canKick && (

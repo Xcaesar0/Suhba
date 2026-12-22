@@ -40,6 +40,7 @@ import {
   sendFriendRequest,
   subscribeToFriendships,
 } from '../lib/social';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export const KICKED_TOAST_KEY = 'suhbav1_kicked_toast';
 
@@ -95,6 +96,7 @@ export function LiveRoomRoute({
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [friendIds, setFriendIds] = useState<string[]>([]);
+  const [guestIds, setGuestIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!user?.id || user.mode === 'guest') {
@@ -118,6 +120,32 @@ export function LiveRoomRoute({
       unsub();
     };
   }, [user?.id, user?.mode]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || players.length === 0) {
+      setGuestIds([]);
+      return;
+    }
+
+    const ids = players.map((p) => p.user_id);
+    let active = true;
+    void supabase
+      .from('profiles')
+      .select('id, is_guest')
+      .in('id', ids)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        setGuestIds(
+          data
+            .filter((row: { id: string; is_guest: boolean | null }) => Boolean(row.is_guest))
+            .map((row: { id: string; is_guest: boolean | null }) => row.id),
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [players]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -233,9 +261,10 @@ export function LiveRoomRoute({
         initial: (p.display_name || 'ل').trim().charAt(0),
         isHost: p.is_host,
         isYou: p.user_id === user?.id,
+        isGuest: guestIds.includes(p.user_id),
         ready: p.is_ready,
       })),
-    [players, user?.id],
+    [players, guestIds, user?.id],
   );
 
   const turnOrderPlayers: TurnPlayer[] = useMemo(() => {
@@ -357,6 +386,7 @@ export function LiveRoomRoute({
     initial: (p.display_name || 'ل').trim().charAt(0),
     isHost: p.is_host,
     isYou: p.user_id === currentUserId,
+    isGuest: guestIds.includes(p.user_id),
     status: 'online',
   }));
 

@@ -36,6 +36,7 @@ export interface LobbyPlayer {
   initial: string;
   isHost?: boolean;
   isYou?: boolean;
+  isGuest?: boolean;
   ready?: boolean;
 }
 
@@ -520,98 +521,118 @@ export function Lobby({
                         </div>
                       </div>
 
-                      {player.isHost ? (
-                        <span className="lobby-host-badge">
-                          <img src={crownIcon} alt="" width={11} height={11} aria-hidden="true" />
-                          <span>المضيف</span>
-                        </span>
-                      ) : player.isYou ? (
-                        <span className="lobby-row-spacer" aria-hidden="true" />
-                      ) : (
-                        <div
-                          className="lobby-menu-anchor"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            type="button"
-                            className={`lobby-more-btn ${isMenuOpen ? 'lobby-more-btn--open' : ''}`}
-                            aria-label={`خيارات ${player.name}`}
-                            aria-expanded={isMenuOpen}
-                            onClick={() =>
-                              setOpenMenuId((prev) => (prev === player.id ? null : player.id))
-                            }
-                          >
-                            <img
-                              src={moreLobbyIcon}
-                              alt=""
-                              width={16}
-                              height={16}
-                              aria-hidden="true"
-                            />
-                          </button>
+                      <div className="lobby-player-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {player.isHost && (
+                          <span className="lobby-host-badge">
+                            <img src={crownIcon} alt="" width={11} height={11} aria-hidden="true" />
+                            <span>المضيف</span>
+                          </span>
+                        )}
 
-                          {isMenuOpen && (
-                            <div className="lobby-popover" role="menu">
-                              {!isGuest &&
-                                !player.isYou &&
-                                !friendIds.includes(player.id) && (
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className="lobby-popover__item"
-                                    onClick={() => {
-                                      void handleAddFriend(player);
-                                    }}
-                                  >
-                                    <img
-                                      src={userPlusMenuIcon}
-                                      alt=""
-                                      width={15}
-                                      height={15}
-                                      aria-hidden="true"
-                                    />
-                                    <span>إضافة صديق</span>
-                                  </button>
-                                )}
-                              {isHost && (
-                                <>
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className="lobby-popover__item"
-                                    onClick={() => handleTransferHost(player)}
-                                  >
-                                    <img
-                                      src={crownMenuIcon}
-                                      alt=""
-                                      width={15}
-                                      height={15}
-                                      aria-hidden="true"
-                                    />
-                                    <span>نقل الإشراف</span>
-                                  </button>
-                                  <span className="lobby-popover__hairline" aria-hidden="true" />
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className="lobby-popover__item lobby-popover__item--danger"
-                                    onClick={() => handleKickPlayer(player)}
-                                  >
-                                    <img
-                                      src={kickOutIcon}
-                                      alt=""
-                                      width={15}
-                                      height={15}
-                                      aria-hidden="true"
-                                    />
-                                    <span>طرد</span>
-                                  </button>
-                                </>
+                        {(() => {
+                          const isSelf = Boolean(player.isYou || (isHost && player.isHost));
+                          const canAddFriend =
+                            !isGuest &&
+                            !isSelf &&
+                            !player.isGuest &&
+                            !friendIds.includes(player.id);
+                          const canManageHost = isHost && !isSelf && !player.isHost;
+                          const showMoreMenu = !isSelf && (canAddFriend || canManageHost);
+
+                          if (!showMoreMenu) {
+                            return player.isHost ? null : (
+                              <span className="lobby-row-spacer" aria-hidden="true" />
+                            );
+                          }
+
+                          return (
+                            <div
+                              className="lobby-menu-anchor"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                className={`lobby-more-btn ${isMenuOpen ? 'lobby-more-btn--open' : ''}`}
+                                aria-label={`خيارات ${player.name}`}
+                                aria-expanded={isMenuOpen}
+                                onClick={() =>
+                                  setOpenMenuId((prev) => (prev === player.id ? null : player.id))
+                                }
+                              >
+                                <img
+                                  src={moreLobbyIcon}
+                                  alt=""
+                                  width={16}
+                                  height={16}
+                                  aria-hidden="true"
+                                />
+                              </button>
+
+                              {isMenuOpen && (
+                                <div className="lobby-popover" role="menu">
+                                  {canAddFriend && (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className="lobby-popover__item"
+                                      onClick={() => {
+                                        void handleAddFriend(player);
+                                      }}
+                                    >
+                                      <img
+                                        src={userPlusMenuIcon}
+                                        alt=""
+                                        width={15}
+                                        height={15}
+                                        aria-hidden="true"
+                                      />
+                                      <span>إضافة صديق</span>
+                                    </button>
+                                  )}
+                                  {canAddFriend && canManageHost && (
+                                    <span className="lobby-popover__hairline" aria-hidden="true" />
+                                  )}
+                                  {canManageHost && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="lobby-popover__item"
+                                        onClick={() => handleTransferHost(player)}
+                                      >
+                                        <img
+                                          src={crownMenuIcon}
+                                          alt=""
+                                          width={15}
+                                          height={15}
+                                          aria-hidden="true"
+                                        />
+                                        <span>نقل الإشراف</span>
+                                      </button>
+                                      <span className="lobby-popover__hairline" aria-hidden="true" />
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="lobby-popover__item lobby-popover__item--danger"
+                                        onClick={() => handleKickPlayer(player)}
+                                      >
+                                        <img
+                                          src={kickOutIcon}
+                                          alt=""
+                                          width={15}
+                                          height={15}
+                                          aria-hidden="true"
+                                        />
+                                        <span>طرد</span>
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
                               )}
                             </div>
-                          )}
-                        </div>
-                      )}
+                          );
+                        })()}
+                      </div>
                     </div>
                   </div>
                 );
