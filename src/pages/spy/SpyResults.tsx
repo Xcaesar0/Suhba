@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
-import { InGameSideMenu } from '../../components/InGameSideMenu';
+import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
+import type { SpyGameSettings } from '../../components/lobby/GameSettingsSheet';
 import { Toast } from '../../components/Toast';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -25,6 +26,11 @@ export interface SpyResultsProps {
   winReason?: string | null;
   livePlayers?: SummaryPlayer[];
   roomCode?: string;
+  spiesCount?: number;
+  sideMenuPlayers?: SideMenuPlayer[];
+  liveSettings?: SpyGameSettings;
+  onSaveSettings?: (settings: SpyGameSettings) => void;
+  onKickPlayer?: (playerId: string) => void;
   onNewRound: () => void;
   onBackToLobby: () => void;
   onLeaveRoom: () => void;
@@ -46,6 +52,11 @@ export function SpyResults({
   winReason,
   livePlayers,
   roomCode = '482 910',
+  spiesCount = 1,
+  sideMenuPlayers,
+  liveSettings,
+  onSaveSettings,
+  onKickPlayer,
   onNewRound,
   onBackToLobby,
   onLeaveRoom,
@@ -239,8 +250,18 @@ export function SpyResults({
           <InGameSideMenu
             role={isHost ? 'host' : 'player'}
             gameName="الجاسوس"
-            gameSummary={`${category} • 1 جاسوس • بدون مؤقت`}
+            gameSummary={`${category} • ${spiesCount} ${spiesCount === 1 ? 'جاسوس' : 'جواسيس'} • بدون مؤقت`}
             roomCode={roomCode}
+            players={sideMenuPlayers}
+            liveSettings={liveSettings}
+            onSaveSettings={(next) => {
+              onSaveSettings?.(next);
+              showToast('تم حفظ الإعدادات');
+            }}
+            onKickPlayer={(playerId) => {
+              onKickPlayer?.(playerId);
+              showToast('تم طرد اللاعب');
+            }}
             soundEnabled={soundEnabled}
             onToggleSound={setSoundEnabled}
             onClose={() => setMenuOpen(false)}

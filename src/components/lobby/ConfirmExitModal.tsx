@@ -3,12 +3,20 @@ import leaveCoralIcon from '../../assets/icons/leave-coral.svg';
 
 export interface ConfirmExitModalProps {
   open: boolean;
+  title?: string;
+  subtitle?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 export function ConfirmExitModal({
   open,
+  title = 'مغادرة الغرفة؟',
+  subtitle = 'هل أنت متأكد من رغبتك في الخروج من غرفة الانتظار؟',
+  confirmLabel = 'مغادرة',
+  cancelLabel = 'إلغاء',
   onCancel,
   onConfirm,
 }: ConfirmExitModalProps) {
@@ -43,7 +51,7 @@ export function ConfirmExitModal({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="مغادرة الغرفة؟"
+      aria-label={title}
       dir="rtl"
     >
       <div className={`confirm-exit-dialog rim-card ${isClosing ? 'auth-sheet--closing' : ''}`}>
@@ -52,10 +60,8 @@ export function ConfirmExitModal({
         </span>
 
         <div className="confirm-exit-copy">
-          <h2 className="confirm-exit-title">مغادرة الغرفة؟</h2>
-          <p className="confirm-exit-subtitle">
-            هل أنت متأكد من رغبتك في الخروج من غرفة الانتظار؟
-          </p>
+          <h2 className="confirm-exit-title">{title}</h2>
+          <p className="confirm-exit-subtitle">{subtitle}</p>
         </div>
 
         <div className="confirm-exit-actions">
@@ -64,7 +70,7 @@ export function ConfirmExitModal({
             className="confirm-exit-btn confirm-exit-btn--cancel rim-button"
             onClick={requestClose}
           >
-            إلغاء
+            {cancelLabel}
           </button>
           <button
             type="button"
@@ -74,7 +80,7 @@ export function ConfirmExitModal({
               onConfirm();
             }}
           >
-            مغادرة
+            {confirmLabel}
           </button>
         </div>
       </div>

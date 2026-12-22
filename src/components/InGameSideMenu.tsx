@@ -1,4 +1,15 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import {
+  GameSettingsSheet,
+  type SpyGameSettings,
+} from './lobby/GameSettingsSheet';
+import { ConfirmExitModal } from './lobby/ConfirmExitModal';
+import { SpyRulesSheet } from './spy/SpyRulesSheet';
+import {
+  isSoundAndHapticsEnabled,
+  playFeedback,
+  setSoundAndHapticsEnabled,
+} from '../lib/preferences';
 import closeIcon from '../assets/icons/close.svg';
 import copyIcon from '../assets/icons/copy.svg';
 import chevronLeftIcon from '../assets/icons/chevron-left-rtl.svg';
@@ -9,6 +20,7 @@ import slidersMutedIcon from '../assets/icons/sliders-muted.svg';
 import dotOnlineIcon from '../assets/icons/dot-online.svg';
 import dotReconnectingIcon from '../assets/icons/dot-reconnecting.svg';
 import moreIcon from '../assets/icons/more.svg';
+import kickOutIcon from '../assets/icons/kick-out.svg';
 import lobbyIcon from '../assets/icons/lobby.svg';
 import stopIcon from '../assets/icons/stop.svg';
 import leaveRtlIcon from '../assets/icons/leave-rtl.svg';
@@ -30,11 +42,14 @@ export interface InGameSideMenuProps {
   roomCode?: string;
   players?: SideMenuPlayer[];
   soundEnabled?: boolean;
+  liveSettings?: SpyGameSettings;
   onToggleSound?: (enabled: boolean) => void;
   onCopyCode?: () => void;
   onClose?: () => void;
   onRules?: () => void;
   onSettings?: () => void;
+  onSaveSettings?: (settings: SpyGameSettings) => void;
+  onKickPlayer?: (playerId: string) => void;
   onBackToLobby?: () => void;
   onEndRound?: () => void;
   onLeaveRoom?: () => void;
@@ -59,12 +74,15 @@ export function InGameSideMenu({
   gameSummary = 'مشاهير • 1 جاسوس • بدون مؤقت',
   roomCode = '482 910',
   players = DEFAULT_PLAYERS,
-  soundEnabled = true,
+  soundEnabled: soundEnabledProp,
+  liveSettings,
   onToggleSound,
   onCopyCode,
   onClose,
   onRules,
   onSettings,
+  onSaveSettings,
+  onKickPlayer,
   onBackToLobby,
   onEndRound,
   onLeaveRoom,
@@ -74,6 +92,27 @@ export function InGameSideMenu({
   className = '',
 }: InGameSideMenuProps) {
   const isHost = role === 'host';
+  const [persistedSound, setPersistedSound] = useState<boolean>(() =>
+    isSoundAndHapticsEnabled(),
+  );
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [openPlayerMenuId, setOpenPlayerMenuId] = useState<string | null>(null);
+  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+
+  const effectiveSound = embedded && typeof soundEnabledProp === 'boolean'
+    ? soundEnabledProp
+    : persistedSound;
+
+  const handleToggleSound = () => {
+    const next = !effectiveSound;
+    setSoundAndHapticsEnabled(next);
+    setPersistedSound(next);
+    onToggleSound?.(next);
+    if (next) playFeedback('tap');
+  };
+
   const drawerClasses = [
     'suhba-drawer',
     embedded ? 'suhba-drawer--embedded' : 'suhba-drawer--fixed',
@@ -83,268 +122,379 @@ export function InGameSideMenu({
     .join(' ');
 
   return (
-    <aside className={drawerClasses} aria-label={`قائمة ${gameName}`} dir="rtl">
-      <div className="suhba-drawer__body">
-        {/* Header */}
-        <header className="suhba-drawer__header">
-          <div className="suhba-drawer__title-row">
-            <div className="suhba-drawer__game-info">
-              <h2 className="suhba-drawer__title">{gameName}</h2>
-              <p className="suhba-drawer__summary">{gameSummary}</p>
+    <>
+      <aside className={drawerClasses} aria-label={`قائمة ${gameName}`} dir="rtl">
+        <div className="suhba-drawer__body">
+          {/* Header */}
+          <header className="suhba-drawer__header">
+            <div className="suhba-drawer__title-row">
+              <div className="suhba-drawer__game-info">
+                <h2 className="suhba-drawer__title">{gameName}</h2>
+                <p className="suhba-drawer__summary">{gameSummary}</p>
+              </div>
+              <button
+                type="button"
+                className="suhba-drawer__close"
+                onClick={onClose}
+                aria-label="إغلاق القائمة"
+              >
+                <img
+                  src={closeIcon}
+                  alt=""
+                  width={14}
+                  height={14}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
+
             <button
               type="button"
-              className="suhba-drawer__close"
-              onClick={onClose}
-              aria-label="إغلاق القائمة"
+              className="suhba-drawer__room-code"
+              onClick={() => {
+                playFeedback('success');
+                onCopyCode?.();
+              }}
+              aria-label={`نسخ رمز الغرفة ${roomCode}`}
             >
+              <span className="suhba-drawer__code-group">
+                <span className="suhba-drawer__code-label">رمز الغرفة:</span>
+                <span className="suhba-drawer__code-value" dir="ltr">
+                  {roomCode}
+                </span>
+              </span>
               <img
-                src={closeIcon}
+                src={copyIcon}
                 alt=""
                 width={14}
                 height={14}
                 aria-hidden="true"
+                className="suhba-drawer__copy-icon"
               />
             </button>
-          </div>
+          </header>
 
-          <button
-            type="button"
-            className="suhba-drawer__room-code"
-            onClick={onCopyCode}
-            aria-label={`نسخ رمز الغرفة ${roomCode}`}
-          >
-            <span className="suhba-drawer__code-group">
-              <span className="suhba-drawer__code-label">رمز الغرفة:</span>
-              <span className="suhba-drawer__code-value" dir="ltr">
-                {roomCode}
-              </span>
-            </span>
-            <img
-              src={copyIcon}
-              alt=""
-              width={14}
-              height={14}
-              aria-hidden="true"
-              className="suhba-drawer__copy-icon"
-            />
-          </button>
-        </header>
+          <div className="suhba-drawer__hairline" />
 
-        <div className="suhba-drawer__hairline" />
-
-        {/* Quick Actions */}
-        <div className="suhba-drawer__section">
-          <button
-            type="button"
-            className="suhba-drawer__row"
-            onClick={onRules}
-          >
-            <span className="suhba-drawer__row-main">
-              <img
-                src={bookIcon}
-                alt=""
-                width={17}
-                height={17}
-                aria-hidden="true"
-              />
-              <span className="suhba-drawer__row-label">قواعد اللعبة</span>
-            </span>
-            <img
-              src={chevronLeftIcon}
-              alt=""
-              width={14}
-              height={14}
-              aria-hidden="true"
-              className="suhba-drawer__chevron"
-            />
-          </button>
-
-          <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
-
-          <div className="suhba-drawer__row suhba-drawer__row--static">
-            <span className="suhba-drawer__row-main">
-              <img
-                src={soundIcon}
-                alt=""
-                width={17}
-                height={17}
-                aria-hidden="true"
-              />
-              <span className="suhba-drawer__row-label">الصوت والاهتزاز</span>
-            </span>
+          {/* Quick Actions */}
+          <div className="suhba-drawer__section">
             <button
               type="button"
-              role="switch"
-              aria-checked={soundEnabled}
-              aria-label="تبديل الصوت والاهتزاز"
-              className={`suhba-toggle ${soundEnabled ? 'suhba-toggle--on' : ''}`}
-              onClick={() => onToggleSound?.(!soundEnabled)}
+              className="suhba-drawer__row"
+              onClick={() => {
+                playFeedback('tap');
+                if (onRules) onRules();
+                else setRulesOpen(true);
+              }}
             >
-              <span className="suhba-toggle__thumb" />
-            </button>
-          </div>
-
-          <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
-
-          <button
-            type="button"
-            className="suhba-drawer__row"
-            onClick={onSettings}
-            disabled={!isHost}
-          >
-            <span className="suhba-drawer__row-main">
+              <span className="suhba-drawer__row-main">
+                <img
+                  src={bookIcon}
+                  alt=""
+                  width={17}
+                  height={17}
+                  aria-hidden="true"
+                />
+                <span className="suhba-drawer__row-label">قواعد اللعبة</span>
+              </span>
               <img
-                src={isHost ? slidersActiveIcon : slidersMutedIcon}
+                src={chevronLeftIcon}
                 alt=""
-                width={17}
-                height={17}
+                width={14}
+                height={14}
                 aria-hidden="true"
+                className="suhba-drawer__chevron"
               />
-              <span
-                className={`suhba-drawer__row-label ${!isHost ? 'suhba-drawer__row-label--muted' : ''}`}
+            </button>
+
+            <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
+
+            <div className="suhba-drawer__row suhba-drawer__row--static">
+              <span className="suhba-drawer__row-main">
+                <img
+                  src={soundIcon}
+                  alt=""
+                  width={17}
+                  height={17}
+                  aria-hidden="true"
+                />
+                <span className="suhba-drawer__row-label">الصوت والاهتزاز</span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={effectiveSound}
+                aria-label="تبديل الصوت والاهتزاز"
+                className={`suhba-toggle ${effectiveSound ? 'suhba-toggle--on' : ''}`}
+                onClick={handleToggleSound}
               >
-                إعدادات اللعبة
-              </span>
-            </span>
-            <span
-              className={`suhba-drawer__badge ${!isHost ? 'suhba-drawer__badge--muted' : ''}`}
-            >
-              للجولة القادمة
-            </span>
-          </button>
-        </div>
-
-        {extraActions}
-
-        <div className="suhba-drawer__hairline" />
-
-        {/* Players Section */}
-        <section className="suhba-drawer__players" aria-label="قائمة اللاعبين">
-          <h3 className="suhba-drawer__section-title">
-            اللاعبون ({players.length})
-          </h3>
-
-          {players.map((player, index) => (
-            <div key={player.id}>
-              {index > 0 && (
-                <div className="suhba-drawer__hairline suhba-drawer__hairline--faint" />
-              )}
-              <div className="suhba-drawer__player-row">
-                <div className="suhba-drawer__player-info">
-                  <span
-                    className={`suhba-drawer__avatar ${player.isHost ? 'suhba-drawer__avatar--host' : ''}`}
-                    aria-hidden="true"
-                  >
-                    {player.initial}
-                  </span>
-                  <span
-                    className={`suhba-drawer__player-name ${player.isHost ? 'suhba-drawer__player-name--host' : ''}`}
-                  >
-                    {player.name}
-                  </span>
-                  <img
-                    src={
-                      player.status === 'reconnecting'
-                        ? dotReconnectingIcon
-                        : dotOnlineIcon
-                    }
-                    alt={player.status === 'reconnecting' ? 'يعيد الاتصال' : 'متصل'}
-                    width={6}
-                    height={6}
-                    className="suhba-drawer__status-dot"
-                  />
-                </div>
-
-                {player.isHost ? (
-                  <span className="suhba-drawer__host-badge">المضيف</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="suhba-drawer__more-btn"
-                    onClick={() => onPlayerMore?.(player)}
-                    aria-label={`خيارات ${player.name}`}
-                  >
-                    <img
-                      src={moreIcon}
-                      alt=""
-                      width={14}
-                      height={14}
-                      aria-hidden="true"
-                    />
-                  </button>
-                )}
-              </div>
+                <span className="suhba-toggle__thumb" />
+              </button>
             </div>
-          ))}
-        </section>
-      </div>
-
-      {/* Footer */}
-      <footer className="suhba-drawer__footer">
-        <div className="suhba-drawer__hairline" />
-
-        {isHost && (
-          <>
-            <button
-              type="button"
-              className="suhba-drawer__footer-row"
-              onClick={onBackToLobby}
-            >
-              <img
-                src={lobbyIcon}
-                alt=""
-                width={16}
-                height={16}
-                aria-hidden="true"
-              />
-              <span className="suhba-drawer__footer-label">العودة إلى الغرفة</span>
-            </button>
 
             <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
 
             <button
               type="button"
-              className="suhba-drawer__footer-row suhba-drawer__footer-row--split"
-              onClick={onEndRound}
+              className="suhba-drawer__row"
+              onClick={() => {
+                if (!isHost) return;
+                playFeedback('tap');
+                if (onSettings) onSettings();
+                else setSettingsOpen(true);
+              }}
+              disabled={!isHost}
             >
               <span className="suhba-drawer__row-main">
                 <img
-                  src={stopIcon}
+                  src={isHost ? slidersActiveIcon : slidersMutedIcon}
+                  alt=""
+                  width={17}
+                  height={17}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`suhba-drawer__row-label ${!isHost ? 'suhba-drawer__row-label--muted' : ''}`}
+                >
+                  إعدادات اللعبة
+                </span>
+              </span>
+              <span
+                className={`suhba-drawer__badge ${!isHost ? 'suhba-drawer__badge--muted' : ''}`}
+              >
+                للجولة القادمة
+              </span>
+            </button>
+          </div>
+
+          {extraActions}
+
+          <div className="suhba-drawer__hairline" />
+
+          {/* Players Section */}
+          <section className="suhba-drawer__players" aria-label="قائمة اللاعبين">
+            <h3 className="suhba-drawer__section-title">
+              اللاعبون ({players.length})
+            </h3>
+
+            {players.map((player, index) => {
+              const isMenuOpen = openPlayerMenuId === player.id;
+              return (
+                <div key={player.id}>
+                  {index > 0 && (
+                    <div className="suhba-drawer__hairline suhba-drawer__hairline--faint" />
+                  )}
+                  <div className="suhba-drawer__player-row">
+                    <div className="suhba-drawer__player-info">
+                      <span
+                        className={`suhba-drawer__avatar ${player.isHost ? 'suhba-drawer__avatar--host' : ''}`}
+                        aria-hidden="true"
+                      >
+                        {player.initial}
+                      </span>
+                      <span
+                        className={`suhba-drawer__player-name ${player.isHost ? 'suhba-drawer__player-name--host' : ''}`}
+                      >
+                        {player.name}
+                      </span>
+                      <img
+                        src={
+                          player.status === 'reconnecting'
+                            ? dotReconnectingIcon
+                            : dotOnlineIcon
+                        }
+                        alt={player.status === 'reconnecting' ? 'يعيد الاتصال' : 'متصل'}
+                        width={6}
+                        height={6}
+                        className="suhba-drawer__status-dot"
+                      />
+                    </div>
+
+                    {player.isHost ? (
+                      <span className="suhba-drawer__host-badge">المضيف</span>
+                    ) : isHost ? (
+                      <div className="lobby-menu-anchor">
+                        <button
+                          type="button"
+                          className="suhba-drawer__more-btn"
+                          onClick={() => {
+                            if (onPlayerMore) {
+                              onPlayerMore(player);
+                              return;
+                            }
+                            setOpenPlayerMenuId((prev) =>
+                              prev === player.id ? null : player.id,
+                            );
+                          }}
+                          aria-label={`خيارات ${player.name}`}
+                          aria-expanded={isMenuOpen}
+                        >
+                          <img
+                            src={moreIcon}
+                            alt=""
+                            width={14}
+                            height={14}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        {isMenuOpen && (
+                          <div className="lobby-popover" role="menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="lobby-popover__item lobby-popover__item--danger"
+                              onClick={() => {
+                                setOpenPlayerMenuId(null);
+                                playFeedback('warning');
+                                onKickPlayer?.(player.id);
+                              }}
+                            >
+                              <img
+                                src={kickOutIcon}
+                                alt=""
+                                width={15}
+                                height={15}
+                                aria-hidden="true"
+                              />
+                              <span>طرد اللاعب</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </div>
+
+        {/* Footer */}
+        <footer className="suhba-drawer__footer">
+          <div className="suhba-drawer__hairline" />
+
+          {isHost && (
+            <>
+              <button
+                type="button"
+                className="suhba-drawer__footer-row"
+                onClick={() => {
+                  playFeedback('tap');
+                  onBackToLobby?.();
+                }}
+              >
+                <img
+                  src={lobbyIcon}
                   alt=""
                   width={16}
                   height={16}
                   aria-hidden="true"
                 />
-                <span className="suhba-drawer__footer-label suhba-drawer__footer-label--warn">
-                  إنهاء الجولة
+                <span className="suhba-drawer__footer-label">العودة إلى الغرفة</span>
+              </button>
+
+              <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
+
+              <button
+                type="button"
+                className="suhba-drawer__footer-row suhba-drawer__footer-row--split"
+                onClick={() => {
+                  playFeedback('warning');
+                  if (embedded) onEndRound?.();
+                  else setConfirmEndOpen(true);
+                }}
+              >
+                <span className="suhba-drawer__row-main">
+                  <img
+                    src={stopIcon}
+                    alt=""
+                    width={16}
+                    height={16}
+                    aria-hidden="true"
+                  />
+                  <span className="suhba-drawer__footer-label suhba-drawer__footer-label--warn">
+                    إنهاء الجولة
+                  </span>
                 </span>
-              </span>
-              <span className="suhba-drawer__confirm-hint">تأكيد</span>
-            </button>
+                <span className="suhba-drawer__confirm-hint">تأكيد</span>
+              </button>
 
-            <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
-          </>
-        )}
+              <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
+            </>
+          )}
 
-        <button
-          type="button"
-          className="suhba-drawer__footer-row suhba-drawer__footer-row--leave"
-          onClick={onLeaveRoom}
-        >
-          <img
-            src={leaveRtlIcon}
-            alt=""
-            width={16}
-            height={16}
-            aria-hidden="true"
+          <button
+            type="button"
+            className="suhba-drawer__footer-row suhba-drawer__footer-row--leave"
+            onClick={() => {
+              playFeedback('warning');
+              if (embedded) onLeaveRoom?.();
+              else setConfirmLeaveOpen(true);
+            }}
+          >
+            <img
+              src={leaveRtlIcon}
+              alt=""
+              width={16}
+              height={16}
+              aria-hidden="true"
+            />
+            <span className="suhba-drawer__footer-label suhba-drawer__footer-label--danger">
+              مغادرة الغرفة
+            </span>
+          </button>
+        </footer>
+      </aside>
+
+      {!embedded && (
+        <>
+          <SpyRulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
+
+          <GameSettingsSheet
+            open={settingsOpen}
+            playerCount={players.length}
+            initialSettings={
+              liveSettings ?? {
+                category: 'الكل (عشوائي)',
+                spiesCount: 1,
+                questionRounds: 1,
+              }
+            }
+            onClose={() => setSettingsOpen(false)}
+            onSave={(next) => {
+              playFeedback('success');
+              onSaveSettings?.(next);
+            }}
           />
-          <span className="suhba-drawer__footer-label suhba-drawer__footer-label--danger">
-            مغادرة الغرفة
-          </span>
-        </button>
-      </footer>
-    </aside>
+
+          <ConfirmExitModal
+            open={confirmEndOpen}
+            title="إنهاء الجولة الحالية؟"
+            subtitle="سيتم إنهاء الجولة الحالية وإعادة جميع اللاعبين إلى غرفة الانتظار."
+            confirmLabel="إنهاء"
+            cancelLabel="إلغاء"
+            onCancel={() => setConfirmEndOpen(false)}
+            onConfirm={() => {
+              setConfirmEndOpen(false);
+              playFeedback('confirm');
+              if (onEndRound) onEndRound();
+              else onBackToLobby?.();
+            }}
+          />
+
+          <ConfirmExitModal
+            open={confirmLeaveOpen}
+            onCancel={() => setConfirmLeaveOpen(false)}
+            onConfirm={() => {
+              setConfirmLeaveOpen(false);
+              playFeedback('confirm');
+              onLeaveRoom?.();
+            }}
+          />
+        </>
+      )}
+    </>
   );
 }
 

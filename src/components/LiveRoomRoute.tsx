@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AuthUser } from './AuthModal';
 import { Lobby, type LobbyPlayer } from '../pages/Lobby';
+import type { SideMenuPlayer } from './InGameSideMenu';
+import type { SpyGameSettings } from './lobby/GameSettingsSheet';
 import { SpyReveal } from '../pages/spy/SpyReveal';
 import { SpyQuestioning, type TurnPlayer } from '../pages/spy/SpyQuestioning';
 import { SpyVote, type VoteCandidate } from '../pages/spy/SpyVote';
@@ -300,6 +302,36 @@ export function LiveRoomRoute({
 
   const currentUserId = user.id;
 
+  const sideMenuPlayers: SideMenuPlayer[] = players.map((p) => ({
+    id: p.user_id,
+    name: p.user_id === currentUserId ? `${p.display_name} (أنت)` : p.display_name,
+    initial: (p.display_name || 'ل').trim().charAt(0),
+    isHost: p.is_host,
+    status: 'online',
+  }));
+
+  const currentLiveSettings: SpyGameSettings = {
+    category: room.settings?.category ?? 'الكل (عشوائي)',
+    spiesCount: room.settings?.spiesCount ?? 1,
+    questionRounds: room.settings?.rounds ?? 1,
+  };
+
+  const handleSaveLiveSettings = (nextSettings: SpyGameSettings) => {
+    void updateRoomSettings(
+      room.id,
+      {
+        category: nextSettings.category,
+        spiesCount: nextSettings.spiesCount,
+        rounds: nextSettings.questionRounds,
+      },
+      players.length,
+    );
+  };
+
+  const handleKickLivePlayer = (targetId: string) => {
+    void kickPlayer(room.id, targetId);
+  };
+
   if (room.status === 'reveal' && round) {
     const nonHostPlayers = players.filter((p) => !p.is_host);
     const readyList = round.readyForQuestions ?? [];
@@ -317,6 +349,11 @@ export function LiveRoomRoute({
         category={round.categoryName}
         secretWord={round.secretWord}
         roomCode={formattedCode}
+        spiesCount={round.spyIds.length}
+        sideMenuPlayers={sideMenuPlayers}
+        liveSettings={currentLiveSettings}
+        onSaveSettings={handleSaveLiveSettings}
+        onKickPlayer={handleKickLivePlayer}
         liveReadyCount={readyCount}
         liveTotalCount={totalCount}
         isReadyOverride={currentPlayerReady}
@@ -349,6 +386,11 @@ export function LiveRoomRoute({
         category={round.categoryName}
         secretWord={round.secretWord}
         roomCode={formattedCode}
+        spiesCount={round.spyIds.length}
+        sideMenuPlayers={sideMenuPlayers}
+        liveSettings={currentLiveSettings}
+        onSaveSettings={handleSaveLiveSettings}
+        onKickPlayer={handleKickLivePlayer}
         liveTurnOrder={turnOrderPlayers}
         liveCurrentRound={round.currentQuestionRound}
         liveActiveIndex={round.currentAskerIndex}
@@ -377,6 +419,11 @@ export function LiveRoomRoute({
         category={round.categoryName}
         secretWord={round.secretWord}
         roomCode={formattedCode}
+        spiesCount={round.spyIds.length}
+        sideMenuPlayers={sideMenuPlayers}
+        liveSettings={currentLiveSettings}
+        onSaveSettings={handleSaveLiveSettings}
+        onKickPlayer={handleKickLivePlayer}
         liveCandidates={voteCandidates}
         liveVotedCount={currentRoundVotes.length}
         liveTotalVoters={players.length}
@@ -416,6 +463,11 @@ export function LiveRoomRoute({
         category={round.categoryName}
         secretWord={round.secretWord}
         roomCode={formattedCode}
+        spiesCount={round.spyIds.length}
+        sideMenuPlayers={sideMenuPlayers}
+        liveSettings={currentLiveSettings}
+        onSaveSettings={handleSaveLiveSettings}
+        onKickPlayer={handleKickLivePlayer}
         onJudgeCorrect={() => {
           void judgeSpyGuess(room, true);
         }}
@@ -448,6 +500,11 @@ export function LiveRoomRoute({
         winReason={round.winReason}
         livePlayers={summaryPlayers}
         roomCode={formattedCode}
+        spiesCount={round.spyIds.length}
+        sideMenuPlayers={sideMenuPlayers}
+        liveSettings={currentLiveSettings}
+        onSaveSettings={handleSaveLiveSettings}
+        onKickPlayer={handleKickLivePlayer}
         onNewRound={() => {
           void startSpyRound(room, players);
         }}

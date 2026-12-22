@@ -700,6 +700,7 @@ a:focus:not(:focus-visible),
    In-Game Side Menu (Figma node 45:377)
    ============================================================================ */
 .suhba-drawer {
+  position: relative;
   width: 310px;
   max-width: 100%;
   min-height: 844px;
@@ -709,11 +710,41 @@ a:focus:not(:focus-visible),
   justify-content: space-between;
   padding: 54px 18px 26px;
   background: linear-gradient(180deg, #101112 0%, #0b0c0d 50%, #080809 100%);
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: -14px 0px 36px 0px rgba(0, 0, 0, 0.85);
   overflow: hidden;
   direction: rtl;
   font-family: var(--font-sans);
+}
+
+.suhba-drawer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(209, 250, 229, 0.24) 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
+  pointer-events: none;
+}
+
+.spy-rules-sheet {
+  max-height: min(82dvh, 680px);
+  display: flex;
+  flex-direction: column;
+}
+
+.spy-rules-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-inline: 2px;
+  padding-bottom: 12px;
 }
 
 .suhba-drawer--fixed {
