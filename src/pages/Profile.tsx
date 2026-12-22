@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { EditPhotoSheet } from '../components/profile/EditPhotoSheet';
@@ -26,6 +26,9 @@ import {
 import {
   getNotificationPermission,
   requestNotificationPermission,
+  subscribeToWebPush,
+  syncNotificationPrefsToProfile,
+  unsubscribeFromWebPush,
 } from '../lib/notifications';
 import userIcon from '../assets/icons/user.svg';
 import shareIcon from '../assets/icons/share.svg';
@@ -33,6 +36,7 @@ import cameraIcon from '../assets/icons/camera.svg';
 import editPencilIcon from '../assets/icons/edit-pencil.svg';
 import googleMonoIcon from '../assets/icons/google-mono.svg';
 import copyIdIcon from '../assets/icons/copy-id.svg';
+import checkToastIcon from '../assets/icons/check-toast.svg';
 import trophyIcon from '../assets/icons/trophy.svg';
 import gamepadStatIcon from '../assets/icons/gamepad-stat.svg';
 import chevronLeftIcon from '../assets/icons/chevron-left-rtl.svg';
@@ -156,6 +160,16 @@ export function Profile({
   const [notifInvites, setNotifInvites] = useState(() => isNotifInvitesEnabled());
   const [notifUpdates, setNotifUpdates] = useState(() => isNotifUpdatesEnabled());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [idCopied, setIdCopied] = useState(false);
+  const idCopyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (idCopyTimerRef.current !== null) {
+        window.clearTimeout(idCopyTimerRef.current);
+      }
+    };
+  }, []);
   const { isInstalled, iosSheetOpen, setIosSheetOpen, promptInstall } =
     usePwaInstall();
 
@@ -167,13 +181,26 @@ export function Profile({
   };
 
   const handleToggleNotification = async (
+    kind: 'invites' | 'updates',
     currentValue: boolean,
     setState: React.Dispatch<React.SetStateAction<boolean>>,
     persist: (enabled: boolean) => void,
   ) => {
+    const nextInvites = kind === 'invites' ? !currentValue : notifInvites;
+    const nextUpdates = kind === 'updates' ? !currentValue : notifUpdates;
+
     if (currentValue) {
       setState(false);
       persist(false);
+      if (user?.id) {
+        void syncNotificationPrefsToProfile(user.id, {
+          invites: nextInvites,
+          updates: nextUpdates,
+        });
+      }
+      if (!nextInvites && !nextUpdates) {
+        void unsubscribeFromWebPush();
+      }
       return;
     }
 
@@ -206,6 +233,13 @@ export function Profile({
 
     setState(true);
     persist(true);
+    if (user?.id) {
+      void syncNotificationPrefsToProfile(user.id, {
+        invites: nextInvites,
+        updates: nextUpdates,
+      });
+      void subscribeToWebPush(user.id);
+    }
     showToast('تم تفعيل إشعارات المتصفح');
   };
   const togglePref = (key: string, setter: React.Dispatch<React.SetStateAction<boolean>>) => {
@@ -226,6 +260,14 @@ export function Profile({
     } catch {
       // ignore
     }
+    setIdCopied(true);
+    if (idCopyTimerRef.current !== null) {
+      window.clearTimeout(idCopyTimerRef.current);
+    }
+    idCopyTimerRef.current = window.setTimeout(() => {
+      setIdCopied(false);
+      idCopyTimerRef.current = null;
+    }, 1800);
     showToast('تم نسخ المعرّف');
   };
 
@@ -378,11 +420,18 @@ export function Profile({
                 <div className="profile-badges">
                   <button
                     type="button"
-                    className="profile-id-pill rim-subtle"
+                    className={`profile-id-pill ${idCopied ? 'rim-emerald' : 'rim-subtle'}`}
+                    data-copied={idCopied ? 'true' : 'false'}
                     onClick={handleCopyId}
                   >
                     <span dir="ltr">ID: {userId}</span>
-                    <img src={copyIdIcon} alt="" width={11} height={11} aria-hidden="true" />
+                    <img
+                      src={idCopied ? checkToastIcon : copyIdIcon}
+                      alt=""
+                      width={11}
+                      height={11}
+                      aria-hidden="true"
+                    />
                   </button>
 
                   {user?.mode === 'google' && (
@@ -592,6 +641,7 @@ export function Profile({
                   className="profile-pref-row"
                   onClick={() => {
                     void handleToggleNotification(
+                      'invites',
                       notifInvites,
                       setNotifInvites,
                       setNotifInvitesEnabled,
@@ -638,6 +688,7 @@ export function Profile({
                 className="profile-pref-row"
                 onClick={() => {
                   void handleToggleNotification(
+                    'updates',
                     notifUpdates,
                     setNotifUpdates,
                     setNotifUpdatesEnabled,

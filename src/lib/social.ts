@@ -111,6 +111,22 @@ export async function sendFriendRequest(
     return { friendshipId: null, ok: false, error: error.message };
   }
 
+  // Fire-and-forget background Web Push notification (never blocks friend request)
+  void supabase.functions
+    .invoke('send-push', {
+      body: {
+        userId: targetUserId,
+        title: 'طلب صداقة جديد',
+        body: 'وصلك طلب صداقة جديد في صحبة',
+        url: '/profile/friends',
+        tag: 'suhbav1-friend-request',
+        type: 'invite',
+      },
+    })
+    .catch(() => {
+      // ignore push delivery errors
+    });
+
   return { friendshipId: data?.id ?? null, ok: true };
 }
 

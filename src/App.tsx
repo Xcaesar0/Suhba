@@ -17,7 +17,10 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AUTH_STORAGE_KEY, signOut as supabaseSignOut } from './lib/auth';
 import { initPwaInstallListeners } from './hooks/usePwaInstall';
 import { isNotifInvitesEnabled } from './lib/preferences';
-import { showBrowserNotification } from './lib/notifications';
+import {
+  showBrowserNotification,
+  unsubscribeFromWebPush,
+} from './lib/notifications';
 import {
   createRoom,
   joinRoomByCode,
@@ -408,8 +411,10 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    setUser(null);
-    void supabaseSignOut();
+    void unsubscribeFromWebPush().finally(() => {
+      setUser(null);
+      void supabaseSignOut();
+    });
   };
 
   // Live Supabase room routing whenever ?code=XXXXXX is present on lobby/spy routes

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   GameSettingsSheet,
   type SpyGameSettings,
@@ -12,6 +12,7 @@ import {
 } from '../lib/preferences';
 import closeIcon from '../assets/icons/close.svg';
 import copyIcon from '../assets/icons/copy.svg';
+import checkToastIcon from '../assets/icons/check-toast.svg';
 import chevronLeftIcon from '../assets/icons/chevron-left-rtl.svg';
 import bookIcon from '../assets/icons/book.svg';
 import soundIcon from '../assets/icons/sound.svg';
@@ -101,6 +102,16 @@ export function InGameSideMenu({
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [pendingKick, setPendingKick] = useState<SideMenuPlayer | null>(null);
+  const [codeCopied, setCodeCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const effectiveSound = embedded && typeof soundEnabledProp === 'boolean'
     ? soundEnabledProp
@@ -151,9 +162,18 @@ export function InGameSideMenu({
 
             <button
               type="button"
-              className="suhba-drawer__room-code"
+              className={`suhba-drawer__room-code ${codeCopied ? 'rim-emerald' : ''}`}
+              data-copied={codeCopied ? 'true' : 'false'}
               onClick={() => {
                 playFeedback('success');
+                setCodeCopied(true);
+                if (copyTimerRef.current !== null) {
+                  window.clearTimeout(copyTimerRef.current);
+                }
+                copyTimerRef.current = window.setTimeout(() => {
+                  setCodeCopied(false);
+                  copyTimerRef.current = null;
+                }, 1800);
                 onCopyCode?.();
               }}
               aria-label={`نسخ رمز الغرفة ${roomCode}`}
@@ -165,7 +185,7 @@ export function InGameSideMenu({
                 </span>
               </span>
               <img
-                src={copyIcon}
+                src={codeCopied ? checkToastIcon : copyIcon}
                 alt=""
                 width={14}
                 height={14}
