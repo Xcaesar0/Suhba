@@ -110,6 +110,13 @@ export async function startSpyRound(
     winReason: null,
   };
 
+  // Clear stale votes for the upcoming round number before starting
+  await supabase
+    .from('votes')
+    .delete()
+    .eq('room_id', room.id)
+    .eq('round_number', nextRoundNumber);
+
   const { error } = await supabase
     .from('rooms')
     .update({
@@ -158,48 +165,20 @@ export async function moveToQuestioning(
 
 export async function advanceQuestioningTurn(
   room: RoomRecord,
-): Promise<{ finishedAllRounds: boolean; error: Error | null }> {
+): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured || !supabase || !room.active_round) {
-    return { finishedAllRounds: false, error: null };
+    return { ok: true };
   }
 
-  const round = room.active_round;
-  const totalPlayers = Math.max(1, round.turnOrder.length);
+  const { error } = await supabase.rpc('advance_questioning_turn', {
+    p_room_id: room.id,
+  });
 
-  let nextAskerIndex = round.currentAskerIndex + 1;
-  let nextQuestionRound = round.currentQuestionRound;
-  let finishedAllRounds = false;
-
-  if (nextAskerIndex >= totalPlayers) {
-    if (nextQuestionRound < round.totalQuestionRounds) {
-      nextAskerIndex = 0;
-      nextQuestionRound += 1;
-    } else {
-      finishedAllRounds = true;
-      nextAskerIndex = totalPlayers - 1;
-    }
+  if (error) {
+    return { ok: false, error: error.message };
   }
 
-  if (finishedAllRounds) {
-    const { error } = await moveToVoting(room, false, []);
-    return { finishedAllRounds: true, error };
-  }
-
-  const updatedRound: ActiveRound = {
-    ...round,
-    currentAskerIndex: nextAskerIndex,
-    currentQuestionRound: nextQuestionRound,
-  };
-
-  const { error } = await supabase
-    .from('rooms')
-    .update({ active_round: updatedRound })
-    .eq('id', room.id);
-
-  return {
-    finishedAllRounds: false,
-    error: error ? new Error(error.message) : null,
-  };
+  return { ok: true };
 }
 
 export async function moveToVoting(

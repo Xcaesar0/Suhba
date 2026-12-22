@@ -373,54 +373,16 @@ export async function fetchRoomVotes(roomId: string): Promise<VoteRecord[]> {
 
 export async function leaveRoom(
   roomId: string,
-  userId: string,
+  _userId?: string,
 ): Promise<{ error: Error | null }> {
   clearStoredActiveRoom();
   if (!isSupabaseConfigured || !supabase) return { error: null };
 
-  // Fetch room host and remaining players before deleting so host transfers safely
-  const { data: roomData } = await supabase
-    .from('rooms')
-    .select('id, host_id')
-    .eq('id', roomId)
-    .maybeSingle();
+  const { error } = await supabase.rpc('leave_room', {
+    p_room_id: roomId,
+  });
 
-  const { error } = await supabase
-    .from('room_players')
-    .delete()
-    .eq('room_id', roomId)
-    .eq('user_id', userId);
-
-  if (error) {
-    return { error: new Error(error.message) };
-  }
-
-  if (roomData && roomData.host_id === userId) {
-    const { data: remaining } = await supabase
-      .from('room_players')
-      .select('user_id')
-      .eq('room_id', roomId)
-      .order('joined_at', { ascending: true });
-
-    if (remaining && remaining.length > 0) {
-      const nextHostId = remaining[0].user_id;
-      await Promise.all([
-        supabase
-          .from('room_players')
-          .update({ is_host: true })
-          .eq('room_id', roomId)
-          .eq('user_id', nextHostId),
-        supabase
-          .from('rooms')
-          .update({ host_id: nextHostId })
-          .eq('id', roomId),
-      ]);
-    } else {
-      await supabase.from('rooms').delete().eq('id', roomId);
-    }
-  }
-
-  return { error: null };
+  return { error: error ? new Error(error.message) : null };
 }
 
 export async function kickPlayer(
@@ -616,6 +578,8 @@ export async function returnRoomToLobby(
   roomId: string,
 ): Promise<{ error: Error | null }> {
   if (!isSupabaseConfigured || !supabase) return { error: null };
+
+  await supabase.from('votes').delete().eq('room_id', roomId);
 
   const { error } = await supabase
     .from('rooms')

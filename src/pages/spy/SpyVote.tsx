@@ -74,9 +74,16 @@ export function SpyVote({
   useWakeLock();
   const isTie = mode === 'tie';
   const displayedCandidates = liveCandidates && liveCandidates.length > 0 ? liveCandidates : CANDIDATES;
-  const [selectedId, setSelectedId] = useState<string>('khalid');
+  const isLiveVote = Boolean(liveCandidates && liveCandidates.length > 0);
+  const [selectedId, setSelectedId] = useState<string>(isLiveVote ? '' : 'khalid');
   const [submitted, setSubmitted] = useState(false);
   const isSubmitted = hasVotedOverride ?? submitted;
+  const hasValidSelection = Boolean(
+    selectedId &&
+      displayedCandidates.some(
+        (c) => c.id === selectedId && !c.isSelf && (!isTie || c.isTied),
+      ),
+  );
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -256,7 +263,7 @@ export function SpyVote({
           <div className="spy-footer__inner">
             <PrimaryCTA
               label={isSubmitted ? 'بانتظار بقية الأصوات...' : 'تأكيد التصويت'}
-              variant={isSubmitted ? 'waiting' : 'default'}
+              variant={isSubmitted || (isLiveVote && !hasValidSelection) ? 'waiting' : 'default'}
               onClick={handleConfirmVote}
             />
 
