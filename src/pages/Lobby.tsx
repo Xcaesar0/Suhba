@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { Toast } from '../components/Toast';
 import {
@@ -18,6 +18,7 @@ import slidersLobbyIcon from '../assets/icons/sliders-lobby.svg';
 import shareIcon from '../assets/icons/share.svg';
 import qrLobbyIcon from '../assets/icons/qr-lobby.svg';
 import copyLobbyIcon from '../assets/icons/copy-lobby.svg';
+import checkToastIcon from '../assets/icons/check-toast.svg';
 import crownIcon from '../assets/icons/crown.svg';
 import moreLobbyIcon from '../assets/icons/more-lobby.svg';
 import readyCheckIcon from '../assets/icons/ready-check.svg';
@@ -119,6 +120,8 @@ export function Lobby({
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [pendingKick, setPendingKick] = useState<LobbyPlayer | null>(null);
+  const [codeCopied, setCodeCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [settings, setSettings] = useState<SpyGameSettings>(
     () =>
       liveSettings ?? {
@@ -183,6 +186,14 @@ export function Lobby({
 
   const showToast = (msg: string) => setToastMessage(msg);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopyCode = async () => {
     const raw = roomCode.replace(/\s+/g, '');
     try {
@@ -190,6 +201,14 @@ export function Lobby({
     } catch {
       // ignore clipboard restrictions in headless/sandbox environments
     }
+    setCodeCopied(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCodeCopied(false);
+      copyTimerRef.current = null;
+    }, 1800);
     showToast('تم نسخ الرمز');
   };
 
@@ -402,11 +421,18 @@ export function Lobby({
             <div className="lobby-invite-btns">
               <button
                 type="button"
-                className="lobby-mini-btn"
+                className={`lobby-mini-btn ${codeCopied ? 'lobby-mini-btn--emerald' : ''}`}
                 onClick={handleCopyCode}
                 aria-label="نسخ رمز الغرفة"
+                data-copied={codeCopied ? 'true' : 'false'}
               >
-                <img src={copyLobbyIcon} alt="" width={15} height={15} aria-hidden="true" />
+                <img
+                  src={codeCopied ? checkToastIcon : copyLobbyIcon}
+                  alt=""
+                  width={15}
+                  height={15}
+                  aria-hidden="true"
+                />
               </button>
               <button
                 type="button"
