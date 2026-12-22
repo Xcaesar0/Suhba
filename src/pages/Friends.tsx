@@ -1,5 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Toast } from '../components/Toast';
+import { isSupabaseConfigured } from '../lib/supabase';
+import {
+  fetchFriendsAndRequests,
+  findProfileByFriendCode,
+  respondToFriendRequest,
+  subscribeToFriendships,
+} from '../lib/social';
 import arrowBackIcon from '../assets/icons/arrow-back-rtl.svg';
 import declineXIcon from '../assets/icons/decline-x.svg';
 import moreIcon from '../assets/icons/more.svg';
@@ -41,34 +48,92 @@ const STATUS_LABEL: Record<FriendItem['status'], string> = {
 };
 
 export interface FriendsProps {
+  currentUserId?: string;
   onBack: () => void;
   onOpenPublicProfile: (userId: string, state: 'add' | 'sent' | 'friend') => void;
 }
 
-export function Friends({ onBack, onOpenPublicProfile }: FriendsProps) {
+export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsProps) {
+  const isLive = isSupabaseConfigured && Boolean(currentUserId);
   const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
   const [idQuery, setIdQuery] = useState('');
-  const [requests, setRequests] = useState<FriendRequest[]>(INITIAL_REQUESTS);
-  const [friends, setFriends] = useState<FriendItem[]>(INITIAL_FRIENDS);
+  const [requests, setRequests] = useState<FriendRequest[]>(isLive ? [] : INITIAL_REQUESTS);
+  const [friends, setFriends] = useState<FriendItem[]>(isLive ? [] : INITIAL_FRIENDS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLive || !currentUserId) return;
+    let active = true;
+
+    const load = async () => {
+      const data = await fetchFriendsAndRequests(currentUserId);
+      if (!active) return;
+      setRequests(
+        data.incomingRequests.map((r) => ({
+          id: r.friendshipId,
+          name: r.profile.display_name || 'لاعب',
+          initial: (r.profile.display_name || 'ل').trim().charAt(0),
+          userId: r.profile.friend_code || r.profile.id,
+        })),
+      );
+      setFriends(
+        data.friends.map((f) => ({
+          id: f.friendshipId,
+          name: f.profile.display_name || 'لاعب',
+          initial: (f.profile.display_name || 'ل').trim().charAt(0),
+          userId: f.profile.friend_code || f.profile.id,
+          status: f.status,
+        })),
+      );
+    };
+
+    void load();
+    const unsub = subscribeToFriendships(currentUserId, () => {
+      void load();
+    });
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [isLive, currentUserId]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 2000);
   };
 
-  const handleAddById = (e: FormEvent) => {
+  const handleAddById = async (e: FormEvent) => {
     e.preventDefault();
     const cleaned = idQuery.replace(/\D/g, '').trim();
     if (!cleaned) {
       showToast('أدخل رقم المعرّف أولاً');
       return;
     }
+
+    if (isLive) {
+      const { profile, error } = await findProfileByFriendCode(cleaned);
+      if (error || !profile) {
+        showToast(error || 'لم يتم العثور على لاعب بهذا المعرّف');
+        return;
+      }
+      setIdQuery('');
+      onOpenPublicProfile(profile.friend_code || profile.id, 'add');
+      return;
+    }
+
     setIdQuery('');
     showToast(`تم إرسال طلب صداقة إلى ${cleaned}`);
   };
 
-  const handleAccept = (req: FriendRequest) => {
+  const handleAccept = async (req: FriendRequest) => {
+    if (isLive) {
+      const res = await respondToFriendRequest(req.id, true);
+      if (!res.ok) {
+        showToast(res.error || 'تعذر قبول الطلب');
+        return;
+      }
+    }
     setRequests((prev) => prev.filter((r) => r.id !== req.id));
     setFriends((prev) => [
       { id: req.id, name: req.name, initial: req.initial, userId: req.userId, status: 'online' },
@@ -77,7 +142,14 @@ export function Friends({ onBack, onOpenPublicProfile }: FriendsProps) {
     showToast(`تم قبول صداقة ${req.name}`);
   };
 
-  const handleDecline = (req: FriendRequest) => {
+  const handleDecline = async (req: FriendRequest) => {
+    if (isLive) {
+      const res = await respondToFriendRequest(req.id, false);
+      if (!res.ok) {
+        showToast(res.error || 'تعذر رفض الطلب');
+        return;
+      }
+    }
     setRequests((prev) => prev.filter((r) => r.id !== req.id));
     showToast('تم رفض الطلب');
   };

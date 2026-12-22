@@ -497,9 +497,14 @@ export default function App() {
   if (pathname === '/profile/friends') {
     return (
       <Friends
+        currentUserId={user?.id}
         onBack={() => navigate('/profile')}
-        onOpenPublicProfile={(_userId, state) =>
-          navigate(`/profile/public?state=${state}`)
+        onOpenPublicProfile={(targetId, state) =>
+          navigate(
+            isSupabaseConfigured && user?.id
+              ? `/profile/public?id=${encodeURIComponent(targetId)}`
+              : `/profile/public?state=${state}`,
+          )
         }
       />
     );
@@ -507,11 +512,14 @@ export default function App() {
 
   if (pathname === '/profile/public') {
     const params = new URLSearchParams(search);
+    const idParam = params.get('id') || undefined;
     const st = params.get('state');
     const initialState: FriendshipState =
       st === 'sent' ? 'sent' : st === 'friend' ? 'friend' : 'add';
     return (
       <PublicProfile
+        profileLookupId={idParam}
+        currentUserId={user?.id}
         initialState={initialState}
         onBack={() => {
           if (window.history.length > 1) {

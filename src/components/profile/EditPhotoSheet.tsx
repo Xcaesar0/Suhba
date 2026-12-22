@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import chevronLeftIcon from '../../assets/icons/chevron-left-rtl.svg';
 import uploadImageIcon from '../../assets/icons/upload-image.svg';
@@ -10,9 +10,11 @@ export interface EditPhotoSheetProps {
   open: boolean;
   isGuest: boolean;
   initial: string;
+  avatarUrl?: string | null;
   hasPhoto?: boolean;
   onClose: () => void;
   onUploadDevice: () => void;
+  onFileSelected?: (file: File) => void;
   onSyncGoogle?: () => void;
   onRemovePhoto: () => void;
 }
@@ -21,11 +23,14 @@ export function EditPhotoSheet({
   open,
   isGuest,
   initial,
+  avatarUrl,
   onClose,
   onUploadDevice,
+  onFileSelected,
   onSyncGoogle,
   onRemovePhoto,
 }: EditPhotoSheetProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,7 +78,14 @@ export function EditPhotoSheet({
           className={`photo-sheet__avatar-ring ${isGuest ? 'rim-subtle' : 'photo-sheet__avatar-ring--emerald'}`}
         >
           <div className={`photo-sheet__avatar ${isGuest ? 'photo-sheet__avatar--guest' : ''}`}>
-            {isGuest ? (
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt=""
+                referrerPolicy="no-referrer"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+              />
+            ) : isGuest ? (
               <img src={userIcon} alt="" width={30} height={30} aria-hidden="true" />
             ) : (
               <span className="photo-sheet__avatar-letter">{initial}</span>
@@ -81,12 +93,27 @@ export function EditPhotoSheet({
           </div>
         </div>
 
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file && onFileSelected) onFileSelected(file);
+          }}
+        />
+
         {/* Options Card — Per note 63:718, Guest sees upload + remove only (NO Google sync) */}
         <div className="photo-sheet__options rim-card">
           <button
             type="button"
             className="photo-sheet__option"
-            onClick={onUploadDevice}
+            onClick={() => {
+              if (onFileSelected) fileInputRef.current?.click();
+              else onUploadDevice();
+            }}
           >
             <span className="photo-sheet__option-main">
               <span className="photo-sheet__option-badge rim-emerald" aria-hidden="true">

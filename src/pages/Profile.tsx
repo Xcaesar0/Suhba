@@ -5,6 +5,16 @@ import { EditPhotoSheet } from '../components/profile/EditPhotoSheet';
 import { Toast } from '../components/Toast';
 import type { AuthUser } from '../components/AuthModal';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  removeAvatar,
+  syncGoogleAvatar,
+  updateDisplayName,
+  uploadAvatar,
+} from '../lib/profile';
+import {
+  fetchFriendsAndRequests,
+  subscribeToFriendships,
+} from '../lib/social';
 import userIcon from '../assets/icons/user.svg';
 import shareIcon from '../assets/icons/share.svg';
 import cameraIcon from '../assets/icons/camera.svg';
@@ -68,40 +78,72 @@ export function Profile({
   const isSignedIn = Boolean(user);
   const [profileStats, setProfileStats] = useState<{
     displayName: string | null;
+    avatarUrl: string | null;
+    friendCode: string | null;
     gamesPlayed: number;
     wins: number;
+  } | null>(null);
+  const [liveFriendsPreview, setLiveFriendsPreview] = useState<{
+    initials: string[];
+    requestsCount: number;
   } | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !user?.id) {
       setProfileStats(null);
+      setLiveFriendsPreview(null);
       return;
     }
     let cancelled = false;
     supabase
       .from('profiles')
-      .select('display_name, games_played, wins')
+      .select('display_name, avatar_url, friend_code, games_played, wins')
       .eq('id', user.id)
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled || !data) return;
         setProfileStats({
           displayName: data.display_name || null,
+          avatarUrl: data.avatar_url || null,
+          friendCode: data.friend_code || null,
           gamesPlayed: data.games_played ?? 0,
           wins: data.wins ?? 0,
         });
       });
+
+    const loadSocial = async () => {
+      const { friends, incomingRequests } = await fetchFriendsAndRequests(user.id!);
+      if (cancelled) return;
+      setLiveFriendsPreview({
+        initials: friends.slice(0, 3).map((f) => (f.profile.display_name || 'ل').trim().charAt(0)),
+        requestsCount: incomingRequests.length,
+      });
+    };
+
+    void loadSocial();
+    const unsub = subscribeToFriendships(user.id, () => {
+      void loadSocial();
+    });
+
     return () => {
       cancelled = true;
+      unsub();
     };
   }, [user?.id]);
 
   const isLiveProfile = isSupabaseConfigured && Boolean(user?.id);
   const displayName = profileStats?.displayName?.trim() || user?.name?.trim() || 'زائر';
+  const avatarUrl = profileStats?.avatarUrl ?? user?.avatarUrl ?? null;
   const initial = displayName.charAt(0);
-  const userId = user?.id ? user.id.replace(/-/g, '').slice(0, 6).toUpperCase() : '492081';
+  const userId = profileStats?.friendCode || (user?.id ? user.id.replace(/-/g, '').slice(0, 6).toUpperCase() : '492081');
   const gamesPlayedValue = profileStats ? profileStats.gamesPlayed : isLiveProfile ? 0 : 24;
   const winsValue = profileStats ? profileStats.wins : isLiveProfile ? 0 : 11;
+  const previewInitials = isLiveProfile
+    ? (liveFriendsPreview?.initials ?? [])
+    : ['ف', 'ن', 'خ'];
+  const previewRequestsCount = isLiveProfile
+    ? (liveFriendsPreview?.requestsCount ?? 0)
+    : 2;
 
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [editNameOpen, setEditNameOpen] = useState(false);
@@ -142,7 +184,7 @@ export function Profile({
   };
 
   const handleShareProfile = async () => {
-    const profileId = user?.id ?? userId;
+    const profileId = profileStats?.friendCode || user?.id || userId;
     const url = `${window.location.origin}/profile/public?id=${encodeURIComponent(profileId)}`;
     if (navigator.share) {
       try {
@@ -170,12 +212,8 @@ export function Profile({
     setSavingName(true);
 
     if (isSupabaseConfigured && supabase && user?.id) {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ display_name: trimmed })
-        .eq('id', user.id);
-
-      if (error) {
+      const res = await updateDisplayName(user.id, trimmed);
+      if (!res.ok) {
         setSavingName(false);
         showToast('تعذر تحديث الاسم، حاول مرة أخرى');
         return;
@@ -185,7 +223,13 @@ export function Profile({
     setProfileStats((prev) =>
       prev
         ? { ...prev, displayName: trimmed }
-        : { displayName: trimmed, gamesPlayed: gamesPlayedValue, wins: winsValue },
+        : {
+            displayName: trimmed,
+            avatarUrl,
+            friendCode: null,
+            gamesPlayed: gamesPlayedValue,
+            wins: winsValue,
+          },
     );
 
     if (user) {
@@ -236,7 +280,14 @@ export function Profile({
                 aria-label="تغيير الصورة"
               >
                 <div className={`profile-avatar ${isSignedIn ? 'profile-avatar--signed' : ''}`}>
-                  {isSignedIn ? (
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                    />
+                  ) : isSignedIn ? (
                     <span className="profile-avatar__letter">{initial}</span>
                   ) : (
                     <img src={userIcon} alt="" width={34} height={34} aria-hidden="true" />
@@ -330,12 +381,23 @@ export function Profile({
 
                 <div className="profile-friends-card__preview">
                   <div className="profile-friends-card__meta">
-                    <div className="profile-avatar-stack" aria-hidden="true">
-                      <span className="profile-stack-avatar profile-stack-avatar--1">ف</span>
-                      <span className="profile-stack-avatar profile-stack-avatar--2">ن</span>
-                      <span className="profile-stack-avatar profile-stack-avatar--3">خ</span>
-                    </div>
-                    <span className="profile-requests-badge rim-emerald">2 طلبات</span>
+                    {previewInitials.length > 0 && (
+                      <div className="profile-avatar-stack" aria-hidden="true">
+                        {previewInitials.map((ch, idx) => (
+                          <span
+                            key={`${ch}-${idx}`}
+                            className={`profile-stack-avatar profile-stack-avatar--${idx + 1}`}
+                          >
+                            {ch}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {previewRequestsCount > 0 && (
+                      <span className="profile-requests-badge rim-emerald">
+                        {previewRequestsCount} {previewRequestsCount === 1 ? 'طلب' : 'طلبات'}
+                      </span>
+                    )}
                   </div>
                   <img
                     src={chevronLeftIcon}
@@ -556,20 +618,76 @@ export function Profile({
 
       <EditPhotoSheet
         open={photoSheetOpen}
-        isGuest={!isSignedIn}
+        isGuest={!isSignedIn || user?.mode === 'guest'}
         initial={initial}
+        avatarUrl={avatarUrl}
         onClose={() => setPhotoSheetOpen(false)}
         onUploadDevice={() => {
           setPhotoSheetOpen(false);
           showToast('تم اختيار الصورة (تجريبي)');
         }}
+        onFileSelected={(file) => {
+          setPhotoSheetOpen(false);
+          if (!isLiveProfile || !user?.id) {
+            showToast('تم اختيار الصورة (تجريبي)');
+            return;
+          }
+          void (async () => {
+            const res = await uploadAvatar(user.id!, file);
+            if (!res.ok || !res.url) {
+              showToast(res.error || 'تعذر رفع الصورة');
+              return;
+            }
+            setProfileStats((prev) =>
+              prev
+                ? { ...prev, avatarUrl: res.url }
+                : { displayName, avatarUrl: res.url, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
+            );
+            onUpdateUser?.({ ...user, avatarUrl: res.url });
+            showToast('تم تحديث الصورة');
+          })();
+        }}
         onSyncGoogle={() => {
           setPhotoSheetOpen(false);
-          showToast('تمت المزامنة من Google');
+          if (!isLiveProfile || !user?.id) {
+            showToast('تمت المزامنة من Google');
+            return;
+          }
+          void (async () => {
+            const res = await syncGoogleAvatar(user.id!);
+            if (!res.ok || !res.url) {
+              showToast(res.error || 'تعذرت المزامنة من Google');
+              return;
+            }
+            setProfileStats((prev) =>
+              prev
+                ? { ...prev, avatarUrl: res.url }
+                : { displayName, avatarUrl: res.url, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
+            );
+            onUpdateUser?.({ ...user, avatarUrl: res.url });
+            showToast('تمت المزامنة من Google');
+          })();
         }}
         onRemovePhoto={() => {
           setPhotoSheetOpen(false);
-          showToast('تم حذف الصورة');
+          if (!isLiveProfile || !user?.id) {
+            showToast('تم حذف الصورة');
+            return;
+          }
+          void (async () => {
+            const res = await removeAvatar(user.id!);
+            if (!res.ok) {
+              showToast(res.error || 'تعذر حذف الصورة');
+              return;
+            }
+            setProfileStats((prev) =>
+              prev
+                ? { ...prev, avatarUrl: null }
+                : { displayName, avatarUrl: null, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
+            );
+            onUpdateUser?.({ ...user, avatarUrl: null });
+            showToast('تم حذف الصورة');
+          })();
         }}
       />
 
