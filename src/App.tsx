@@ -693,7 +693,13 @@ export default function App() {
       <Home
         username={user?.name ?? 'زائر'}
         avatarUrl={user?.avatarUrl}
-        onOpenAuth={() => setAuthOpen(true)}
+        onOpenAuth={() => {
+          if (user) {
+            navigate('/profile');
+          } else {
+            setAuthOpen(true);
+          }
+        }}
         onOpenNotifications={() => {
           // Notifications trigger stub
         }}

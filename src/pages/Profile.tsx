@@ -385,10 +385,12 @@ export function Profile({
                     <img src={copyIdIcon} alt="" width={11} height={11} aria-hidden="true" />
                   </button>
 
-                  <span className="profile-google-pill rim-subtle">
-                    <img src={googleMonoIcon} alt="" width={11} height={11} aria-hidden="true" />
-                    <span>Google</span>
-                  </span>
+                  {user?.mode === 'google' && (
+                    <span className="profile-google-pill rim-subtle">
+                      <img src={googleMonoIcon} alt="" width={11} height={11} aria-hidden="true" />
+                      <span>Google</span>
+                    </span>
+                  )}
                 </div>
               ) : (
                 <span className="profile-guest-pill rim-subtle">حساب ضيف</span>
