@@ -15,6 +15,7 @@ import type { SpyWinner } from './pages/spy/SpyResults';
 import type { FriendshipState } from './pages/PublicProfile';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AUTH_STORAGE_KEY, signOut as supabaseSignOut } from './lib/auth';
+import { initPwaInstallListeners } from './hooks/usePwaInstall';
 import {
   createRoom,
   joinRoomByCode,
@@ -170,6 +171,14 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [globalToast, setGlobalToast] = useState<string | null>(null);
+  const [globalToastType, setGlobalToastType] = useState<'error' | 'success'>('error');
+
+  useEffect(() => {
+    return initPwaInstallListeners(() => {
+      setGlobalToastType('success');
+      setGlobalToast('تم تثبيت تطبيق صحبة بنجاح');
+    });
+  }, []);
   const [pendingAction, setPendingAction] = useState<
     | { type: 'create'; gameId: string }
     | { type: 'join'; code: string }
@@ -193,6 +202,7 @@ export default function App() {
       const msg = sessionStorage.getItem(KICKED_TOAST_KEY);
       if (msg) {
         sessionStorage.removeItem(KICKED_TOAST_KEY);
+        setGlobalToastType('error');
         setGlobalToast(msg);
       }
     } catch {
@@ -303,6 +313,7 @@ export default function App() {
       if (room) {
         navigate(`/lobby?code=${room.code}`);
       } else if (error) {
+        setGlobalToastType('error');
         setGlobalToast(error.message);
       } else {
         navigate(`/lobby?code=${code}`);
@@ -697,7 +708,7 @@ export default function App() {
 
       {globalToast && (
         <div className="lobby-toast-wrap">
-          <Toast type="error" message={globalToast} />
+          <Toast type={globalToastType} message={globalToast} />
         </div>
       )}
     </>

@@ -8286,6 +8286,65 @@ a:focus:not(:focus-visible),
 }
 
 /* ============================================================================
+   iOS Safari Add to Home Screen Sheet (Pure #000000 + directional .rim-*)
+   ============================================================================ */
+.ios-install-sheet {
+  gap: 16px;
+}
+
+.ios-install-title {
+  font-size: 18px;
+}
+
+.ios-install-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.ios-install-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #16181a 0%, #0e0f11 100%);
+}
+
+.ios-install-num {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(11, 43, 33, 0.92);
+  color: #6ee7b7;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ios-install-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e5e7eb;
+  text-align: right;
+}
+
+.ios-install-text strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* ============================================================================
    Dev Preview Layout (/__dev/components)
    ============================================================================ */
 .dev-shell {

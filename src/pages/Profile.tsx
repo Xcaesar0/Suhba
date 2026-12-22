@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { EditPhotoSheet } from '../components/profile/EditPhotoSheet';
+import { IosInstallSheet } from '../components/IosInstallSheet';
 import { Toast } from '../components/Toast';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser } from '../components/AuthModal';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import {
@@ -48,14 +50,6 @@ function readBoolPref(key: string, fallback: boolean): boolean {
   } catch {
     return fallback;
   }
-}
-
-function isStandalonePWA(): boolean {
-  if (typeof window === 'undefined') return false;
-  return (
-    window.matchMedia?.('(display-mode: standalone)').matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
 }
 
 export interface ProfileProps {
@@ -154,8 +148,10 @@ export function Profile({
   const [notifInvites, setNotifInvites] = useState(() => readBoolPref(NOTIF_INVITES_KEY, true));
   const [notifUpdates, setNotifUpdates] = useState(() => readBoolPref(NOTIF_UPDATES_KEY, false));
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { isInstalled, iosSheetOpen, setIosSheetOpen, promptInstall } =
+    usePwaInstall();
 
-  const showPwaBanner = !isStandalonePWA();
+  const showPwaBanner = !isInstalled;
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -241,8 +237,13 @@ export function Profile({
     showToast('تم تحديث الاسم');
   };
 
-  const handleInstallPWA = () => {
-    showToast('يمكنك التثبيت من قائمة المتصفح');
+  const handleInstallPWA = async () => {
+    const outcome = await promptInstall();
+    if (outcome === 'accepted') {
+      showToast('تم تثبيت تطبيق صحبة بنجاح');
+    } else if (outcome === 'unavailable') {
+      showToast('للتثبيت، افتح قائمة المتصفح (⋮) واختر تثبيت التطبيق');
+    }
   };
 
   return (
@@ -458,7 +459,9 @@ export function Profile({
               <button
                 type="button"
                 className="profile-pwa-btn"
-                onClick={handleInstallPWA}
+                onClick={() => {
+                  void handleInstallPWA();
+                }}
               >
                 تثبيت
               </button>
@@ -755,6 +758,11 @@ export function Profile({
           </div>
         </div>
       )}
+
+      <IosInstallSheet
+        open={iosSheetOpen}
+        onClose={() => setIosSheetOpen(false)}
+      />
 
       {toastMessage && (
         <div className="lobby-toast-wrap">
