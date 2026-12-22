@@ -9,23 +9,25 @@ import roleSpyIcon from '../../assets/icons/role-spy.svg';
 
 export type SpyWinner = 'citizens' | 'spy';
 
+export interface SummaryPlayer {
+  id: string;
+  name: string;
+  initial: string;
+  isSpy: boolean;
+}
+
 export interface SpyResultsProps {
   winner: SpyWinner;
   isHost: boolean;
   category?: string;
   secretWord?: string;
   spyName?: string;
+  winReason?: string | null;
+  livePlayers?: SummaryPlayer[];
   roomCode?: string;
   onNewRound: () => void;
   onBackToLobby: () => void;
   onLeaveRoom: () => void;
-}
-
-interface SummaryPlayer {
-  id: string;
-  name: string;
-  initial: string;
-  isSpy: boolean;
 }
 
 const SUMMARY_PLAYERS: SummaryPlayer[] = [
@@ -41,12 +43,15 @@ export function SpyResults({
   category = 'مشاهير',
   secretWord = 'محمد صلاح',
   spyName = 'خالد',
+  winReason,
+  livePlayers,
   roomCode = '482 910',
   onNewRound,
   onBackToLobby,
   onLeaveRoom,
 }: SpyResultsProps) {
   const isCitizensWin = winner === 'citizens';
+  const displayedPlayers = livePlayers && livePlayers.length > 0 ? livePlayers : SUMMARY_PLAYERS;
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -123,9 +128,10 @@ export function SpyResults({
                 isCitizensWin ? 'results-reason--citizens' : 'results-reason--spy'
               }`}
             >
-              {isCitizensWin
-                ? 'تم كشف جميع الجواسيس وفشل التخمين الأخير'
-                : 'نجح الجاسوس في تخمين الكلمة السرية الصحيحة!'}
+              {winReason ||
+                (isCitizensWin
+                  ? 'تم كشف جميع الجواسيس وفشل التخمين الأخير'
+                  : 'نجح الجاسوس في تخمين الكلمة السرية الصحيحة!')}
             </p>
           </div>
 
@@ -155,7 +161,7 @@ export function SpyResults({
           <section className="results-players" aria-label="أدوار اللاعبين">
             <h3 className="results-section-label">أدوار اللاعبين</h3>
             <div className="results-players__list">
-              {SUMMARY_PLAYERS.map((player, idx) => (
+              {displayedPlayers.map((player, idx) => (
                 <div key={player.id} className="results-player-wrap">
                   <div className="results-player-row">
                     <div className="results-player-info">
@@ -185,7 +191,7 @@ export function SpyResults({
                       {player.isSpy ? 'جاسوس' : 'مواطن'}
                     </span>
                   </div>
-                  {idx < SUMMARY_PLAYERS.length - 1 && (
+                  {idx < displayedPlayers.length - 1 && (
                     <div className="vote-hairline" aria-hidden="true" />
                   )}
                 </div>

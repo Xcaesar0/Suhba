@@ -11,18 +11,7 @@ import checkVoteIcon from '../../assets/icons/check-vote.svg';
 
 export type VoteStateMode = 'normal' | 'tie';
 
-export interface SpyVoteProps {
-  mode: VoteStateMode;
-  isHost: boolean;
-  category?: string;
-  secretWord?: string;
-  roomCode?: string;
-  onRevealResults: () => void;
-  onLeaveRoom: () => void;
-  onBackToLobby: () => void;
-}
-
-interface Candidate {
+export interface VoteCandidate {
   id: string;
   name: string;
   initial: string;
@@ -31,7 +20,24 @@ interface Candidate {
   liveDots: number;
 }
 
-const CANDIDATES: Candidate[] = [
+export interface SpyVoteProps {
+  mode: VoteStateMode;
+  isHost: boolean;
+  category?: string;
+  secretWord?: string;
+  roomCode?: string;
+  liveCandidates?: VoteCandidate[];
+  liveVotedCount?: number;
+  liveTotalVoters?: number;
+  hasVotedOverride?: boolean;
+  isCurrentPlayerSpy?: boolean;
+  onCastVoteOverride?: (targetId: string) => void;
+  onRevealResults: () => void;
+  onLeaveRoom: () => void;
+  onBackToLobby: () => void;
+}
+
+const CANDIDATES: VoteCandidate[] = [
   { id: 'saad', name: 'سعد', initial: 'س', isTied: true, liveDots: 1 },
   { id: 'noura', name: 'نورة', initial: 'ن', isTied: false, liveDots: 0 },
   { id: 'khalid', name: 'خالد', initial: 'خ', isTied: true, liveDots: 2 },
@@ -44,14 +50,22 @@ export function SpyVote({
   category = 'مشاهير',
   secretWord = 'محمد صلاح',
   roomCode = '482 910',
+  liveCandidates,
+  liveVotedCount,
+  liveTotalVoters,
+  hasVotedOverride,
+  isCurrentPlayerSpy = false,
+  onCastVoteOverride,
   onRevealResults,
   onLeaveRoom,
   onBackToLobby,
 }: SpyVoteProps) {
   useWakeLock();
   const isTie = mode === 'tie';
+  const displayedCandidates = liveCandidates && liveCandidates.length > 0 ? liveCandidates : CANDIDATES;
   const [selectedId, setSelectedId] = useState<string>('khalid');
   const [submitted, setSubmitted] = useState(false);
+  const isSubmitted = hasVotedOverride ?? submitted;
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -70,21 +84,28 @@ export function SpyVote({
     setTimeout(() => setToastMessage(null), 2000);
   };
 
-  const votedCount = submitted ? 4 : 3;
+  const votedCount = liveVotedCount ?? (isSubmitted ? 4 : 3);
+  const totalVoters = liveTotalVoters ?? displayedCandidates.length;
 
-  const isCandidateSelectable = (c: Candidate) => {
+  const isCandidateSelectable = (c: VoteCandidate) => {
     if (c.isSelf) return false;
     if (isTie && !c.isTied) return false;
     return true;
   };
 
-  const handleSelect = (c: Candidate) => {
-    if (submitted || !isCandidateSelectable(c)) return;
+  const handleSelect = (c: VoteCandidate) => {
+    if (isSubmitted || !isCandidateSelectable(c)) return;
     setSelectedId(c.id);
   };
 
   const handleConfirmVote = () => {
-    if (!selectedId || submitted) return;
+    const selectedCandidate = displayedCandidates.find((c) => c.id === selectedId);
+    if (!selectedCandidate || !isCandidateSelectable(selectedCandidate) || isSubmitted) return;
+    if (onCastVoteOverride) {
+      onCastVoteOverride(selectedCandidate.id);
+      showToast('تم تسجيل صوتك');
+      return;
+    }
     setSubmitted(true);
     showToast('تم تسجيل صوتك');
   };
@@ -121,7 +142,7 @@ export function SpyVote({
             <div className="vote-header__row">
               <h2 className="vote-heading">صوّتوا لكشف الجاسوس</h2>
               <span className="vote-progress-pill rim-emerald">
-                {votedCount}/4 صوّتوا
+                {votedCount}/{totalVoters} صوّتوا
               </span>
             </div>
 
@@ -134,7 +155,7 @@ export function SpyVote({
           </div>
 
           <div className="vote-list" role="radiogroup" aria-label="اللاعبون">
-            {CANDIDATES.map((candidate, idx) => {
+            {displayedCandidates.map((candidate, idx) => {
               const selectable = isCandidateSelectable(candidate);
               const isSelected = selectable && selectedId === candidate.id;
               const disabledNote = candidate.isSelf
@@ -144,8 +165,8 @@ export function SpyVote({
                   : null;
               const showHairline =
                 !isSelected &&
-                idx < CANDIDATES.length - 1 &&
-                selectedId !== CANDIDATES[idx + 1]?.id;
+                idx < displayedCandidates.length - 1 &&
+                selectedId !== displayedCandidates[idx + 1]?.id;
 
               return (
                 <div key={candidate.id} className="vote-row-wrap">
@@ -153,8 +174,8 @@ export function SpyVote({
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    aria-disabled={!selectable || submitted}
-                    disabled={!selectable || submitted}
+                    aria-disabled={!selectable || isSubmitted}
+                    disabled={!selectable || isSubmitted}
                     className={`vote-card ${isSelected ? 'vote-card--selected' : ''} ${
                       !selectable ? 'vote-card--disabled' : ''
                     }`}
@@ -215,7 +236,7 @@ export function SpyVote({
           </div>
 
           <div className="vote-hold-wrap">
-            <HoldToViewPill secretWord={secretWord} />
+            <HoldToViewPill secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord} />
           </div>
         </main>
 
@@ -223,8 +244,8 @@ export function SpyVote({
         <footer className="spy-footer">
           <div className="spy-footer__inner">
             <PrimaryCTA
-              label={submitted ? 'بانتظار بقية الأصوات...' : 'تأكيد التصويت'}
-              variant={submitted ? 'waiting' : 'default'}
+              label={isSubmitted ? 'بانتظار بقية الأصوات...' : 'تأكيد التصويت'}
+              variant={isSubmitted ? 'waiting' : 'default'}
               onClick={handleConfirmVote}
             />
 

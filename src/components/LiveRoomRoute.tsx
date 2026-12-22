@@ -1,0 +1,483 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { AuthUser } from './AuthModal';
+import { Lobby, type LobbyPlayer } from '../pages/Lobby';
+import { SpyReveal } from '../pages/spy/SpyReveal';
+import { SpyQuestioning, type TurnPlayer } from '../pages/spy/SpyQuestioning';
+import { SpyVote, type VoteCandidate } from '../pages/spy/SpyVote';
+import { SpyGuess, type GuessRoleView } from '../pages/spy/SpyGuess';
+import { SpyResults, type SummaryPlayer } from '../pages/spy/SpyResults';
+import {
+  clearStoredActiveRoom,
+  fetchRoomPlayers,
+  fetchRoomSnapshot,
+  fetchRoomVotes,
+  formatRoomCode,
+  joinRoomByCode,
+  kickPlayer,
+  leaveRoom,
+  returnRoomToLobby,
+  setStoredActiveRoom,
+  subscribeToRoom,
+  togglePlayerReady,
+  updateRoomSettings,
+  type RoomPlayerRecord,
+  type RoomRecord,
+  type RoomStatus,
+  type VoteRecord,
+} from '../lib/rooms';
+import {
+  advanceQuestioningTurn,
+  castVote,
+  judgeSpyGuess,
+  moveToQuestioning,
+  moveToVoting,
+  startSpyRound,
+  tallyVotesAndAdvance,
+} from '../lib/spyGame';
+
+export interface LiveRoomRouteProps {
+  roomCode: string;
+  currentPath: string;
+  user: AuthUser | null;
+  onRequireAuth: (pendingCode: string) => void;
+  onNavigate: (to: string) => void;
+}
+
+function pathForStatus(status: RoomStatus, code: string): string {
+  switch (status) {
+    case 'lobby':
+      return `/lobby?code=${code}`;
+    case 'reveal':
+      return `/game/spy/reveal?code=${code}`;
+    case 'questioning':
+      return `/game/spy/play?code=${code}`;
+    case 'voting':
+      return `/game/spy/vote?code=${code}`;
+    case 'tie_vote':
+      return `/game/spy/vote?code=${code}&state=tie`;
+    case 'guess':
+      return `/game/spy/guess?code=${code}`;
+    case 'results':
+      return `/game/spy/results?code=${code}`;
+    default:
+      return `/lobby?code=${code}`;
+  }
+}
+
+export function LiveRoomRoute({
+  roomCode,
+  currentPath,
+  user,
+  onRequireAuth,
+  onNavigate,
+}: LiveRoomRouteProps) {
+  const [room, setRoom] = useState<RoomRecord | null>(null);
+  const [players, setPlayers] = useState<RoomPlayerRecord[]>([]);
+  const [votes, setVotes] = useState<VoteRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) {
+      onRequireAuth(roomCode);
+      setLoading(false);
+      return;
+    }
+
+    const userId = user.id;
+    let active = true;
+    let unsubscribe = () => {};
+
+    const bootstrap = async () => {
+      setLoading(true);
+      setNotFound(false);
+
+      const snapshot = await fetchRoomSnapshot(roomCode);
+      if (!active) return;
+
+      if (!snapshot.room) {
+        clearStoredActiveRoom();
+        setNotFound(true);
+        setLoading(false);
+        return;
+      }
+
+      setStoredActiveRoom(snapshot.room.code);
+      setRoom(snapshot.room);
+      setVotes(snapshot.votes);
+
+      const isAlreadyMember = snapshot.players.some((p) => p.user_id === userId);
+      if (!isAlreadyMember) {
+        const joined = await joinRoomByCode(snapshot.room.code, {
+          id: userId,
+          name: user.name,
+          avatarUrl: user.avatarUrl ?? null,
+        });
+        if (!active) return;
+        setPlayers(joined.players);
+      } else {
+        setPlayers(snapshot.players);
+      }
+
+      unsubscribe = subscribeToRoom(snapshot.room.id, {
+        onRoomChange: (nextRoom) => {
+          if (!active) return;
+          setRoom(nextRoom);
+        },
+        onPlayersChange: () => {
+          void fetchRoomPlayers(snapshot.room!.id).then((nextPlayers) => {
+            if (!active) return;
+            setPlayers(nextPlayers);
+          });
+        },
+        onVotesChange: () => {
+          void fetchRoomVotes(snapshot.room!.id).then((nextVotes) => {
+            if (!active) return;
+            setVotes(nextVotes);
+          });
+        },
+      });
+
+      setLoading(false);
+    };
+
+    void bootstrap();
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [roomCode, user?.id]);
+
+  // Keep URL aligned with authoritative room.status
+  useEffect(() => {
+    if (!room) return;
+    const expected = pathForStatus(room.status, room.code);
+    const expectedPath = expected.split('?')[0];
+    if (currentPath !== expectedPath) {
+      onNavigate(expected);
+    }
+  }, [room?.status, room?.code, currentPath, onNavigate]);
+
+  // If the current player was kicked from the room, return home cleanly
+  useEffect(() => {
+    if (loading || !room || !user?.id) return;
+    if (players.length > 0 && !players.some((p) => p.user_id === user.id)) {
+      clearStoredActiveRoom();
+      onNavigate('/');
+    }
+  }, [loading, room, players, user?.id, onNavigate]);
+
+  const isHost = Boolean(room && user?.id && room.host_id === user.id);
+  const formattedCode = room ? formatRoomCode(room.code) : formatRoomCode(roomCode);
+  const round = room?.active_round ?? null;
+  const isSpy = Boolean(round && user?.id && round.spyIds.includes(user.id));
+
+  const lobbyPlayers: LobbyPlayer[] = useMemo(
+    () =>
+      players.map((p) => ({
+        id: p.user_id,
+        name: p.display_name,
+        initial: (p.display_name || 'ل').trim().charAt(0),
+        isHost: p.is_host,
+        isYou: p.user_id === user?.id,
+        ready: p.is_ready,
+      })),
+    [players, user?.id],
+  );
+
+  const turnOrderPlayers: TurnPlayer[] = useMemo(() => {
+    if (!round) return [];
+    const byId = new Map(players.map((p) => [p.user_id, p]));
+    return round.turnOrder
+      .map((id) => byId.get(id))
+      .filter((p): p is RoomPlayerRecord => Boolean(p))
+      .map((p) => ({
+        id: p.user_id,
+        name: p.display_name,
+        initial: (p.display_name || 'ل').trim().charAt(0),
+      }));
+  }, [round, players]);
+
+  const isTieRevote = room?.status === 'tie_vote';
+  const currentRoundVotes = useMemo(() => {
+    if (!round) return [];
+    return votes.filter(
+      (v) =>
+        v.round_number === round.roundNumber &&
+        v.is_tie_revote === isTieRevote,
+    );
+  }, [votes, round?.roundNumber, isTieRevote]);
+
+  const voteCandidates: VoteCandidate[] = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const v of currentRoundVotes) {
+      counts.set(v.target_id, (counts.get(v.target_id) ?? 0) + 1);
+    }
+    const tiedSet = new Set(round?.tiedPlayerIds ?? []);
+    return players.map((p) => ({
+      id: p.user_id,
+      name: p.user_id === user?.id ? `${p.display_name} (أنت)` : p.display_name,
+      initial: (p.display_name || 'ل').trim().charAt(0),
+      isSelf: p.user_id === user?.id,
+      isTied: isTieRevote ? tiedSet.has(p.user_id) : false,
+      liveDots: counts.get(p.user_id) ?? 0,
+    }));
+  }, [players, currentRoundVotes, round?.tiedPlayerIds, isTieRevote, user?.id]);
+
+  const hasVoted = Boolean(
+    user?.id && currentRoundVotes.some((v) => v.voter_id === user.id),
+  );
+
+  const summaryPlayers: SummaryPlayer[] = useMemo(() => {
+    const spySet = new Set(round?.spyIds ?? []);
+    return players.map((p) => ({
+      id: p.user_id,
+      name: p.display_name,
+      initial: (p.display_name || 'ل').trim().charAt(0),
+      isSpy: spySet.has(p.user_id),
+    }));
+  }, [players, round?.spyIds]);
+
+  const handleLeave = async () => {
+    if (room && user?.id) {
+      await leaveRoom(room.id, user.id);
+    } else {
+      clearStoredActiveRoom();
+    }
+    onNavigate('/');
+  };
+
+  const handleBackToLobby = async () => {
+    if (!room) {
+      onNavigate('/');
+      return;
+    }
+    if (isHost) {
+      await returnRoomToLobby(room.id);
+    }
+    onNavigate(`/lobby?code=${room.code}`);
+  };
+
+  if (loading || !user?.id) {
+    return (
+      <div className="lobby-shell" dir="rtl">
+        <div
+          className="lobby-page"
+          style={{ alignItems: 'center', justifyContent: 'center', color: '#a1a1aa' }}
+        >
+          جارٍ الاتصال بالغرفة...
+        </div>
+      </div>
+    );
+  }
+
+  if (notFound || !room) {
+    return (
+      <div className="lobby-shell" dir="rtl">
+        <div
+          className="lobby-page"
+          style={{ alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}
+        >
+          <p style={{ color: '#f4f4f5', fontSize: 18, fontWeight: 700 }}>
+            لم يتم العثور على الغرفة
+          </p>
+          <p style={{ color: '#a1a1aa', fontSize: 14 }}>
+            تأكد من صحة رمز الغرفة أو أنشئ غرفة جديدة.
+          </p>
+          <button
+            type="button"
+            className="results-secondary-btn rim-button"
+            onClick={() => onNavigate('/')}
+          >
+            العودة للرئيسية
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const currentUserId = user.id;
+
+  if (room.status === 'reveal' && round) {
+    return (
+      <SpyReveal
+        role={isSpy ? 'spy' : 'citizen'}
+        isHost={isHost}
+        category={round.categoryName}
+        secretWord={round.secretWord}
+        roomCode={formattedCode}
+        onReadyForQuestions={() => {
+          void moveToQuestioning(room);
+        }}
+        onBackToLobby={() => {
+          void handleBackToLobby();
+        }}
+        onLeaveRoom={() => {
+          void handleLeave();
+        }}
+      />
+    );
+  }
+
+  if (room.status === 'questioning' && round) {
+    const activeAskerId = round.turnOrder[round.currentAskerIndex] ?? round.turnOrder[0];
+    const isAsker = activeAskerId === user.id;
+    return (
+      <SpyQuestioning
+        view={isAsker ? 'asker' : 'player'}
+        isHost={isHost}
+        totalRounds={round.totalQuestionRounds}
+        category={round.categoryName}
+        secretWord={round.secretWord}
+        roomCode={formattedCode}
+        liveTurnOrder={turnOrderPlayers}
+        liveCurrentRound={round.currentQuestionRound}
+        liveActiveIndex={round.currentAskerIndex}
+        isCurrentPlayerSpy={isSpy}
+        onAdvanceTurnOverride={() => {
+          void advanceQuestioningTurn(room);
+        }}
+        onStartVoting={() => {
+          void moveToVoting(room, false, []);
+        }}
+        onBackToLobby={() => {
+          void handleBackToLobby();
+        }}
+        onLeaveRoom={() => {
+          void handleLeave();
+        }}
+      />
+    );
+  }
+
+  if ((room.status === 'voting' || room.status === 'tie_vote') && round) {
+    return (
+      <SpyVote
+        mode={isTieRevote ? 'tie' : 'normal'}
+        isHost={isHost}
+        category={round.categoryName}
+        secretWord={round.secretWord}
+        roomCode={formattedCode}
+        liveCandidates={voteCandidates}
+        liveVotedCount={currentRoundVotes.length}
+        liveTotalVoters={players.length}
+        hasVotedOverride={hasVoted}
+        isCurrentPlayerSpy={isSpy}
+        onCastVoteOverride={(targetId) => {
+          void castVote(room.id, round.roundNumber, currentUserId, targetId, isTieRevote);
+        }}
+        onRevealResults={() => {
+          void tallyVotesAndAdvance(room, players, votes);
+        }}
+        onBackToLobby={() => {
+          void handleBackToLobby();
+        }}
+        onLeaveRoom={() => {
+          void handleLeave();
+        }}
+      />
+    );
+  }
+
+  if (room.status === 'guess' && round) {
+    const caughtPlayer = players.find((p) => p.user_id === round.caughtPlayerId);
+    const caughtName = caughtPlayer?.display_name ?? 'الجاسوس';
+    const caughtInitial = caughtName.trim().charAt(0);
+    const guessRole: GuessRoleView = isHost
+      ? 'host'
+      : round.caughtPlayerId === user.id || isSpy
+        ? 'spy'
+        : 'player';
+
+    return (
+      <SpyGuess
+        role={guessRole}
+        caughtName={caughtName}
+        caughtInitial={caughtInitial}
+        category={round.categoryName}
+        secretWord={round.secretWord}
+        roomCode={formattedCode}
+        onJudgeCorrect={() => {
+          void judgeSpyGuess(room, true);
+        }}
+        onJudgeWrong={() => {
+          void judgeSpyGuess(room, false);
+        }}
+        onBackToLobby={() => {
+          void handleBackToLobby();
+        }}
+        onLeaveRoom={() => {
+          void handleLeave();
+        }}
+      />
+    );
+  }
+
+  if (room.status === 'results' && round) {
+    const spyNames = players
+      .filter((p) => round.spyIds.includes(p.user_id))
+      .map((p) => p.display_name)
+      .join('، ');
+
+    return (
+      <SpyResults
+        winner={round.winner ?? 'citizens'}
+        isHost={isHost}
+        category={round.categoryName}
+        secretWord={round.secretWord}
+        spyName={spyNames || '—'}
+        winReason={round.winReason}
+        livePlayers={summaryPlayers}
+        roomCode={formattedCode}
+        onNewRound={() => {
+          void startSpyRound(room, players);
+        }}
+        onBackToLobby={() => {
+          void handleBackToLobby();
+        }}
+        onLeaveRoom={() => {
+          void handleLeave();
+        }}
+      />
+    );
+  }
+
+  return (
+    <Lobby
+      role={isHost ? 'host' : 'player'}
+      roomCode={formattedCode}
+      livePlayers={lobbyPlayers}
+      liveSettings={{
+        category: room.settings?.category ?? 'الكل (عشوائي)',
+        spiesCount: room.settings?.spiesCount ?? 1,
+        questionRounds: room.settings?.rounds ?? 1,
+      }}
+      onToggleReady={(nextReady) => {
+        void togglePlayerReady(room.id, currentUserId, nextReady);
+      }}
+      onKickPlayer={(targetId) => {
+        void kickPlayer(room.id, targetId);
+      }}
+      onSaveSettings={(nextSettings) => {
+        void updateRoomSettings(
+          room.id,
+          {
+            category: nextSettings.category,
+            spiesCount: nextSettings.spiesCount,
+            rounds: nextSettings.questionRounds,
+          },
+          players.length,
+        );
+      }}
+      onStartGame={() => {
+        void startSpyRound(room, players);
+      }}
+      onLeave={() => {
+        void handleLeave();
+      }}
+    />
+  );
+}
+
+export default LiveRoomRoute;

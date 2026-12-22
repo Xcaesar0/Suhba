@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { EditPhotoSheet } from '../components/profile/EditPhotoSheet';
 import { Toast } from '../components/Toast';
 import type { AuthUser } from '../components/AuthModal';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import userIcon from '../assets/icons/user.svg';
 import shareIcon from '../assets/icons/share.svg';
 import cameraIcon from '../assets/icons/camera.svg';
@@ -63,9 +64,41 @@ export function Profile({
   onNavigateTab,
 }: ProfileProps) {
   const isSignedIn = Boolean(user);
-  const displayName = user?.name?.trim() || 'زائر';
+  const [profileStats, setProfileStats] = useState<{
+    displayName: string | null;
+    gamesPlayed: number;
+    wins: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !user?.id) {
+      setProfileStats(null);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from('profiles')
+      .select('display_name, games_played, wins')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setProfileStats({
+          displayName: data.display_name || null,
+          gamesPlayed: data.games_played ?? 0,
+          wins: data.wins ?? 0,
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const displayName = profileStats?.displayName?.trim() || user?.name?.trim() || 'زائر';
   const initial = displayName.charAt(0);
-  const userId = '492081';
+  const userId = user?.id ? user.id.replace(/-/g, '').slice(0, 6).toUpperCase() : '492081';
+  const gamesPlayedValue = profileStats ? profileStats.gamesPlayed : 24;
+  const winsValue = profileStats ? profileStats.wins : 11;
 
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => readBoolPref(SOUND_KEY, true));
@@ -205,7 +238,7 @@ export function Profile({
               {/* Stats Bento Card (56:298) */}
               <section className="profile-bento rim-card" aria-label="الإحصائيات">
                 <div className="profile-bento__cell">
-                  <span className="profile-bento__value">24</span>
+                  <span className="profile-bento__value">{gamesPlayedValue}</span>
                   <span className="profile-bento__label">
                     <img src={gamepadStatIcon} alt="" width={13} height={13} aria-hidden="true" />
                     <span>الجولات الملعوبة</span>
@@ -215,7 +248,7 @@ export function Profile({
                 <span className="profile-bento__divider" aria-hidden="true" />
 
                 <div className="profile-bento__cell">
-                  <span className="profile-bento__value profile-bento__value--emerald">11</span>
+                  <span className="profile-bento__value profile-bento__value--emerald">{winsValue}</span>
                   <span className="profile-bento__label profile-bento__label--emerald">
                     <img src={trophyIcon} alt="" width={13} height={13} aria-hidden="true" />
                     <span>مرات الفوز</span>

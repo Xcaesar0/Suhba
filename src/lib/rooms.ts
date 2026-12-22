@@ -1,0 +1,514 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase, isSupabaseConfigured } from './supabase';
+
+export const ACTIVE_ROOM_STORAGE_KEY = 'suhbav1_active_room';
+
+export type RoomStatus =
+  | 'lobby'
+  | 'reveal'
+  | 'questioning'
+  | 'voting'
+  | 'tie_vote'
+  | 'guess'
+  | 'results';
+
+export interface RoomSettings {
+  category: string;
+  spiesCount: number;
+  rounds: number;
+}
+
+export interface ActiveRound {
+  roundNumber: number;
+  categoryName: string;
+  secretWord: string;
+  spyIds: string[];
+  turnOrder: string[];
+  currentAskerIndex: number;
+  currentQuestionRound: number;
+  totalQuestionRounds: number;
+  tiedPlayerIds: string[];
+  caughtPlayerId: string | null;
+  winner: 'citizens' | 'spy' | null;
+  winReason: string | null;
+}
+
+export interface RoomRecord {
+  id: string;
+  code: string;
+  host_id: string;
+  game_id: string;
+  status: RoomStatus;
+  settings: RoomSettings;
+  active_round: ActiveRound | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoomPlayerRecord {
+  id: string;
+  room_id: string;
+  user_id: string;
+  display_name: string;
+  avatar_url: string | null;
+  is_host: boolean;
+  is_ready: boolean;
+  joined_at: string;
+}
+
+export interface VoteRecord {
+  id: string;
+  room_id: string;
+  round_number: number;
+  voter_id: string;
+  target_id: string;
+  is_tie_revote: boolean;
+  created_at: string;
+}
+
+export interface RoomUserInput {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
+export interface RoomCallbacks {
+  onRoomChange?: (room: RoomRecord) => void;
+  onPlayersChange?: () => void;
+  onVotesChange?: () => void;
+}
+
+export function normalizeRoomCode(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 6);
+}
+
+export function formatRoomCode(raw: string): string {
+  const digits = normalizeRoomCode(raw);
+  if (digits.length !== 6) return digits;
+  return `${digits.slice(0, 3)} ${digits.slice(3)}`;
+}
+
+export function setStoredActiveRoom(code: string | null): void {
+  try {
+    if (!code) {
+      sessionStorage.removeItem(ACTIVE_ROOM_STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_ROOM_STORAGE_KEY);
+      return;
+    }
+    const clean = normalizeRoomCode(code);
+    sessionStorage.setItem(ACTIVE_ROOM_STORAGE_KEY, clean);
+    localStorage.setItem(ACTIVE_ROOM_STORAGE_KEY, clean);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getStoredActiveRoom(): string | null {
+  try {
+    const val =
+      sessionStorage.getItem(ACTIVE_ROOM_STORAGE_KEY) ||
+      localStorage.getItem(ACTIVE_ROOM_STORAGE_KEY);
+    if (!val) return null;
+    const clean = normalizeRoomCode(val);
+    return clean.length === 6 ? clean : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredActiveRoom(): void {
+  setStoredActiveRoom(null);
+}
+
+function generateSixDigitCode(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+export async function createRoom(
+  user: RoomUserInput,
+  gameId = 'spy',
+): Promise<{ room: RoomRecord | null; error: Error | null }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { room: null, error: new Error('Supabase is not configured.') };
+  }
+
+  const defaultSettings: RoomSettings = {
+    category: 'الكل (عشوائي)',
+    spiesCount: 1,
+    rounds: 1,
+  };
+
+  let createdRoom: RoomRecord | null = null;
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = generateSixDigitCode();
+    const { data, error } = await supabase
+      .from('rooms')
+      .insert({
+        code,
+        host_id: user.id,
+        game_id: gameId,
+        status: 'lobby',
+        settings: defaultSettings,
+        active_round: null,
+      })
+      .select('*')
+      .single();
+
+    if (!error && data) {
+      createdRoom = data as RoomRecord;
+      break;
+    }
+
+    lastError = error ? new Error(error.message) : new Error('Failed to create room.');
+    // retry only on unique code collision
+    if (error && !error.message.toLowerCase().includes('duplicate')) {
+      break;
+    }
+  }
+
+  if (!createdRoom) {
+    return { room: null, error: lastError ?? new Error('Could not create room.') };
+  }
+
+  const { error: playerError } = await supabase.from('room_players').upsert(
+    {
+      room_id: createdRoom.id,
+      user_id: user.id,
+      display_name: user.name.trim() || 'لاعب',
+      avatar_url: user.avatarUrl ?? null,
+      is_host: true,
+      is_ready: true,
+    },
+    { onConflict: 'room_id,user_id' },
+  );
+
+  if (playerError) {
+    return { room: null, error: new Error(playerError.message) };
+  }
+
+  setStoredActiveRoom(createdRoom.code);
+  return { room: createdRoom, error: null };
+}
+
+export async function joinRoomByCode(
+  rawCode: string,
+  user: RoomUserInput,
+): Promise<{
+  room: RoomRecord | null;
+  players: RoomPlayerRecord[];
+  error: Error | null;
+}> {
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      room: null,
+      players: [],
+      error: new Error('Supabase is not configured.'),
+    };
+  }
+
+  const code = normalizeRoomCode(rawCode);
+  if (code.length !== 6) {
+    return {
+      room: null,
+      players: [],
+      error: new Error('رمز الغرفة يجب أن يتكون من 6 أرقام.'),
+    };
+  }
+
+  const { data: roomData, error: roomError } = await supabase
+    .from('rooms')
+    .select('*')
+    .eq('code', code)
+    .maybeSingle();
+
+  if (roomError) {
+    return { room: null, players: [], error: new Error(roomError.message) };
+  }
+
+  if (!roomData) {
+    return {
+      room: null,
+      players: [],
+      error: new Error('لم يتم العثور على غرفة بهذا الرمز.'),
+    };
+  }
+
+  const room = roomData as RoomRecord;
+  const isHost = room.host_id === user.id;
+
+  // Check if player already exists so we preserve their ready state on reconnect
+  const { data: existingPlayer } = await supabase
+    .from('room_players')
+    .select('id, is_ready')
+    .eq('room_id', room.id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  const { error: upsertError } = await supabase.from('room_players').upsert(
+    {
+      room_id: room.id,
+      user_id: user.id,
+      display_name: user.name.trim() || 'لاعب',
+      avatar_url: user.avatarUrl ?? null,
+      is_host: isHost,
+      is_ready: isHost ? true : Boolean(existingPlayer?.is_ready ?? false),
+    },
+    { onConflict: 'room_id,user_id' },
+  );
+
+  if (upsertError) {
+    return { room: null, players: [], error: new Error(upsertError.message) };
+  }
+
+  setStoredActiveRoom(room.code);
+
+  const { data: playersData } = await supabase
+    .from('room_players')
+    .select('*')
+    .eq('room_id', room.id)
+    .order('joined_at', { ascending: true });
+
+  return {
+    room,
+    players: (playersData as RoomPlayerRecord[]) ?? [],
+    error: null,
+  };
+}
+
+export async function fetchRoomSnapshot(rawCode: string): Promise<{
+  room: RoomRecord | null;
+  players: RoomPlayerRecord[];
+  votes: VoteRecord[];
+  error: Error | null;
+}> {
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      room: null,
+      players: [],
+      votes: [],
+      error: new Error('Supabase is not configured.'),
+    };
+  }
+
+  const code = normalizeRoomCode(rawCode);
+  const { data: roomData, error: roomError } = await supabase
+    .from('rooms')
+    .select('*')
+    .eq('code', code)
+    .maybeSingle();
+
+  if (roomError) {
+    return {
+      room: null,
+      players: [],
+      votes: [],
+      error: new Error(roomError.message),
+    };
+  }
+
+  if (!roomData) {
+    return {
+      room: null,
+      players: [],
+      votes: [],
+      error: new Error('Room not found.'),
+    };
+  }
+
+  const room = roomData as RoomRecord;
+
+  const [playersRes, votesRes] = await Promise.all([
+    supabase
+      .from('room_players')
+      .select('*')
+      .eq('room_id', room.id)
+      .order('joined_at', { ascending: true }),
+    supabase
+      .from('votes')
+      .select('*')
+      .eq('room_id', room.id)
+      .order('created_at', { ascending: true }),
+  ]);
+
+  return {
+    room,
+    players: (playersRes.data as RoomPlayerRecord[]) ?? [],
+    votes: (votesRes.data as VoteRecord[]) ?? [],
+    error: null,
+  };
+}
+
+export async function fetchRoomPlayers(roomId: string): Promise<RoomPlayerRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data } = await supabase
+    .from('room_players')
+    .select('*')
+    .eq('room_id', roomId)
+    .order('joined_at', { ascending: true });
+  return (data as RoomPlayerRecord[]) ?? [];
+}
+
+export async function fetchRoomVotes(roomId: string): Promise<VoteRecord[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data } = await supabase
+    .from('votes')
+    .select('*')
+    .eq('room_id', roomId)
+    .order('created_at', { ascending: true });
+  return (data as VoteRecord[]) ?? [];
+}
+
+export async function leaveRoom(
+  roomId: string,
+  userId: string,
+): Promise<{ error: Error | null }> {
+  clearStoredActiveRoom();
+  if (!isSupabaseConfigured || !supabase) return { error: null };
+
+  const { error } = await supabase
+    .from('room_players')
+    .delete()
+    .eq('room_id', roomId)
+    .eq('user_id', userId);
+
+  return { error: error ? new Error(error.message) : null };
+}
+
+export async function kickPlayer(
+  roomId: string,
+  targetUserId: string,
+): Promise<{ error: Error | null }> {
+  if (!isSupabaseConfigured || !supabase) return { error: null };
+
+  const { error } = await supabase
+    .from('room_players')
+    .delete()
+    .eq('room_id', roomId)
+    .eq('user_id', targetUserId);
+
+  return { error: error ? new Error(error.message) : null };
+}
+
+export async function togglePlayerReady(
+  roomId: string,
+  userId: string,
+  isReady: boolean,
+): Promise<{ error: Error | null }> {
+  if (!isSupabaseConfigured || !supabase) return { error: null };
+
+  const { error } = await supabase
+    .from('room_players')
+    .update({ is_ready: isReady })
+    .eq('room_id', roomId)
+    .eq('user_id', userId);
+
+  return { error: error ? new Error(error.message) : null };
+}
+
+export function clampRoomSettings(
+  settings: RoomSettings,
+  playerCount: number,
+): RoomSettings {
+  const maxSpies = Math.max(1, Math.floor(Math.max(2, playerCount) / 2));
+  const spiesCount = Math.min(Math.max(1, settings.spiesCount), maxSpies);
+  const rounds = Math.max(spiesCount, settings.rounds || 1);
+  return {
+    category: settings.category || 'الكل (عشوائي)',
+    spiesCount,
+    rounds,
+  };
+}
+
+export async function updateRoomSettings(
+  roomId: string,
+  settings: RoomSettings,
+  playerCount: number,
+): Promise<{ settings: RoomSettings; error: Error | null }> {
+  const clamped = clampRoomSettings(settings, playerCount);
+  if (!isSupabaseConfigured || !supabase) {
+    return { settings: clamped, error: null };
+  }
+
+  const { error } = await supabase
+    .from('rooms')
+    .update({ settings: clamped })
+    .eq('id', roomId);
+
+  return {
+    settings: clamped,
+    error: error ? new Error(error.message) : null,
+  };
+}
+
+export async function returnRoomToLobby(
+  roomId: string,
+): Promise<{ error: Error | null }> {
+  if (!isSupabaseConfigured || !supabase) return { error: null };
+
+  const { error } = await supabase
+    .from('rooms')
+    .update({
+      status: 'lobby',
+      active_round: null,
+    })
+    .eq('id', roomId);
+
+  return { error: error ? new Error(error.message) : null };
+}
+
+export function subscribeToRoom(
+  roomId: string,
+  callbacks: RoomCallbacks,
+): () => void {
+  if (!isSupabaseConfigured || !supabase) {
+    return () => {};
+  }
+
+  const channel: RealtimeChannel = supabase
+    .channel(`suhbav1_room_${roomId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'rooms',
+        filter: `id=eq.${roomId}`,
+      },
+      (payload) => {
+        if (payload.new && typeof payload.new === 'object') {
+          callbacks.onRoomChange?.(payload.new as RoomRecord);
+        }
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'room_players',
+        filter: `room_id=eq.${roomId}`,
+      },
+      () => {
+        callbacks.onPlayersChange?.();
+      },
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'votes',
+        filter: `room_id=eq.${roomId}`,
+      },
+      () => {
+        callbacks.onVotesChange?.();
+      },
+    )
+    .subscribe();
+
+  return () => {
+    void supabase?.removeChannel(channel);
+  };
+}

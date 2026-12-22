@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PrimaryCTA } from './PrimaryCTA';
+import { signInAsGuest, signInWithGoogle } from '../lib/auth';
 import closeAuthIcon from '../assets/icons/close-auth.svg';
 import googleIcon from '../assets/icons/google.svg';
 import userAuthIcon from '../assets/icons/user-auth.svg';
@@ -10,8 +11,10 @@ import arrowBackIcon from '../assets/icons/arrow-back-rtl.svg';
 export type AuthModalStep = 'choices' | 'guest';
 
 export interface AuthUser {
+  id?: string;
   name: string;
   mode: 'google' | 'guest';
+  avatarUrl?: string | null;
 }
 
 export interface AuthModalProps {
@@ -24,6 +27,7 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
   const [step, setStep] = useState<AuthModalStep>('choices');
   const [guestName, setGuestName] = useState('');
   const [isClosing, setIsClosing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const trimmedName = guestName.trim();
@@ -67,15 +71,31 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
     }, 180);
   };
 
-  const handleGoogleStub = () => {
-    onSignIn({ name: 'حساب Google', mode: 'google' });
-    requestClose();
+  const handleGoogleStub = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    const { error } = await signInWithGoogle();
+    setSubmitting(false);
+    if (error) {
+      // Fallback gracefully when Supabase isn't configured (local preview)
+      onSignIn({ name: 'حساب Google', mode: 'google' });
+      requestClose();
+    }
+    // On real OAuth, Supabase redirects the browser back with a session.
   };
 
-  const handleGuestSubmit = (e: FormEvent) => {
+  const handleGuestSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isNameValid) return;
-    onSignIn({ name: trimmedName, mode: 'guest' });
+    if (!isNameValid || submitting) return;
+    setSubmitting(true);
+    const { user } = await signInAsGuest(trimmedName);
+    setSubmitting(false);
+    onSignIn({
+      id: user.id,
+      name: user.name,
+      mode: 'guest',
+      avatarUrl: user.avatarUrl ?? null,
+    });
     requestClose();
   };
 

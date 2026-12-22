@@ -12,6 +12,12 @@ import chevronLeftHostIcon from '../../assets/icons/chevron-left-host.svg';
 
 export type QuestioningView = 'asker' | 'player';
 
+export interface TurnPlayer {
+  id: string;
+  name: string;
+  initial: string;
+}
+
 export interface SpyQuestioningProps {
   view: QuestioningView;
   isHost: boolean;
@@ -19,15 +25,14 @@ export interface SpyQuestioningProps {
   category?: string;
   secretWord?: string;
   roomCode?: string;
+  liveTurnOrder?: TurnPlayer[];
+  liveCurrentRound?: number;
+  liveActiveIndex?: number;
+  isCurrentPlayerSpy?: boolean;
+  onAdvanceTurnOverride?: () => void;
   onStartVoting: () => void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
-}
-
-interface TurnPlayer {
-  id: string;
-  name: string;
-  initial: string;
 }
 
 const TURN_ORDER: TurnPlayer[] = [
@@ -44,6 +49,11 @@ export function SpyQuestioning({
   category = 'مشاهير',
   secretWord = 'محمد صلاح',
   roomCode = '482 910',
+  liveTurnOrder,
+  liveCurrentRound,
+  liveActiveIndex,
+  isCurrentPlayerSpy = false,
+  onAdvanceTurnOverride,
   onStartVoting,
   onLeaveRoom,
   onBackToLobby,
@@ -55,6 +65,10 @@ export function SpyQuestioning({
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const displayedOrder = liveTurnOrder && liveTurnOrder.length > 0 ? liveTurnOrder : TURN_ORDER;
+  const displayedRound = liveCurrentRound ?? currentRound;
+  const displayedActiveIndex = liveActiveIndex ?? activeIndex;
+
   useEffect(() => {
     if (!menuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -65,7 +79,7 @@ export function SpyQuestioning({
   }, [menuOpen]);
 
   const isAskerView = view === 'asker';
-  const activePlayer = TURN_ORDER[activeIndex] ?? TURN_ORDER[0];
+  const activePlayer = displayedOrder[displayedActiveIndex] ?? displayedOrder[0];
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -73,7 +87,11 @@ export function SpyQuestioning({
   };
 
   const handleAdvanceTurn = () => {
-    if (activeIndex < TURN_ORDER.length - 1) {
+    if (onAdvanceTurnOverride) {
+      onAdvanceTurnOverride();
+      return;
+    }
+    if (activeIndex < displayedOrder.length - 1) {
       setActiveIndex((prev) => prev + 1);
       return;
     }
@@ -116,7 +134,7 @@ export function SpyQuestioning({
         <main className="q-content">
           <div className="q-pills">
             <span className="q-round-pill rim-subtle">
-              الجولة {currentRound} من {totalRounds}
+              الجولة {displayedRound} من {totalRounds}
             </span>
             <span className="q-turn-pill rim-emerald">
               <img src={dotLiveIcon} alt="" width={6} height={6} aria-hidden="true" />
@@ -151,9 +169,9 @@ export function SpyQuestioning({
           <section className="q-order" aria-label="ترتيب الأدوار">
             <p className="q-order__label">ترتيب الأدوار</p>
             <div className="q-order__row">
-              {TURN_ORDER.map((player, idx) => {
-                const isDone = idx < activeIndex;
-                const isCurrent = idx === activeIndex;
+              {displayedOrder.map((player, idx) => {
+                const isDone = idx < displayedActiveIndex;
+                const isCurrent = idx === displayedActiveIndex;
                 return (
                   <div key={player.id} className="q-order__item">
                     <span
@@ -185,7 +203,7 @@ export function SpyQuestioning({
 
           {/* Discreet Hold-to-View Secret Word Pill */}
           <div className="q-hold-wrap">
-            <HoldToViewPill secretWord={secretWord} />
+            <HoldToViewPill secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord} />
           </div>
         </main>
 

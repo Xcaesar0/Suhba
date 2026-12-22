@@ -44,6 +44,13 @@ export interface LobbyProps {
   gameSummary?: string;
   /** Visible when signed in with Google (defaults true for Figma preview). */
   showInviteFriends?: boolean;
+  /** Optional live Supabase players override (when code param is present). */
+  livePlayers?: LobbyPlayer[];
+  /** Optional live Supabase settings override. */
+  liveSettings?: SpyGameSettings;
+  onToggleReady?: (nextReady: boolean) => void;
+  onKickPlayer?: (playerId: string) => void;
+  onSaveSettings?: (settings: SpyGameSettings) => void;
   onLeave: () => void;
   onOpenSettings?: () => void;
   onChangeGame?: () => void;
@@ -73,6 +80,11 @@ export function Lobby({
   gameTitle = 'الجاسوس',
   gameSummary = 'عشوائي • 1 جاسوس • بدون مؤقت',
   showInviteFriends = true,
+  livePlayers,
+  liveSettings,
+  onToggleReady,
+  onKickPlayer,
+  onSaveSettings,
   onLeave,
   onOpenSettings,
   onChangeGame,
@@ -83,7 +95,7 @@ export function Lobby({
 }: LobbyProps) {
   const isHost = role === 'host';
   const [players, setPlayers] = useState<LobbyPlayer[]>(() =>
-    isHost ? INITIAL_HOST_PLAYERS : INITIAL_PLAYER_PLAYERS,
+    livePlayers ?? (isHost ? INITIAL_HOST_PLAYERS : INITIAL_PLAYER_PLAYERS),
   );
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -91,32 +103,39 @@ export function Lobby({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
-  const [settings, setSettings] = useState<SpyGameSettings>({
-    category: 'الكل (عشوائي)',
-    spiesCount: 1,
-    questionRounds: 2,
-  });
+  const [settings, setSettings] = useState<SpyGameSettings>(
+    () =>
+      liveSettings ?? {
+        category: 'الكل (عشوائي)',
+        spiesCount: 1,
+        questionRounds: 2,
+      },
+  );
+
+  const displayedPlayers = livePlayers ?? players;
+  const activeSettings = liveSettings ?? settings;
 
   const shortCategory =
-    settings.category === 'الكل (عشوائي)' ? 'عشوائي' : settings.category;
+    activeSettings.category === 'الكل (عشوائي)' ? 'عشوائي' : activeSettings.category;
   const spyLabel =
-    settings.spiesCount === 1
+    activeSettings.spiesCount === 1
       ? '1 جاسوس'
-      : settings.spiesCount === 2
+      : activeSettings.spiesCount === 2
         ? 'جاسوسان'
-        : `${settings.spiesCount} جواسيس`;
-  const computedSummary = `${shortCategory} • ${spyLabel} • ${settings.questionRounds} جولات`;
+        : `${activeSettings.spiesCount} جواسيس`;
+  const computedSummary = `${shortCategory} • ${spyLabel} • ${activeSettings.questionRounds} جولات`;
   const displaySummary =
-    settings.category === 'الكل (عشوائي)' &&
-    settings.spiesCount === 1 &&
-    settings.questionRounds === 2
+    activeSettings.category === 'الكل (عشوائي)' &&
+    activeSettings.spiesCount === 1 &&
+    activeSettings.questionRounds === 2
       ? gameSummary
       : computedSummary;
 
   useEffect(() => {
+    if (livePlayers) return;
     setPlayers(isHost ? INITIAL_HOST_PLAYERS : INITIAL_PLAYER_PLAYERS);
     setOpenMenuId(null);
-  }, [isHost]);
+  }, [isHost, livePlayers]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -138,12 +157,12 @@ export function Lobby({
     };
   }, [openMenuId]);
 
-  const nonHostPlayers = players.filter((p) => !p.isHost);
+  const nonHostPlayers = displayedPlayers.filter((p) => !p.isHost);
   const readyCount = nonHostPlayers.filter((p) => p.ready).length;
   const totalNonHost = nonHostPlayers.length;
   const allReady = totalNonHost > 0 && readyCount === totalNonHost;
 
-  const currentPlayer = players.find((p) => p.isYou);
+  const currentPlayer = displayedPlayers.find((p) => p.isYou);
   const isPlayerReady = Boolean(currentPlayer?.ready);
 
   const showToast = (msg: string) => setToastMessage(msg);
@@ -159,6 +178,10 @@ export function Lobby({
   };
 
   const handleToggleReady = () => {
+    if (onToggleReady) {
+      onToggleReady(!isPlayerReady);
+      return;
+    }
     setPlayers((prev) =>
       prev.map((p) => (p.isYou ? { ...p, ready: !p.ready } : p)),
     );
@@ -166,6 +189,11 @@ export function Lobby({
 
   const handleKickPlayer = (player: LobbyPlayer) => {
     setOpenMenuId(null);
+    if (onKickPlayer) {
+      onKickPlayer(player.id);
+      showToast(`تم طرد ${player.name}`);
+      return;
+    }
     setPlayers((prev) => prev.filter((p) => p.id !== player.id));
     showToast(`تم طرد ${player.name}`);
   };
@@ -335,16 +363,16 @@ export function Lobby({
           {/* Players List */}
           <section className="lobby-players" aria-label="قائمة اللاعبين">
             <div className="lobby-players__header">
-              <h2 className="lobby-players__title">اللاعبون ({players.length})</h2>
+              <h2 className="lobby-players__title">اللاعبون ({displayedPlayers.length})</h2>
               <span className="lobby-ready-pill">
                 {readyCount}/{totalNonHost} جاهز
               </span>
             </div>
 
             <div className="lobby-players__list">
-              {players.map((player, idx) => {
+              {displayedPlayers.map((player, idx) => {
                 const isMenuOpen = openMenuId === player.id;
-                const showHairline = idx > 0 && !player.isYou && !players[idx - 1]?.isYou;
+                const showHairline = idx > 0 && !player.isYou && !displayedPlayers[idx - 1]?.isYou;
                 return (
                   <div key={player.id} className="lobby-player-item">
                     {showHairline && <span className="lobby-hairline" aria-hidden="true" />}
@@ -548,11 +576,12 @@ export function Lobby({
       {/* Lobby Overlays */}
       <GameSettingsSheet
         open={settingsOpen}
-        playerCount={players.length}
-        initialSettings={settings}
+        playerCount={displayedPlayers.length}
+        initialSettings={activeSettings}
         onClose={() => setSettingsOpen(false)}
         onSave={(next) => {
           setSettings(next);
+          onSaveSettings?.(next);
           showToast('تم حفظ الإعدادات');
         }}
       />
@@ -564,7 +593,7 @@ export function Lobby({
         onClose={() => setInviteModalOpen(false)}
         onCopyCode={handleCopyCode}
         onCopyLink={async () => {
-          const url = `${window.location.origin}/lobby?code=${roomCode.replace(/\s+/g, '')}`;
+          const url = `${window.location.origin}/?join=${roomCode.replace(/\s+/g, '')}`;
           try {
             await navigator.clipboard.writeText(url);
           } catch {
@@ -574,7 +603,7 @@ export function Lobby({
         }}
         onShare={async () => {
           const raw = roomCode.replace(/\s+/g, '');
-          const url = `${window.location.origin}/lobby?code=${raw}`;
+          const url = `${window.location.origin}/?join=${raw}`;
           if (navigator.share) {
             try {
               await navigator.share({

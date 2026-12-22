@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PrimaryCTA } from './components/PrimaryCTA';
 import { BottomNav, type BottomNavTab } from './components/BottomNav';
 import { InGameSideMenu } from './components/InGameSideMenu';
 import { HoldToViewPill } from './components/HoldToViewPill';
 import { Toast } from './components/Toast';
 import { AuthModal, type AuthUser } from './components/AuthModal';
+import { LiveRoomRoute } from './components/LiveRoomRoute';
 import { Home } from './pages/Home';
 import { Games } from './pages/Games';
 import { SpyGuidebook } from './pages/SpyGuidebook';
@@ -21,8 +22,13 @@ import { Profile } from './pages/Profile';
 import { Shop } from './pages/Shop';
 import { Friends } from './pages/Friends';
 import { PublicProfile, type FriendshipState } from './pages/PublicProfile';
-
-const AUTH_STORAGE_KEY = 'suhbav1_auth_user';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
+import { AUTH_STORAGE_KEY, signOut as supabaseSignOut } from './lib/auth';
+import {
+  createRoom,
+  joinRoomByCode,
+  normalizeRoomCode,
+} from './lib/rooms';
 
 function readStoredUser(): AuthUser | null {
   try {
@@ -122,8 +128,21 @@ export default function App() {
   );
   const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
   const [authOpen, setAuthOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    | { type: 'create'; gameId: string }
+    | { type: 'join'; code: string }
+    | null
+  >(null);
 
   const [pathname, search = ''] = locationUrl.split('?');
+
+  const navigate = useCallback((to: string) => {
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current === to) return;
+    window.history.pushState({}, '', to);
+    setLocationUrl(to);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
 
   useEffect(() => {
     const onPopState = () =>
@@ -132,13 +151,129 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const navigate = (to: string) => {
-    const current = `${window.location.pathname}${window.location.search}`;
-    if (current === to) return;
-    window.history.pushState({}, '', to);
-    setLocationUrl(to);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  // Sync Supabase auth session into React state & suhbav1_auth_user
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const mapSupabaseUser = (u: {
+      id: string;
+      is_anonymous?: boolean;
+      email?: string | null;
+      user_metadata?: Record<string, unknown>;
+    }): AuthUser => {
+      const meta = u.user_metadata ?? {};
+      const name =
+        (typeof meta.display_name === 'string' && meta.display_name) ||
+        (typeof meta.full_name === 'string' && meta.full_name) ||
+        (typeof meta.name === 'string' && meta.name) ||
+        (u.email ? u.email.split('@')[0] : 'لاعب');
+      const avatarUrl =
+        typeof meta.avatar_url === 'string' ? meta.avatar_url : null;
+      return {
+        id: u.id,
+        name,
+        mode: u.is_anonymous ? 'guest' : 'google',
+        avatarUrl,
+      };
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        const mapped = mapSupabaseUser(data.session.user);
+        setUser(mapped);
+        try {
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mapped));
+        } catch {
+          // ignore
+        }
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        const mapped = mapSupabaseUser(session.user);
+        setUser(mapped);
+        try {
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mapped));
+        } catch {
+          // ignore
+        }
+      }
+    });
+
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const executeCreateRoom = useCallback(
+    async (activeUser: AuthUser, gameId = 'spy') => {
+      if (!isSupabaseConfigured || !activeUser.id) {
+        navigate('/lobby?role=host');
+        return;
+      }
+      const { room } = await createRoom(
+        { id: activeUser.id, name: activeUser.name, avatarUrl: activeUser.avatarUrl },
+        gameId,
+      );
+      if (room) {
+        navigate(`/lobby?code=${room.code}`);
+      } else {
+        navigate('/lobby?role=host');
+      }
+    },
+    [navigate],
+  );
+
+  const executeJoinRoom = useCallback(
+    async (activeUser: AuthUser, rawCode: string) => {
+      const code = normalizeRoomCode(rawCode);
+      if (code.length !== 6) return;
+      if (!isSupabaseConfigured || !activeUser.id) {
+        navigate('/lobby?role=player');
+        return;
+      }
+      const { room } = await joinRoomByCode(code, {
+        id: activeUser.id,
+        name: activeUser.name,
+        avatarUrl: activeUser.avatarUrl,
+      });
+      if (room) {
+        navigate(`/lobby?code=${room.code}`);
+      } else {
+        navigate(`/lobby?code=${code}`);
+      }
+    },
+    [navigate],
+  );
+
+  // Support ?join=XXXXXX invite links (QR & shared links)
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const joinParam = params.get('join');
+    if (!joinParam) return;
+    const code = normalizeRoomCode(joinParam);
+    if (code.length !== 6) return;
+
+    if (user?.id) {
+      void executeJoinRoom(user, code);
+    } else {
+      setPendingAction({ type: 'join', code });
+      setAuthOpen(true);
+    }
+  }, [search, user?.id, executeJoinRoom]);
+
+  // Execute any queued action right after sign-in
+  useEffect(() => {
+    if (!user || !pendingAction) return;
+    const action = pendingAction;
+    setPendingAction(null);
+    if (action.type === 'create') {
+      void executeCreateRoom(user, action.gameId);
+    } else if (action.type === 'join') {
+      void executeJoinRoom(user, action.code);
+    }
+  }, [user, pendingAction, executeCreateRoom, executeJoinRoom]);
 
   const handleNavigateTab = (tab: BottomNavTab) => {
     if (tab === 'play') navigate('/');
@@ -151,14 +286,6 @@ export default function App() {
     return <ComponentsPreview />;
   }
 
-  const requireAuth = () => {
-    if (!user) {
-      setAuthOpen(true);
-      return false;
-    }
-    return true;
-  };
-
   const handleSignIn = (nextUser: AuthUser) => {
     setUser(nextUser);
     try {
@@ -170,12 +297,37 @@ export default function App() {
 
   const handleSignOut = () => {
     setUser(null);
-    try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch {
-      // ignore storage errors
-    }
+    void supabaseSignOut();
   };
+
+  // Live Supabase room routing whenever ?code=XXXXXX is present on lobby/spy routes
+  const currentParams = new URLSearchParams(search);
+  const liveCodeParam = currentParams.get('code');
+  const liveCode = liveCodeParam ? normalizeRoomCode(liveCodeParam) : '';
+  const isRoomRoute =
+    pathname === '/lobby' || pathname.startsWith('/game/spy/');
+
+  if (isRoomRoute && liveCode.length === 6 && isSupabaseConfigured) {
+    return (
+      <>
+        <LiveRoomRoute
+          roomCode={liveCode}
+          currentPath={pathname}
+          user={user}
+          onRequireAuth={(code) => {
+            setPendingAction({ type: 'join', code });
+            setAuthOpen(true);
+          }}
+          onNavigate={navigate}
+        />
+        <AuthModal
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+          onSignIn={handleSignIn}
+        />
+      </>
+    );
+  }
 
   if (pathname === '/game/spy/reveal') {
     const params = new URLSearchParams(search);
@@ -403,15 +555,21 @@ export default function App() {
         onScanQR={() => {
           // QR scanner trigger stub
         }}
-        onJoinRoom={() => {
-          if (requireAuth()) {
-            navigate('/lobby?role=player');
+        onJoinRoom={(code) => {
+          if (!user) {
+            setPendingAction({ type: 'join', code });
+            setAuthOpen(true);
+            return;
           }
+          void executeJoinRoom(user, code);
         }}
-        onCreateRoom={() => {
-          if (requireAuth()) {
-            navigate('/lobby?role=host');
+        onCreateRoom={(gameId) => {
+          if (!user) {
+            setPendingAction({ type: 'create', gameId });
+            setAuthOpen(true);
+            return;
           }
+          void executeCreateRoom(user, gameId);
         }}
         onNavigateTab={handleNavigateTab}
       />
