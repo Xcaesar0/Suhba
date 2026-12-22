@@ -208,25 +208,42 @@ export async function moveToVoting(
 
 export async function castVote(
   roomId: string,
-  roundNumber: number,
-  voterId: string,
+  _roundNumber: number,
+  _voterId: string,
   targetId: string,
-  isTieRevote: boolean,
-): Promise<{ error: Error | null }> {
+  _isTieRevote: boolean,
+): Promise<{
+  error: Error | null;
+  status?: string;
+  advanced?: boolean;
+  votesCount?: number;
+  totalVoters?: number;
+}> {
   if (!isSupabaseConfigured || !supabase) return { error: null };
 
-  const { error } = await supabase.from('votes').upsert(
-    {
-      room_id: roomId,
-      round_number: roundNumber,
-      voter_id: voterId,
-      target_id: targetId,
-      is_tie_revote: isTieRevote,
-    },
-    { onConflict: 'room_id,round_number,voter_id,is_tie_revote' },
-  );
+  const { data, error } = await supabase.rpc('cast_vote_and_maybe_advance', {
+    p_room_id: roomId,
+    p_target_id: targetId,
+  });
 
-  return { error: error ? new Error(error.message) : null };
+  if (error) {
+    return { error: new Error(error.message) };
+  }
+
+  const res = (data as {
+    status?: string;
+    advanced?: boolean;
+    votes_count?: number;
+    total_voters?: number;
+  } | null) ?? {};
+
+  return {
+    error: null,
+    status: res.status,
+    advanced: res.advanced,
+    votesCount: res.votes_count,
+    totalVoters: res.total_voters,
+  };
 }
 
 export async function tallyVotesAndAdvance(

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AuthUser } from './AuthModal';
 import { Lobby, type LobbyPlayer } from '../pages/Lobby';
 import type { SideMenuPlayer } from './InGameSideMenu';
-import type { SpyGameSettings } from './lobby/GameSettingsSheet';
 import { SpyReveal } from '../pages/spy/SpyReveal';
 import { SpyQuestioning, type TurnPlayer } from '../pages/spy/SpyQuestioning';
 import { SpyVote, type VoteCandidate } from '../pages/spy/SpyVote';
@@ -33,10 +32,8 @@ import {
   castVote,
   judgeSpyGuess,
   markReadyForQuestions,
-  moveToQuestioning,
   moveToVoting,
   startSpyRound,
-  tallyVotesAndAdvance,
 } from '../lib/spyGame';
 import {
   fetchFriendsAndRequests,
@@ -359,38 +356,22 @@ export function LiveRoomRoute({
     name: p.user_id === currentUserId ? `${p.display_name} (أنت)` : p.display_name,
     initial: (p.display_name || 'ل').trim().charAt(0),
     isHost: p.is_host,
+    isYou: p.user_id === currentUserId,
     status: 'online',
   }));
-
-  const currentLiveSettings: SpyGameSettings = {
-    category: room.settings?.category ?? 'الكل (عشوائي)',
-    spiesCount: room.settings?.spiesCount ?? 1,
-    questionRounds: room.settings?.rounds ?? 1,
-  };
-
-  const handleSaveLiveSettings = (nextSettings: SpyGameSettings) => {
-    void updateRoomSettings(
-      room.id,
-      {
-        category: nextSettings.category,
-        spiesCount: nextSettings.spiesCount,
-        rounds: nextSettings.questionRounds,
-      },
-      players.length,
-    );
-  };
 
   const handleKickLivePlayer = (targetId: string) =>
     kickPlayer(room.id, targetId);
 
+  const handleAddFriendLive = (targetId: string) =>
+    sendFriendRequest(targetId);
+
   if (room.status === 'reveal' && round) {
-    const nonHostPlayers = players.filter((p) => !p.is_host);
     const readyList = round.readyForQuestions ?? [];
-    const readyCount = nonHostPlayers.filter((p) =>
+    const readyCount = players.filter((p) =>
       readyList.includes(p.user_id),
     ).length;
-    const totalCount = nonHostPlayers.length;
-    const allReady = totalCount === 0 || readyCount >= totalCount;
+    const totalCount = players.length;
     const currentPlayerReady = readyList.includes(currentUserId);
 
     return (
@@ -402,17 +383,15 @@ export function LiveRoomRoute({
         roomCode={formattedCode}
         spiesCount={round.spyIds.length}
         sideMenuPlayers={sideMenuPlayers}
-        liveSettings={currentLiveSettings}
-        onSaveSettings={handleSaveLiveSettings}
+        currentUserId={currentUserId}
+        friendIds={friendIds}
+        isGuest={user.mode === 'guest'}
+        onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
         liveReadyCount={readyCount}
         liveTotalCount={totalCount}
         isReadyOverride={currentPlayerReady}
-        allPlayersReadyOverride={allReady}
         onPlayerReadyOverride={() => markReadyForQuestions(room)}
-        onReadyForQuestions={() => {
-          void moveToQuestioning(room);
-        }}
         onBackToLobby={() => {
           void handleBackToLobby();
         }}
@@ -436,8 +415,10 @@ export function LiveRoomRoute({
         roomCode={formattedCode}
         spiesCount={round.spyIds.length}
         sideMenuPlayers={sideMenuPlayers}
-        liveSettings={currentLiveSettings}
-        onSaveSettings={handleSaveLiveSettings}
+        currentUserId={currentUserId}
+        friendIds={friendIds}
+        isGuest={user.mode === 'guest'}
+        onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
         liveTurnOrder={turnOrderPlayers}
         liveCurrentRound={round.currentQuestionRound}
@@ -469,8 +450,10 @@ export function LiveRoomRoute({
         roomCode={formattedCode}
         spiesCount={round.spyIds.length}
         sideMenuPlayers={sideMenuPlayers}
-        liveSettings={currentLiveSettings}
-        onSaveSettings={handleSaveLiveSettings}
+        currentUserId={currentUserId}
+        friendIds={friendIds}
+        isGuest={user.mode === 'guest'}
+        onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
         liveCandidates={voteCandidates}
         liveVotedCount={currentRoundVotes.length}
@@ -479,9 +462,6 @@ export function LiveRoomRoute({
         isCurrentPlayerSpy={isSpy}
         onCastVoteOverride={(targetId) => {
           void castVote(room.id, round.roundNumber, currentUserId, targetId, isTieRevote);
-        }}
-        onRevealResults={() => {
-          void tallyVotesAndAdvance(room, players, votes);
         }}
         onBackToLobby={() => {
           void handleBackToLobby();
@@ -513,8 +493,10 @@ export function LiveRoomRoute({
         roomCode={formattedCode}
         spiesCount={round.spyIds.length}
         sideMenuPlayers={sideMenuPlayers}
-        liveSettings={currentLiveSettings}
-        onSaveSettings={handleSaveLiveSettings}
+        currentUserId={currentUserId}
+        friendIds={friendIds}
+        isGuest={user.mode === 'guest'}
+        onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
         onJudgeCorrect={() => {
           void judgeSpyGuess(room, true);
@@ -550,8 +532,10 @@ export function LiveRoomRoute({
         roomCode={formattedCode}
         spiesCount={round.spyIds.length}
         sideMenuPlayers={sideMenuPlayers}
-        liveSettings={currentLiveSettings}
-        onSaveSettings={handleSaveLiveSettings}
+        currentUserId={currentUserId}
+        friendIds={friendIds}
+        isGuest={user.mode === 'guest'}
+        onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
         onNewRound={() => {
           void startSpyRound(room, players);

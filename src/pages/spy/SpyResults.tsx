@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
-import type { SpyGameSettings } from '../../components/lobby/GameSettingsSheet';
 import { Toast } from '../../components/Toast';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -28,8 +27,10 @@ export interface SpyResultsProps {
   roomCode?: string;
   spiesCount?: number;
   sideMenuPlayers?: SideMenuPlayer[];
-  liveSettings?: SpyGameSettings;
-  onSaveSettings?: (settings: SpyGameSettings) => void;
+  currentUserId?: string;
+  friendIds?: string[];
+  isGuest?: boolean;
+  onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onNewRound: () => void;
   onBackToLobby: () => void;
@@ -54,8 +55,10 @@ export function SpyResults({
   roomCode = '482 910',
   spiesCount = 1,
   sideMenuPlayers,
-  liveSettings,
-  onSaveSettings,
+  currentUserId,
+  friendIds,
+  isGuest,
+  onAddFriend,
   onKickPlayer,
   onNewRound,
   onBackToLobby,
@@ -253,10 +256,16 @@ export function SpyResults({
             gameSummary={`${category} • ${spiesCount} ${spiesCount === 1 ? 'جاسوس' : 'جواسيس'} • بدون مؤقت`}
             roomCode={roomCode}
             players={sideMenuPlayers}
-            liveSettings={liveSettings}
-            onSaveSettings={(next) => {
-              onSaveSettings?.(next);
-              showToast('تم حفظ الإعدادات');
+            currentUserId={currentUserId}
+            friendIds={friendIds}
+            isGuest={isGuest}
+            onAddFriend={async (playerId, playerName) => {
+              const res = await onAddFriend?.(playerId, playerName);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                return;
+              }
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
@@ -278,10 +287,6 @@ export function SpyResults({
               showToast('تم نسخ الرمز');
             }}
             onBackToLobby={() => {
-              setMenuOpen(false);
-              onBackToLobby();
-            }}
-            onEndRound={() => {
               setMenuOpen(false);
               onBackToLobby();
             }}

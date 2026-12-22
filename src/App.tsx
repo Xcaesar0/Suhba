@@ -457,9 +457,6 @@ export default function App() {
         <SpyReveal
           role={role}
           isHost={isHost}
-          onReadyForQuestions={() =>
-            navigate(`/game/spy/play?view=asker&host=${isHost ? 'true' : 'false'}`)
-          }
           onBackToLobby={() =>
             navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
           }
@@ -500,9 +497,6 @@ export default function App() {
         <SpyVote
           mode={mode}
           isHost={isHost}
-          onRevealResults={() =>
-            navigate(`/game/spy/guess?role=${isHost ? 'host' : 'player'}`)
-          }
           onBackToLobby={() =>
             navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
           }

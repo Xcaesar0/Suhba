@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { HoldToViewPill } from '../../components/HoldToViewPill';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
-import type { SpyGameSettings } from '../../components/lobby/GameSettingsSheet';
 import { Toast } from '../../components/Toast';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
@@ -29,8 +28,10 @@ export interface SpyVoteProps {
   roomCode?: string;
   spiesCount?: number;
   sideMenuPlayers?: SideMenuPlayer[];
-  liveSettings?: SpyGameSettings;
-  onSaveSettings?: (settings: SpyGameSettings) => void;
+  currentUserId?: string;
+  friendIds?: string[];
+  isGuest?: boolean;
+  onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   liveCandidates?: VoteCandidate[];
   liveVotedCount?: number;
@@ -38,7 +39,6 @@ export interface SpyVoteProps {
   hasVotedOverride?: boolean;
   isCurrentPlayerSpy?: boolean;
   onCastVoteOverride?: (targetId: string) => void;
-  onRevealResults: () => void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
 }
@@ -58,8 +58,10 @@ export function SpyVote({
   roomCode = '482 910',
   spiesCount = 1,
   sideMenuPlayers,
-  liveSettings,
-  onSaveSettings,
+  currentUserId,
+  friendIds,
+  isGuest,
+  onAddFriend,
   onKickPlayer,
   liveCandidates,
   liveVotedCount,
@@ -67,7 +69,6 @@ export function SpyVote({
   hasVotedOverride,
   isCurrentPlayerSpy = false,
   onCastVoteOverride,
-  onRevealResults,
   onLeaveRoom,
   onBackToLobby,
 }: SpyVoteProps) {
@@ -262,20 +263,14 @@ export function SpyVote({
         <footer className="spy-footer">
           <div className="spy-footer__inner">
             <PrimaryCTA
-              label={isSubmitted ? 'بانتظار بقية الأصوات...' : 'تأكيد التصويت'}
+              label={
+                isSubmitted
+                  ? `بانتظار بقية الأصوات (${votedCount}/${totalVoters})...`
+                  : 'تأكيد التصويت'
+              }
               variant={isSubmitted || (isLiveVote && !hasValidSelection) ? 'waiting' : 'default'}
               onClick={handleConfirmVote}
             />
-
-            {isHost && (
-              <button
-                type="button"
-                className="vote-host-override rim-button"
-                onClick={onRevealResults}
-              >
-                كشف النتائج والانتقال للتخمين
-              </button>
-            )}
           </div>
         </footer>
       </div>
@@ -294,10 +289,16 @@ export function SpyVote({
             gameSummary={`${category} • ${spiesCount} ${spiesCount === 1 ? 'جاسوس' : 'جواسيس'} • بدون مؤقت`}
             roomCode={roomCode}
             players={sideMenuPlayers}
-            liveSettings={liveSettings}
-            onSaveSettings={(next) => {
-              onSaveSettings?.(next);
-              showToast('تم حفظ الإعدادات');
+            currentUserId={currentUserId}
+            friendIds={friendIds}
+            isGuest={isGuest}
+            onAddFriend={async (playerId, playerName) => {
+              const res = await onAddFriend?.(playerId, playerName);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                return;
+              }
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
@@ -319,10 +320,6 @@ export function SpyVote({
               showToast('تم نسخ الرمز');
             }}
             onBackToLobby={() => {
-              setMenuOpen(false);
-              onBackToLobby();
-            }}
-            onEndRound={() => {
               setMenuOpen(false);
               onBackToLobby();
             }}

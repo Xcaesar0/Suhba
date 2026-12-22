@@ -1,8 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  GameSettingsSheet,
-  type SpyGameSettings,
-} from './lobby/GameSettingsSheet';
 import { ConfirmExitModal } from './lobby/ConfirmExitModal';
 import { SpyRulesSheet } from './spy/SpyRulesSheet';
 import {
@@ -16,14 +12,12 @@ import checkToastIcon from '../assets/icons/check-toast.svg';
 import chevronLeftIcon from '../assets/icons/chevron-left-rtl.svg';
 import bookIcon from '../assets/icons/book.svg';
 import soundIcon from '../assets/icons/sound.svg';
-import slidersActiveIcon from '../assets/icons/sliders-active.svg';
-import slidersMutedIcon from '../assets/icons/sliders-muted.svg';
 import dotOnlineIcon from '../assets/icons/dot-online.svg';
 import dotReconnectingIcon from '../assets/icons/dot-reconnecting.svg';
 import moreIcon from '../assets/icons/more.svg';
+import userPlusMenuIcon from '../assets/icons/user-plus-menu.svg';
 import kickOutIcon from '../assets/icons/kick-out.svg';
 import lobbyIcon from '../assets/icons/lobby.svg';
-import stopIcon from '../assets/icons/stop.svg';
 import leaveRtlIcon from '../assets/icons/leave-rtl.svg';
 
 export type SideMenuRole = 'host' | 'player';
@@ -33,6 +27,7 @@ export interface SideMenuPlayer {
   name: string;
   initial: string;
   isHost?: boolean;
+  isYou?: boolean;
   status?: 'online' | 'reconnecting';
 }
 
@@ -43,16 +38,16 @@ export interface InGameSideMenuProps {
   roomCode?: string;
   players?: SideMenuPlayer[];
   soundEnabled?: boolean;
-  liveSettings?: SpyGameSettings;
+  currentUserId?: string;
+  friendIds?: string[];
+  isGuest?: boolean;
   onToggleSound?: (enabled: boolean) => void;
   onCopyCode?: () => void;
   onClose?: () => void;
   onRules?: () => void;
-  onSettings?: () => void;
-  onSaveSettings?: (settings: SpyGameSettings) => void;
+  onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string } | void> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string } | void> | void;
   onBackToLobby?: () => void;
-  onEndRound?: () => void;
   onLeaveRoom?: () => void;
   onPlayerMore?: (player: SideMenuPlayer) => void;
   /** Optional game-specific extra action rows inserted beneath Quick Actions. */
@@ -76,16 +71,16 @@ export function InGameSideMenu({
   roomCode = '482 910',
   players = DEFAULT_PLAYERS,
   soundEnabled: soundEnabledProp,
-  liveSettings,
+  currentUserId,
+  friendIds = [],
+  isGuest = false,
   onToggleSound,
   onCopyCode,
   onClose,
   onRules,
-  onSettings,
-  onSaveSettings,
+  onAddFriend,
   onKickPlayer,
   onBackToLobby,
-  onEndRound,
   onLeaveRoom,
   onPlayerMore,
   extraActions,
@@ -97,9 +92,7 @@ export function InGameSideMenu({
     isSoundAndHapticsEnabled(),
   );
   const [rulesOpen, setRulesOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [openPlayerMenuId, setOpenPlayerMenuId] = useState<string | null>(null);
-  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [pendingKick, setPendingKick] = useState<SideMenuPlayer | null>(null);
   const [codeCopied, setCodeCopied] = useState(false);
@@ -252,40 +245,6 @@ export function InGameSideMenu({
                 <span className="suhba-toggle__thumb" />
               </button>
             </div>
-
-            <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
-
-            <button
-              type="button"
-              className="suhba-drawer__row"
-              onClick={() => {
-                if (!isHost) return;
-                playFeedback('tap');
-                if (onSettings) onSettings();
-                else setSettingsOpen(true);
-              }}
-              disabled={!isHost}
-            >
-              <span className="suhba-drawer__row-main">
-                <img
-                  src={isHost ? slidersActiveIcon : slidersMutedIcon}
-                  alt=""
-                  width={17}
-                  height={17}
-                  aria-hidden="true"
-                />
-                <span
-                  className={`suhba-drawer__row-label ${!isHost ? 'suhba-drawer__row-label--muted' : ''}`}
-                >
-                  إعدادات اللعبة
-                </span>
-              </span>
-              <span
-                className={`suhba-drawer__badge ${!isHost ? 'suhba-drawer__badge--muted' : ''}`}
-              >
-                للجولة القادمة
-              </span>
-            </button>
           </div>
 
           {extraActions}
@@ -300,6 +259,15 @@ export function InGameSideMenu({
 
             {players.map((player, index) => {
               const isMenuOpen = openPlayerMenuId === player.id;
+              const isSelf = Boolean(player.isYou || (currentUserId && player.id === currentUserId));
+              const canAddFriend =
+                !isSelf &&
+                !isGuest &&
+                !friendIds.includes(player.id) &&
+                Boolean(onAddFriend || embedded);
+              const canKick = isHost && !isSelf && !player.isHost;
+              const showMoreMenu = !isSelf && (canAddFriend || canKick || Boolean(onPlayerMore));
+
               return (
                 <div key={player.id}>
                   {index > 0 && (
@@ -331,59 +299,87 @@ export function InGameSideMenu({
                       />
                     </div>
 
-                    {player.isHost ? (
-                      <span className="suhba-drawer__host-badge">المضيف</span>
-                    ) : isHost ? (
-                      <div className="lobby-menu-anchor">
-                        <button
-                          type="button"
-                          className="suhba-drawer__more-btn"
-                          onClick={() => {
-                            if (onPlayerMore) {
-                              onPlayerMore(player);
-                              return;
-                            }
-                            setOpenPlayerMenuId((prev) =>
-                              prev === player.id ? null : player.id,
-                            );
-                          }}
-                          aria-label={`خيارات ${player.name}`}
-                          aria-expanded={isMenuOpen}
-                        >
-                          <img
-                            src={moreIcon}
-                            alt=""
-                            width={14}
-                            height={14}
-                            aria-hidden="true"
-                          />
-                        </button>
+                    <div className="suhba-drawer__player-actions" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {player.isHost && (
+                        <span className="suhba-drawer__host-badge">المضيف</span>
+                      )}
 
-                        {isMenuOpen && (
-                          <div className="lobby-popover" role="menu">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="lobby-popover__item lobby-popover__item--danger"
-                              onClick={() => {
-                                setOpenPlayerMenuId(null);
-                                playFeedback('warning');
-                                setPendingKick(player);
-                              }}
-                            >
-                              <img
-                                src={kickOutIcon}
-                                alt=""
-                                width={15}
-                                height={15}
-                                aria-hidden="true"
-                              />
-                              <span>طرد اللاعب</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ) : null}
+                      {showMoreMenu && (
+                        <div className="lobby-menu-anchor">
+                          <button
+                            type="button"
+                            className="suhba-drawer__more-btn"
+                            onClick={() => {
+                              if (onPlayerMore) {
+                                onPlayerMore(player);
+                                return;
+                              }
+                              setOpenPlayerMenuId((prev) =>
+                                prev === player.id ? null : player.id,
+                              );
+                            }}
+                            aria-label={`خيارات ${player.name}`}
+                            aria-expanded={isMenuOpen}
+                          >
+                            <img
+                              src={moreIcon}
+                              alt=""
+                              width={14}
+                              height={14}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {isMenuOpen && (
+                            <div className="lobby-popover" role="menu">
+                              {canAddFriend && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="lobby-popover__item"
+                                  onClick={() => {
+                                    setOpenPlayerMenuId(null);
+                                    playFeedback('tap');
+                                    void onAddFriend?.(player.id, player.name);
+                                  }}
+                                >
+                                  <img
+                                    src={userPlusMenuIcon}
+                                    alt=""
+                                    width={15}
+                                    height={15}
+                                    aria-hidden="true"
+                                  />
+                                  <span>إضافة صديق</span>
+                                </button>
+                              )}
+
+                              {canKick && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="lobby-popover__item lobby-popover__item--danger"
+                                  onClick={() => {
+                                    setOpenPlayerMenuId(null);
+                                    playFeedback('warning');
+                                    setPendingKick(player);
+                                  }}
+                                >
+                                  <img
+                                    src={kickOutIcon}
+                                    alt=""
+                                    width={15}
+                                    height={15}
+                                    aria-hidden="true"
+                                  />
+                                  <span>طرد اللاعب</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -416,32 +412,6 @@ export function InGameSideMenu({
               </button>
 
               <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
-
-              <button
-                type="button"
-                className="suhba-drawer__footer-row suhba-drawer__footer-row--split"
-                onClick={() => {
-                  playFeedback('warning');
-                  if (embedded) onEndRound?.();
-                  else setConfirmEndOpen(true);
-                }}
-              >
-                <span className="suhba-drawer__row-main">
-                  <img
-                    src={stopIcon}
-                    alt=""
-                    width={16}
-                    height={16}
-                    aria-hidden="true"
-                  />
-                  <span className="suhba-drawer__footer-label suhba-drawer__footer-label--warn">
-                    إنهاء الجولة
-                  </span>
-                </span>
-                <span className="suhba-drawer__confirm-hint">تأكيد</span>
-              </button>
-
-              <div className="suhba-drawer__hairline suhba-drawer__hairline--soft" />
             </>
           )}
 
@@ -471,38 +441,6 @@ export function InGameSideMenu({
       {!embedded && (
         <>
           <SpyRulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
-
-          <GameSettingsSheet
-            open={settingsOpen}
-            playerCount={players.length}
-            initialSettings={
-              liveSettings ?? {
-                category: 'الكل (عشوائي)',
-                spiesCount: 1,
-                questionRounds: 1,
-              }
-            }
-            onClose={() => setSettingsOpen(false)}
-            onSave={(next) => {
-              playFeedback('success');
-              onSaveSettings?.(next);
-            }}
-          />
-
-          <ConfirmExitModal
-            open={confirmEndOpen}
-            title="إنهاء الجولة الحالية؟"
-            subtitle="سيتم إنهاء الجولة الحالية وإعادة جميع اللاعبين إلى غرفة الانتظار."
-            confirmLabel="إنهاء"
-            cancelLabel="إلغاء"
-            onCancel={() => setConfirmEndOpen(false)}
-            onConfirm={() => {
-              setConfirmEndOpen(false);
-              playFeedback('confirm');
-              if (onEndRound) onEndRound();
-              else onBackToLobby?.();
-            }}
-          />
 
           <ConfirmExitModal
             open={confirmLeaveOpen}

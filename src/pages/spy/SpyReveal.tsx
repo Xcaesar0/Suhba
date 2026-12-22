@@ -1,7 +1,6 @@
 import { useEffect, useState, type PointerEventHandler } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
-import type { SpyGameSettings } from '../../components/lobby/GameSettingsSheet';
 import { Toast } from '../../components/Toast';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
@@ -20,15 +19,15 @@ export interface SpyRevealProps {
   roomCode?: string;
   spiesCount?: number;
   sideMenuPlayers?: SideMenuPlayer[];
-  liveSettings?: SpyGameSettings;
-  onSaveSettings?: (settings: SpyGameSettings) => void;
+  currentUserId?: string;
+  friendIds?: string[];
+  isGuest?: boolean;
+  onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   liveReadyCount?: number;
   liveTotalCount?: number;
   isReadyOverride?: boolean;
-  allPlayersReadyOverride?: boolean;
   onPlayerReadyOverride?: () => Promise<{ ok: boolean; error?: string }> | void;
-  onReadyForQuestions: () => void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
 }
@@ -41,15 +40,15 @@ export function SpyReveal({
   roomCode = '482 910',
   spiesCount = 1,
   sideMenuPlayers,
-  liveSettings,
-  onSaveSettings,
+  currentUserId,
+  friendIds,
+  isGuest,
+  onAddFriend,
   onKickPlayer,
   liveReadyCount,
   liveTotalCount,
   isReadyOverride,
-  allPlayersReadyOverride,
   onPlayerReadyOverride,
-  onReadyForQuestions,
   onLeaveRoom,
   onBackToLobby,
 }: SpyRevealProps) {
@@ -57,13 +56,13 @@ export function SpyReveal({
   const isSpy = role === 'spy';
   const [dragOffset, setDragOffset] = useState(0);
   const [dragStartY, setDragStartY] = useState<number | null>(null);
+  const [hasPeeked, setHasPeeked] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const isPlayerReady = isReadyOverride ?? playerReady;
-  const hostCanStart = allPlayersReadyOverride ?? true;
   const hasLiveProgress =
     typeof liveReadyCount === 'number' && typeof liveTotalCount === 'number';
 
@@ -97,6 +96,9 @@ export function SpyReveal({
     const maxLift = Math.round(e.currentTarget.offsetHeight * 0.65);
     const clampedUp = Math.min(0, Math.max(-maxLift, rawDelta));
     setDragOffset(clampedUp);
+    if (clampedUp <= -40) {
+      setHasPeeked(true);
+    }
   };
 
   const handlePointerRelease = () => {
@@ -223,50 +225,31 @@ export function SpyReveal({
         {/* Bottom CTA Footer */}
         <footer className="spy-footer">
           <div className="spy-footer__inner">
-            {isHost ? (
-              <>
-                <PrimaryCTA
-                  label={
-                    hostCanStart
-                      ? 'بدء جولة الأسئلة'
-                      : hasLiveProgress
-                        ? `في انتظار جاهزية الجميع (${liveReadyCount}/${liveTotalCount})`
-                        : 'في انتظار جاهزية الجميع...'
-                  }
-                  variant={hostCanStart ? 'default' : 'waiting'}
-                  onClick={() => {
-                    if (hostCanStart) onReadyForQuestions();
-                  }}
-                />
-                {!hostCanStart && hasLiveProgress && (
-                  <button
-                    type="button"
-                    className="vote-host-override rim-button"
-                    onClick={onReadyForQuestions}
-                  >
-                    تخطي والبدء الآن
-                  </button>
-                )}
-              </>
-            ) : (
-              <PrimaryCTA
-                label={isPlayerReady ? 'بانتظار بدء جولة الأسئلة...' : 'جاهز للأسئلة'}
-                variant={isPlayerReady ? 'waiting' : 'default'}
-                onClick={() => {
-                  if (isPlayerReady) return;
-                  if (onPlayerReadyOverride) {
-                    void (async () => {
-                      const res = await onPlayerReadyOverride();
-                      if (res && !res.ok) {
-                        showToast(res.error || 'تعذر تسجيل الجاهزية، حاول مرة أخرى');
-                      }
-                    })();
-                  } else {
-                    setPlayerReady(true);
-                  }
-                }}
-              />
-            )}
+            <PrimaryCTA
+              label={
+                isPlayerReady
+                  ? hasLiveProgress
+                    ? `في انتظار الآخرين (${liveReadyCount}/${liveTotalCount})`
+                    : 'في انتظار الآخرين...'
+                  : hasPeeked
+                    ? 'جاهز للأسئلة'
+                    : 'اسحب الستارة لرؤية دورك أولاً'
+              }
+              variant={isPlayerReady || !hasPeeked ? 'waiting' : 'default'}
+              onClick={() => {
+                if (isPlayerReady || !hasPeeked) return;
+                if (onPlayerReadyOverride) {
+                  void (async () => {
+                    const res = await onPlayerReadyOverride();
+                    if (res && !res.ok) {
+                      showToast(res.error || 'تعذر تسجيل الجاهزية، حاول مرة أخرى');
+                    }
+                  })();
+                } else {
+                  setPlayerReady(true);
+                }
+              }}
+            />
           </div>
         </footer>
       </div>
@@ -285,10 +268,16 @@ export function SpyReveal({
             gameSummary={`${category} • ${spiesCount} ${spiesCount === 1 ? 'جاسوس' : 'جواسيس'} • بدون مؤقت`}
             roomCode={roomCode}
             players={sideMenuPlayers}
-            liveSettings={liveSettings}
-            onSaveSettings={(next) => {
-              onSaveSettings?.(next);
-              showToast('تم حفظ الإعدادات');
+            currentUserId={currentUserId}
+            friendIds={friendIds}
+            isGuest={isGuest}
+            onAddFriend={async (playerId, playerName) => {
+              const res = await onAddFriend?.(playerId, playerName);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                return;
+              }
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
@@ -310,10 +299,6 @@ export function SpyReveal({
               showToast('تم نسخ الرمز');
             }}
             onBackToLobby={() => {
-              setMenuOpen(false);
-              onBackToLobby();
-            }}
-            onEndRound={() => {
               setMenuOpen(false);
               onBackToLobby();
             }}
