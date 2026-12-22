@@ -121,6 +121,21 @@ button {
   cursor: pointer;
 }
 
+button,
+a,
+[role="button"],
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* ============================================================================
    Mandatory CSS Workaround Utilities (per GEMINI.md)
    ============================================================================ */
@@ -4129,7 +4144,7 @@ button {
   top: max(68px, calc(env(safe-area-inset-top, 0px) + 58px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 90;
+  z-index: 9999;
   pointer-events: none;
 }
 
@@ -6385,7 +6400,7 @@ button {
   bottom: max(152px, calc(env(safe-area-inset-bottom, 0px) + 140px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 90;
+  z-index: 9999;
   pointer-events: none;
 }
 

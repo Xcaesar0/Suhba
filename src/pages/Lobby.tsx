@@ -177,6 +177,34 @@ export function Lobby({
     showToast('تم نسخ الرمز');
   };
 
+  const handleDirectShare = async () => {
+    const raw = roomCode.replace(/\s+/g, '');
+    const inviteUrl = `${window.location.origin}/?join=${raw}`;
+    const inviterName = currentPlayer?.name?.trim() || 'صديقك';
+    const shareText = `${inviterName} يدعوك للانضمام إلى الغرفة في صحبة! انضم الآن:\n${inviteUrl}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `صحبة — ${gameTitle}`,
+          text: shareText,
+          url: inviteUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+        // fallback to clipboard copy below
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+    } catch {
+      // ignore clipboard errors
+    }
+    showToast('تم نسخ الرابط');
+  };
+
   const handleToggleReady = () => {
     if (onToggleReady) {
       onToggleReady(!isPlayerReady);
@@ -350,7 +378,7 @@ export function Lobby({
                 type="button"
                 className="lobby-mini-btn"
                 onClick={() => {
-                  setInviteModalOpen(true);
+                  void handleDirectShare();
                   onShareRoom?.();
                 }}
                 aria-label="مشاركة الغرفة"
@@ -601,27 +629,8 @@ export function Lobby({
           }
           showToast('تم نسخ الرابط');
         }}
-        onShare={async () => {
-          const raw = roomCode.replace(/\s+/g, '');
-          const url = `${window.location.origin}/?join=${raw}`;
-          if (navigator.share) {
-            try {
-              await navigator.share({
-                title: `صحبة — ${gameTitle}`,
-                text: `انضم إلى غرفة ${gameTitle} بالرمز ${roomCode}`,
-                url,
-              });
-              return;
-            } catch {
-              // fallback to copy link toast
-            }
-          }
-          try {
-            await navigator.clipboard.writeText(url);
-          } catch {
-            // ignore
-          }
-          showToast('تم نسخ الرابط');
+        onShare={() => {
+          void handleDirectShare();
         }}
       />
 
