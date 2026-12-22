@@ -17,6 +17,16 @@ import {
   fetchFriendsAndRequests,
   subscribeToFriendships,
 } from '../lib/social';
+import {
+  isNotifInvitesEnabled,
+  isNotifUpdatesEnabled,
+  setNotifInvitesEnabled,
+  setNotifUpdatesEnabled,
+} from '../lib/preferences';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+} from '../lib/notifications';
 import userIcon from '../assets/icons/user.svg';
 import shareIcon from '../assets/icons/share.svg';
 import cameraIcon from '../assets/icons/camera.svg';
@@ -38,8 +48,6 @@ import logoutRtlIcon from '../assets/icons/logout-rtl.svg';
 
 const SOUND_KEY = 'suhbav1_sound_enabled';
 const HAPTICS_KEY = 'suhbav1_haptics_enabled';
-const NOTIF_INVITES_KEY = 'suhbav1_notif_invites';
-const NOTIF_UPDATES_KEY = 'suhbav1_notif_updates';
 
 function readBoolPref(key: string, fallback: boolean): boolean {
   try {
@@ -145,8 +153,8 @@ export function Profile({
   const [savingName, setSavingName] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => readBoolPref(SOUND_KEY, true));
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readBoolPref(HAPTICS_KEY, true));
-  const [notifInvites, setNotifInvites] = useState(() => readBoolPref(NOTIF_INVITES_KEY, true));
-  const [notifUpdates, setNotifUpdates] = useState(() => readBoolPref(NOTIF_UPDATES_KEY, false));
+  const [notifInvites, setNotifInvites] = useState(() => isNotifInvitesEnabled());
+  const [notifUpdates, setNotifUpdates] = useState(() => isNotifUpdatesEnabled());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const { isInstalled, iosSheetOpen, setIosSheetOpen, promptInstall } =
     usePwaInstall();
@@ -158,6 +166,48 @@ export function Profile({
     setTimeout(() => setToastMessage(null), 2000);
   };
 
+  const handleToggleNotification = async (
+    currentValue: boolean,
+    setState: React.Dispatch<React.SetStateAction<boolean>>,
+    persist: (enabled: boolean) => void,
+  ) => {
+    if (currentValue) {
+      setState(false);
+      persist(false);
+      return;
+    }
+
+    const perm = getNotificationPermission();
+    if (perm === 'unsupported') {
+      setState(false);
+      persist(false);
+      showToast('متصفحك لا يدعم الإشعارات');
+      return;
+    }
+    if (perm === 'denied') {
+      setState(false);
+      persist(false);
+      showToast('الإشعارات محظورة — فعّلها من إعدادات المتصفح');
+      return;
+    }
+    if (perm === 'default') {
+      const result = await requestNotificationPermission();
+      if (result !== 'granted') {
+        setState(false);
+        persist(false);
+        showToast(
+          result === 'denied'
+            ? 'الإشعارات محظورة — فعّلها من إعدادات المتصفح'
+            : 'لم يتم منح إذن الإشعارات',
+        );
+        return;
+      }
+    }
+
+    setState(true);
+    persist(true);
+    showToast('تم تفعيل إشعارات المتصفح');
+  };
   const togglePref = (key: string, setter: React.Dispatch<React.SetStateAction<boolean>>) => {
     setter((prev) => {
       const next = !prev;
@@ -532,13 +582,19 @@ export function Profile({
             </div>
 
             <div className="profile-prefs-card rim-card">
-              {isSignedIn ? (
+              {isSignedIn && user?.mode === 'google' ? (
                 <button
                   type="button"
                   role="switch"
                   aria-checked={notifInvites}
                   className="profile-pref-row"
-                  onClick={() => togglePref(NOTIF_INVITES_KEY, setNotifInvites)}
+                  onClick={() => {
+                    void handleToggleNotification(
+                      notifInvites,
+                      setNotifInvites,
+                      setNotifInvitesEnabled,
+                    );
+                  }}
                 >
                   <span className="profile-pref-main">
                     <span className="profile-pref-icon rim-emerald" aria-hidden="true">
@@ -578,7 +634,13 @@ export function Profile({
                 role="switch"
                 aria-checked={notifUpdates}
                 className="profile-pref-row"
-                onClick={() => togglePref(NOTIF_UPDATES_KEY, setNotifUpdates)}
+                onClick={() => {
+                  void handleToggleNotification(
+                    notifUpdates,
+                    setNotifUpdates,
+                    setNotifUpdatesEnabled,
+                  );
+                }}
               >
                 <span className="profile-pref-main">
                   <span className="profile-pref-icon rim-emerald" aria-hidden="true">

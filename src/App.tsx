@@ -16,6 +16,8 @@ import type { FriendshipState } from './pages/PublicProfile';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AUTH_STORAGE_KEY, signOut as supabaseSignOut } from './lib/auth';
 import { initPwaInstallListeners } from './hooks/usePwaInstall';
+import { isNotifInvitesEnabled } from './lib/preferences';
+import { showBrowserNotification } from './lib/notifications';
 import {
   createRoom,
   joinRoomByCode,
@@ -179,6 +181,41 @@ export default function App() {
       setGlobalToast('تم تثبيت تطبيق صحبة بنجاح');
     });
   }, []);
+
+  // Global Realtime listener for incoming friend request browser notifications
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
+      return;
+    }
+
+    const userId = user.id;
+    const channel = supabase
+      .channel(`suhbav1_notif_friendships_${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'friendships',
+          filter: `addressee_id=eq.${userId}`,
+        },
+        (payload) => {
+          const row = payload.new as { status?: string } | null;
+          if (row?.status !== 'pending') return;
+          if (!isNotifInvitesEnabled()) return;
+          void showBrowserNotification('طلب صداقة جديد', {
+            body: 'وصلك طلب صداقة جديد في صحبة',
+            tag: 'suhbav1-friend-request',
+            url: '/profile/friends',
+          });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase?.removeChannel(channel);
+    };
+  }, [user?.id, user?.mode]);
   const [pendingAction, setPendingAction] = useState<
     | { type: 'create'; gameId: string }
     | { type: 'join'; code: string }

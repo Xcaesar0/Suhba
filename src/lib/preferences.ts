@@ -1,5 +1,7 @@
 export const SOUND_KEY = 'suhbav1_sound_enabled';
 export const HAPTICS_KEY = 'suhbav1_haptics_enabled';
+export const NOTIF_INVITES_KEY = 'suhbav1_notif_invites';
+export const NOTIF_UPDATES_KEY = 'suhbav1_notif_updates';
 
 function readBoolPref(key: string, fallback: boolean): boolean {
   try {
@@ -43,6 +45,22 @@ export function setHapticsEnabledPref(enabled: boolean): void {
 export function setSoundAndHapticsEnabled(enabled: boolean): void {
   writeBoolPref(SOUND_KEY, enabled);
   writeBoolPref(HAPTICS_KEY, enabled);
+}
+
+export function isNotifInvitesEnabled(): boolean {
+  return readBoolPref(NOTIF_INVITES_KEY, true);
+}
+
+export function isNotifUpdatesEnabled(): boolean {
+  return readBoolPref(NOTIF_UPDATES_KEY, false);
+}
+
+export function setNotifInvitesEnabled(enabled: boolean): void {
+  writeBoolPref(NOTIF_INVITES_KEY, enabled);
+}
+
+export function setNotifUpdatesEnabled(enabled: boolean): void {
+  writeBoolPref(NOTIF_UPDATES_KEY, enabled);
 }
 
 export type FeedbackType = 'tap' | 'confirm' | 'warning' | 'success';
