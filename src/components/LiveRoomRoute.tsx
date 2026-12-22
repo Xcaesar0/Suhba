@@ -29,6 +29,7 @@ import {
   advanceQuestioningTurn,
   castVote,
   judgeSpyGuess,
+  markReadyForQuestions,
   moveToQuestioning,
   moveToVoting,
   startSpyRound,
@@ -300,6 +301,15 @@ export function LiveRoomRoute({
   const currentUserId = user.id;
 
   if (room.status === 'reveal' && round) {
+    const nonHostPlayers = players.filter((p) => !p.is_host);
+    const readyList = round.readyForQuestions ?? [];
+    const readyCount = nonHostPlayers.filter((p) =>
+      readyList.includes(p.user_id),
+    ).length;
+    const totalCount = nonHostPlayers.length;
+    const allReady = totalCount === 0 || readyCount >= totalCount;
+    const currentPlayerReady = readyList.includes(currentUserId);
+
     return (
       <SpyReveal
         role={isSpy ? 'spy' : 'citizen'}
@@ -307,7 +317,15 @@ export function LiveRoomRoute({
         category={round.categoryName}
         secretWord={round.secretWord}
         roomCode={formattedCode}
+        liveReadyCount={readyCount}
+        liveTotalCount={totalCount}
+        isReadyOverride={currentPlayerReady}
+        allPlayersReadyOverride={allReady}
+        onPlayerReadyOverride={() => {
+          void markReadyForQuestions(room, currentUserId);
+        }}
         onReadyForQuestions={() => {
+          if (!allReady) return;
           void moveToQuestioning(room);
         }}
         onBackToLobby={() => {

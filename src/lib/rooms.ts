@@ -28,6 +28,7 @@ export interface ActiveRound {
   currentQuestionRound: number;
   totalQuestionRounds: number;
   tiedPlayerIds: string[];
+  readyForQuestions?: string[];
   caughtPlayerId: string | null;
   winner: 'citizens' | 'spy' | null;
   winReason: string | null;

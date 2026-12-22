@@ -14,7 +14,7 @@ export interface BottomNavProps {
   onTabChange?: (tab: BottomNavTab) => void;
   /** Render fixed to the bottom of the viewport (default true). Set false for stacked previews. */
   fixed?: boolean;
-  /** Show the iOS home indicator pill matching the Figma component frame (default true). */
+  /** Show the iOS home indicator pill matching the Figma component frame (default false). */
   showHomeIndicator?: boolean;
   className?: string;
 }
@@ -59,7 +59,7 @@ export function BottomNav({
   activeTab,
   onTabChange,
   fixed = true,
-  showHomeIndicator = true,
+  showHomeIndicator = false,
   className = '',
 }: BottomNavProps) {
   const navClasses = ['suhba-nav', fixed ? 'suhba-nav--fixed' : '', className]

@@ -53,6 +53,7 @@ export function Shop({ onBackToPlay, onNavigateTab }: ShopProps) {
       <BottomNav
         activeTab="shop"
         onTabChange={onNavigateTab}
+        showHomeIndicator={false}
       />
     </div>
   );

@@ -94,11 +94,12 @@ export function Profile({
     };
   }, [user?.id]);
 
+  const isLiveProfile = isSupabaseConfigured && Boolean(user?.id);
   const displayName = profileStats?.displayName?.trim() || user?.name?.trim() || 'زائر';
   const initial = displayName.charAt(0);
   const userId = user?.id ? user.id.replace(/-/g, '').slice(0, 6).toUpperCase() : '492081';
-  const gamesPlayedValue = profileStats ? profileStats.gamesPlayed : 24;
-  const winsValue = profileStats ? profileStats.wins : 11;
+  const gamesPlayedValue = profileStats ? profileStats.gamesPlayed : isLiveProfile ? 0 : 24;
+  const winsValue = profileStats ? profileStats.wins : isLiveProfile ? 0 : 11;
 
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => readBoolPref(SOUND_KEY, true));
@@ -491,7 +492,7 @@ export function Profile({
         </main>
       </div>
 
-      <BottomNav activeTab="profile" onTabChange={onNavigateTab} />
+      <BottomNav activeTab="profile" onTabChange={onNavigateTab} showHomeIndicator={false} />
 
       <EditPhotoSheet
         open={photoSheetOpen}

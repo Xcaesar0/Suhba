@@ -17,6 +17,11 @@ export interface SpyRevealProps {
   category?: string;
   secretWord?: string;
   roomCode?: string;
+  liveReadyCount?: number;
+  liveTotalCount?: number;
+  isReadyOverride?: boolean;
+  allPlayersReadyOverride?: boolean;
+  onPlayerReadyOverride?: () => void;
   onReadyForQuestions: () => void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
@@ -28,6 +33,11 @@ export function SpyReveal({
   category = 'مشاهير',
   secretWord = 'محمد صلاح',
   roomCode = '482 910',
+  liveReadyCount,
+  liveTotalCount,
+  isReadyOverride,
+  allPlayersReadyOverride,
+  onPlayerReadyOverride,
   onReadyForQuestions,
   onLeaveRoom,
   onBackToLobby,
@@ -40,6 +50,11 @@ export function SpyReveal({
   const [menuOpen, setMenuOpen] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const isPlayerReady = isReadyOverride ?? playerReady;
+  const hostCanStart = allPlayersReadyOverride ?? true;
+  const hasLiveProgress =
+    typeof liveReadyCount === 'number' && typeof liveTotalCount === 'number';
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -199,15 +214,30 @@ export function SpyReveal({
           <div className="spy-footer__inner">
             {isHost ? (
               <PrimaryCTA
-                label="بدء جولة الأسئلة"
-                variant="default"
-                onClick={onReadyForQuestions}
+                label={
+                  hostCanStart
+                    ? 'بدء جولة الأسئلة'
+                    : hasLiveProgress
+                      ? `في انتظار جاهزية الجميع (${liveReadyCount}/${liveTotalCount})`
+                      : 'في انتظار جاهزية الجميع...'
+                }
+                variant={hostCanStart ? 'default' : 'waiting'}
+                onClick={() => {
+                  if (hostCanStart) onReadyForQuestions();
+                }}
               />
             ) : (
               <PrimaryCTA
-                label={playerReady ? 'بانتظار بدء جولة الأسئلة...' : 'جاهز للأسئلة'}
-                variant={playerReady ? 'waiting' : 'default'}
-                onClick={() => setPlayerReady(true)}
+                label={isPlayerReady ? 'بانتظار بدء جولة الأسئلة...' : 'جاهز للأسئلة'}
+                variant={isPlayerReady ? 'waiting' : 'default'}
+                onClick={() => {
+                  if (isPlayerReady) return;
+                  if (onPlayerReadyOverride) {
+                    onPlayerReadyOverride();
+                  } else {
+                    setPlayerReady(true);
+                  }
+                }}
               />
             )}
           </div>

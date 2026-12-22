@@ -104,6 +104,7 @@ export async function startSpyRound(
     currentQuestionRound: 1,
     totalQuestionRounds,
     tiedPlayerIds: [],
+    readyForQuestions: [],
     caughtPlayerId: null,
     winner: null,
     winReason: null,
@@ -122,6 +123,32 @@ export async function startSpyRound(
   }
 
   return { round: activeRound, error: null };
+}
+
+export async function markReadyForQuestions(
+  room: RoomRecord,
+  userId: string,
+): Promise<{ error: Error | null }> {
+  if (!isSupabaseConfigured || !supabase || !room.active_round) {
+    return { error: null };
+  }
+
+  const existing = room.active_round.readyForQuestions ?? [];
+  if (existing.includes(userId)) {
+    return { error: null };
+  }
+
+  const updatedRound: ActiveRound = {
+    ...room.active_round,
+    readyForQuestions: [...existing, userId],
+  };
+
+  const { error } = await supabase
+    .from('rooms')
+    .update({ active_round: updatedRound })
+    .eq('id', room.id);
+
+  return { error: error ? new Error(error.message) : null };
 }
 
 export async function moveToQuestioning(

@@ -105,8 +105,8 @@ export function SpyQuestioning({
   };
 
   return (
-    <div className="spy-shell" dir="rtl">
-      <div className="spy-page">
+    <div className="spy-shell spy-shell--locked" dir="rtl">
+      <div className="spy-page spy-page--locked">
         {/* Top Bar */}
         <header className="spy-topbar">
           <button
