@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import bellIcon from '../assets/icons/bell.svg';
 import bellOffIcon from '../assets/icons/bell-off.svg';
@@ -23,7 +22,6 @@ export interface HomeProps {
   onScanQR?: () => void;
   onJoinRoom?: (code: string) => void;
   onCreateRoom?: (gameId: string) => void;
-  onNavigateTab?: (tab: BottomNavTab) => void;
 }
 
 interface GameSlide {
@@ -60,11 +58,9 @@ export function Home({
   onScanQR,
   onJoinRoom,
   onCreateRoom,
-  onNavigateTab,
 }: HomeProps) {
   const [activeIndex, setActiveIndex] = useState(1);
   const [roomCode, setRoomCode] = useState('');
-  const [activeTab, setActiveTab] = useState<BottomNavTab>('play');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement | null>(null);
   const sliderRef = useRef<HTMLDivElement | null>(null);
@@ -165,11 +161,6 @@ export function Home({
     e.preventDefault();
     if (!isCodeComplete) return;
     onJoinRoom?.(roomCode);
-  };
-
-  const handleTabChange = (tab: BottomNavTab) => {
-    setActiveTab(tab);
-    onNavigateTab?.(tab);
   };
 
   return (
@@ -440,14 +431,6 @@ export function Home({
           </section>
         </div>
       </main>
-
-      <BottomNav
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        fixed
-        showHomeIndicator={false}
-        className="home-bottom-nav"
-      />
     </div>
   );
 }

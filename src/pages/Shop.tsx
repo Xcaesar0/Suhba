@@ -1,13 +1,11 @@
-import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import coinIcon from '../assets/icons/coin.svg';
 import shopBagIcon from '../assets/icons/shop-bag.svg';
 
 export interface ShopProps {
   onBackToPlay: () => void;
-  onNavigateTab: (tab: BottomNavTab) => void;
 }
 
-export function Shop({ onBackToPlay, onNavigateTab }: ShopProps) {
+export function Shop({ onBackToPlay }: ShopProps) {
   return (
     <div className="tab-shell" dir="rtl">
       <div className="tab-page shop-page">
@@ -49,12 +47,6 @@ export function Shop({ onBackToPlay, onNavigateTab }: ShopProps) {
           </div>
         </main>
       </div>
-
-      <BottomNav
-        activeTab="shop"
-        onTabChange={onNavigateTab}
-        showHomeIndicator={false}
-      />
     </div>
   );
 }

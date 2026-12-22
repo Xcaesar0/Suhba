@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { EditPhotoSheet } from '../components/profile/EditPhotoSheet';
 import { IosInstallSheet } from '../components/IosInstallSheet';
@@ -70,7 +69,6 @@ export interface ProfileProps {
   onSignOut: () => void;
   onUpdateUser?: (nextUser: AuthUser) => void;
   onOpenFriends: () => void;
-  onNavigateTab: (tab: BottomNavTab) => void;
 }
 
 export function Profile({
@@ -79,7 +77,6 @@ export function Profile({
   onSignOut,
   onUpdateUser,
   onOpenFriends,
-  onNavigateTab,
 }: ProfileProps) {
   const isSignedIn = Boolean(user);
   const [profileStats, setProfileStats] = useState<{
@@ -731,8 +728,6 @@ export function Profile({
           </button>
         </main>
       </div>
-
-      <BottomNav activeTab="profile" onTabChange={onNavigateTab} showHomeIndicator={false} />
 
       <EditPhotoSheet
         open={photoSheetOpen}

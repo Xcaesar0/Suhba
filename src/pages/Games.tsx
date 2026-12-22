@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { BottomNav, type BottomNavTab } from '../components/BottomNav';
 import {
   FEATURED_SPY_GAME,
   GAME_CATEGORIES,
@@ -13,10 +12,9 @@ import spyIllustration from '../assets/images/spy-illustration.png';
 
 export interface GamesProps {
   onOpenGuide: (gameId: string) => void;
-  onNavigateTab: (tab: BottomNavTab) => void;
 }
 
-export function Games({ onOpenGuide, onNavigateTab }: GamesProps) {
+export function Games({ onOpenGuide }: GamesProps) {
   const [selectedCategory, setSelectedCategory] = useState<GameCategoryId>('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -239,14 +237,6 @@ export function Games({ onOpenGuide, onNavigateTab }: GamesProps) {
           )}
         </main>
       </div>
-
-      <BottomNav
-        activeTab="games"
-        onTabChange={onNavigateTab}
-        fixed
-        showHomeIndicator={false}
-        className="games-bottom-nav"
-      />
     </div>
   );
 }

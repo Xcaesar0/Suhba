@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useState } from 'react';
 import { PrimaryCTA } from './components/PrimaryCTA';
 import { BottomNav, type BottomNavTab } from './components/BottomNav';
 import { InGameSideMenu } from './components/InGameSideMenu';
@@ -6,6 +6,9 @@ import { HoldToViewPill } from './components/HoldToViewPill';
 import { Toast } from './components/Toast';
 import { AuthModal, type AuthUser } from './components/AuthModal';
 import { Home } from './pages/Home';
+import { Games } from './pages/Games';
+import { Shop } from './pages/Shop';
+import { Profile } from './pages/Profile';
 import type { LobbyRole } from './pages/Lobby';
 import type { SpyRole } from './pages/spy/SpyReveal';
 import type { QuestioningView } from './pages/spy/SpyQuestioning';
@@ -33,9 +36,6 @@ const LiveRoomRoute = lazy(() =>
 const QrScannerModal = lazy(() =>
   import('./components/QrScannerModal').then((m) => ({ default: m.QrScannerModal })),
 );
-const Games = lazy(() =>
-  import('./pages/Games').then((m) => ({ default: m.Games })),
-);
 const SpyGuidebook = lazy(() =>
   import('./pages/SpyGuidebook').then((m) => ({ default: m.SpyGuidebook })),
 );
@@ -56,12 +56,6 @@ const SpyGuess = lazy(() =>
 );
 const SpyResults = lazy(() =>
   import('./pages/spy/SpyResults').then((m) => ({ default: m.SpyResults })),
-);
-const Profile = lazy(() =>
-  import('./pages/Profile').then((m) => ({ default: m.Profile })),
-);
-const Shop = lazy(() =>
-  import('./pages/Shop').then((m) => ({ default: m.Shop })),
 );
 const Friends = lazy(() =>
   import('./pages/Friends').then((m) => ({ default: m.Friends })),
@@ -231,7 +225,9 @@ export default function App() {
     const current = `${window.location.pathname}${window.location.search}`;
     if (current === to) return;
     window.history.pushState({}, '', to);
-    setLocationUrl(to);
+    startTransition(() => {
+      setLocationUrl(to);
+    });
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -257,8 +253,12 @@ export default function App() {
   }, [globalToast]);
 
   useEffect(() => {
-    const onPopState = () =>
-      setLocationUrl(`${window.location.pathname}${window.location.search}`);
+    const onPopState = () => {
+      const next = `${window.location.pathname}${window.location.search}`;
+      startTransition(() => {
+        setLocationUrl(next);
+      });
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -646,50 +646,125 @@ export default function App() {
     );
   }
 
-  if (pathname === '/profile') {
+  const activeMainTab: BottomNavTab | null =
+    pathname === '/games'
+      ? 'games'
+      : pathname === '/shop'
+        ? 'shop'
+        : pathname === '/profile'
+          ? 'profile'
+          : pathname === '/'
+            ? 'play'
+            : null;
+
+  if (activeMainTab !== null) {
+    const navClassName =
+      activeMainTab === 'play'
+        ? 'home-bottom-nav'
+        : activeMainTab === 'games'
+          ? 'games-bottom-nav'
+          : undefined;
+
     return (
       <>
-        <Suspense fallback={RouteFallback}>
+        {activeMainTab === 'profile' && (
           <Profile
             user={user}
             onOpenAuth={() => setAuthOpen(true)}
             onSignOut={handleSignOut}
             onUpdateUser={handleSignIn}
             onOpenFriends={() => navigate('/profile/friends')}
-            onNavigateTab={handleNavigateTab}
           />
-        </Suspense>
+        )}
 
-        <AuthModal
-          open={authOpen}
-          onClose={() => setAuthOpen(false)}
-          onSignIn={handleSignIn}
+        {activeMainTab === 'shop' && (
+          <Shop onBackToPlay={() => navigate('/')} />
+        )}
+
+        {activeMainTab === 'games' && (
+          <Games
+            onOpenGuide={(gameId) => {
+              if (gameId === 'spy') navigate('/games/spy');
+            }}
+          />
+        )}
+
+        {activeMainTab === 'play' && (
+          <Home
+            username={user?.name ?? 'زائر'}
+            avatarUrl={user?.avatarUrl}
+            onOpenAuth={() => {
+              if (user) {
+                navigate('/profile');
+              } else {
+                setAuthOpen(true);
+              }
+            }}
+            onOpenNotifications={() => {
+              // Notifications trigger stub
+            }}
+            onOpenGuide={(gameId) => {
+              if (gameId === 'spy') navigate('/games/spy');
+            }}
+            onScanQR={() => setQrOpen(true)}
+            onJoinRoom={(code) => {
+              if (!user) {
+                setPendingAction({ type: 'join', code });
+                setAuthOpen(true);
+                return;
+              }
+              void executeJoinRoom(user, code);
+            }}
+            onCreateRoom={(gameId) => {
+              if (!user) {
+                setPendingAction({ type: 'create', gameId });
+                setAuthOpen(true);
+                return;
+              }
+              void executeCreateRoom(user, gameId);
+            }}
+          />
+        )}
+
+        <BottomNav
+          activeTab={activeMainTab}
+          onTabChange={handleNavigateTab}
+          fixed
+          showHomeIndicator={false}
+          className={navClassName}
         />
+
+        {(activeMainTab === 'play' || activeMainTab === 'profile') && (
+          <AuthModal
+            open={authOpen}
+            onClose={() => setAuthOpen(false)}
+            onSignIn={handleSignIn}
+          />
+        )}
+
+        {activeMainTab === 'play' && qrOpen && (
+          <Suspense fallback={null}>
+            <QrScannerModal
+              open={qrOpen}
+              onClose={() => setQrOpen(false)}
+              onScanCode={(code) => {
+                if (!user) {
+                  setPendingAction({ type: 'join', code });
+                  setAuthOpen(true);
+                  return;
+                }
+                void executeJoinRoom(user, code);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {activeMainTab === 'play' && globalToast && (
+          <div className="lobby-toast-wrap">
+            <Toast type={globalToastType} message={globalToast} />
+          </div>
+        )}
       </>
-    );
-  }
-
-  if (pathname === '/shop') {
-    return (
-      <Suspense fallback={RouteFallback}>
-        <Shop
-          onBackToPlay={() => navigate('/')}
-          onNavigateTab={handleNavigateTab}
-        />
-      </Suspense>
-    );
-  }
-
-  if (pathname === '/games') {
-    return (
-      <Suspense fallback={RouteFallback}>
-        <Games
-          onOpenGuide={(gameId) => {
-            if (gameId === 'spy') navigate('/games/spy');
-          }}
-          onNavigateTab={handleNavigateTab}
-        />
-      </Suspense>
     );
   }
 
@@ -728,7 +803,14 @@ export default function App() {
           }
           void executeCreateRoom(user, gameId);
         }}
-        onNavigateTab={handleNavigateTab}
+      />
+
+      <BottomNav
+        activeTab="play"
+        onTabChange={handleNavigateTab}
+        fixed
+        showHomeIndicator={false}
+        className="home-bottom-nav"
       />
 
       <AuthModal
