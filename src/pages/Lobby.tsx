@@ -45,11 +45,17 @@ export interface LobbyProps {
   gameSummary?: string;
   /** Visible when signed in with Google (defaults true for Figma preview). */
   showInviteFriends?: boolean;
+  /** Optional live Supabase user & social state. */
+  currentUserId?: string;
+  inviterName?: string;
+  isGuest?: boolean;
+  friendIds?: string[];
   /** Optional live Supabase players override (when code param is present). */
   livePlayers?: LobbyPlayer[];
   /** Optional live Supabase settings override. */
   liveSettings?: SpyGameSettings;
   onToggleReady?: (nextReady: boolean) => void;
+  onAddFriend?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onTransferHost?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onSaveSettings?: (settings: SpyGameSettings) => void;
@@ -82,9 +88,14 @@ export function Lobby({
   gameTitle = 'الجاسوس',
   gameSummary = 'عشوائي • 1 جاسوس • بدون مؤقت',
   showInviteFriends = true,
+  currentUserId,
+  inviterName,
+  isGuest = false,
+  friendIds = [],
   livePlayers,
   liveSettings,
   onToggleReady,
+  onAddFriend,
   onKickPlayer,
   onTransferHost,
   onSaveSettings,
@@ -256,8 +267,17 @@ export function Lobby({
     showToast(`نقل الإشراف إلى ${player.name}`);
   };
 
-  const handleAddFriend = (player: LobbyPlayer) => {
+  const handleAddFriend = async (player: LobbyPlayer) => {
     setOpenMenuId(null);
+    if (onAddFriend) {
+      const result = await onAddFriend(player.id);
+      if (result && !result.ok) {
+        showToast(result.error || 'تعذر إرسال طلب الصداقة');
+        return;
+      }
+      showToast(`تم إرسال طلب صداقة إلى ${player.name}`);
+      return;
+    }
     showToast(`تم إرسال طلب صداقة إلى ${player.name}`);
   };
 
@@ -506,21 +526,27 @@ export function Lobby({
 
                           {isMenuOpen && (
                             <div className="lobby-popover" role="menu">
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className="lobby-popover__item"
-                                onClick={() => handleAddFriend(player)}
-                              >
-                                <img
-                                  src={userPlusMenuIcon}
-                                  alt=""
-                                  width={15}
-                                  height={15}
-                                  aria-hidden="true"
-                                />
-                                <span>إضافة صديق</span>
-                              </button>
+                              {!isGuest &&
+                                !player.isYou &&
+                                !friendIds.includes(player.id) && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="lobby-popover__item"
+                                    onClick={() => {
+                                      void handleAddFriend(player);
+                                    }}
+                                  >
+                                    <img
+                                      src={userPlusMenuIcon}
+                                      alt=""
+                                      width={15}
+                                      height={15}
+                                      aria-hidden="true"
+                                    />
+                                    <span>إضافة صديق</span>
+                                  </button>
+                                )}
                               {isHost && (
                                 <>
                                   <button
@@ -663,6 +689,8 @@ export function Lobby({
         open={friendsOpen}
         gameTitle={gameTitle}
         roomCode={roomCode}
+        currentUserId={currentUserId}
+        inviterName={inviterName || currentPlayer?.name}
         onClose={() => setFriendsOpen(false)}
         onOpenShareModal={() => setInviteModalOpen(true)}
         onInviteSent={(name) => showToast(`تمت دعوة ${name}`)}

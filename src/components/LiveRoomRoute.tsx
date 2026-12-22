@@ -38,6 +38,11 @@ import {
   startSpyRound,
   tallyVotesAndAdvance,
 } from '../lib/spyGame';
+import {
+  fetchFriendsAndRequests,
+  sendFriendRequest,
+  subscribeToFriendships,
+} from '../lib/social';
 
 export const KICKED_TOAST_KEY = 'suhbav1_kicked_toast';
 
@@ -92,6 +97,30 @@ export function LiveRoomRoute({
   const [votes, setVotes] = useState<VoteRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [friendIds, setFriendIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!user?.id || user.mode === 'guest') {
+      setFriendIds([]);
+      return;
+    }
+
+    const userId = user.id;
+    let active = true;
+    const load = () => {
+      void fetchFriendsAndRequests(userId).then(({ friends }) => {
+        if (!active) return;
+        setFriendIds(friends.map((f) => f.profile.id));
+      });
+    };
+
+    load();
+    const unsub = subscribeToFriendships(userId, load);
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [user?.id, user?.mode]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -541,12 +570,18 @@ export function LiveRoomRoute({
     <Lobby
       role={isHost ? 'host' : 'player'}
       roomCode={formattedCode}
+      showInviteFriends={user.mode === 'google'}
+      currentUserId={currentUserId}
+      inviterName={user.name}
+      isGuest={user.mode === 'guest'}
+      friendIds={friendIds}
       livePlayers={lobbyPlayers}
       liveSettings={{
         category: room.settings?.category ?? 'الكل (عشوائي)',
         spiesCount: room.settings?.spiesCount ?? 1,
         questionRounds: room.settings?.rounds ?? 1,
       }}
+      onAddFriend={(targetId) => sendFriendRequest(targetId)}
       onToggleReady={(nextReady) => {
         void togglePlayerReady(room.id, currentUserId, nextReady);
       }}

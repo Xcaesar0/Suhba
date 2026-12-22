@@ -1,27 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { PrimaryCTA } from './components/PrimaryCTA';
 import { BottomNav, type BottomNavTab } from './components/BottomNav';
 import { InGameSideMenu } from './components/InGameSideMenu';
 import { HoldToViewPill } from './components/HoldToViewPill';
 import { Toast } from './components/Toast';
 import { AuthModal, type AuthUser } from './components/AuthModal';
-import { LiveRoomRoute, KICKED_TOAST_KEY } from './components/LiveRoomRoute';
 import { Home } from './pages/Home';
-import { Games } from './pages/Games';
-import { SpyGuidebook } from './pages/SpyGuidebook';
-import { Lobby, type LobbyRole } from './pages/Lobby';
-import { SpyReveal, type SpyRole } from './pages/spy/SpyReveal';
-import {
-  SpyQuestioning,
-  type QuestioningView,
-} from './pages/spy/SpyQuestioning';
-import { SpyVote, type VoteStateMode } from './pages/spy/SpyVote';
-import { SpyGuess, type GuessRoleView } from './pages/spy/SpyGuess';
-import { SpyResults, type SpyWinner } from './pages/spy/SpyResults';
-import { Profile } from './pages/Profile';
-import { Shop } from './pages/Shop';
-import { Friends } from './pages/Friends';
-import { PublicProfile, type FriendshipState } from './pages/PublicProfile';
+import type { LobbyRole } from './pages/Lobby';
+import type { SpyRole } from './pages/spy/SpyReveal';
+import type { QuestioningView } from './pages/spy/SpyQuestioning';
+import type { VoteStateMode } from './pages/spy/SpyVote';
+import type { GuessRoleView } from './pages/spy/SpyGuess';
+import type { SpyWinner } from './pages/spy/SpyResults';
+import type { FriendshipState } from './pages/PublicProfile';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AUTH_STORAGE_KEY, signOut as supabaseSignOut } from './lib/auth';
 import {
@@ -29,6 +20,55 @@ import {
   joinRoomByCode,
   normalizeRoomCode,
 } from './lib/rooms';
+
+const LiveRoomRoute = lazy(() =>
+  import('./components/LiveRoomRoute').then((m) => ({ default: m.LiveRoomRoute })),
+);
+const QrScannerModal = lazy(() =>
+  import('./components/QrScannerModal').then((m) => ({ default: m.QrScannerModal })),
+);
+const Games = lazy(() =>
+  import('./pages/Games').then((m) => ({ default: m.Games })),
+);
+const SpyGuidebook = lazy(() =>
+  import('./pages/SpyGuidebook').then((m) => ({ default: m.SpyGuidebook })),
+);
+const Lobby = lazy(() =>
+  import('./pages/Lobby').then((m) => ({ default: m.Lobby })),
+);
+const SpyReveal = lazy(() =>
+  import('./pages/spy/SpyReveal').then((m) => ({ default: m.SpyReveal })),
+);
+const SpyQuestioning = lazy(() =>
+  import('./pages/spy/SpyQuestioning').then((m) => ({ default: m.SpyQuestioning })),
+);
+const SpyVote = lazy(() =>
+  import('./pages/spy/SpyVote').then((m) => ({ default: m.SpyVote })),
+);
+const SpyGuess = lazy(() =>
+  import('./pages/spy/SpyGuess').then((m) => ({ default: m.SpyGuess })),
+);
+const SpyResults = lazy(() =>
+  import('./pages/spy/SpyResults').then((m) => ({ default: m.SpyResults })),
+);
+const Profile = lazy(() =>
+  import('./pages/Profile').then((m) => ({ default: m.Profile })),
+);
+const Shop = lazy(() =>
+  import('./pages/Shop').then((m) => ({ default: m.Shop })),
+);
+const Friends = lazy(() =>
+  import('./pages/Friends').then((m) => ({ default: m.Friends })),
+);
+const PublicProfile = lazy(() =>
+  import('./pages/PublicProfile').then((m) => ({ default: m.PublicProfile })),
+);
+
+const RouteFallback = (
+  <div style={{ minHeight: '100dvh', backgroundColor: '#000000' }} />
+);
+
+const KICKED_TOAST_KEY = 'suhbav1_kicked_toast';
 
 function readStoredUser(): AuthUser | null {
   try {
@@ -128,6 +168,7 @@ export default function App() {
   );
   const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
   const [authOpen, setAuthOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [globalToast, setGlobalToast] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<
     | { type: 'create'; gameId: string }
@@ -333,16 +374,18 @@ export default function App() {
   if (isRoomRoute && liveCode.length === 6 && isSupabaseConfigured) {
     return (
       <>
-        <LiveRoomRoute
-          roomCode={liveCode}
-          currentPath={pathname}
-          user={user}
-          onRequireAuth={(code) => {
-            setPendingAction({ type: 'join', code });
-            setAuthOpen(true);
-          }}
-          onNavigate={navigate}
-        />
+        <Suspense fallback={RouteFallback}>
+          <LiveRoomRoute
+            roomCode={liveCode}
+            currentPath={pathname}
+            user={user}
+            onRequireAuth={(code) => {
+              setPendingAction({ type: 'join', code });
+              setAuthOpen(true);
+            }}
+            onNavigate={navigate}
+          />
+        </Suspense>
         <AuthModal
           open={authOpen}
           onClose={() => setAuthOpen(false)}
@@ -357,17 +400,19 @@ export default function App() {
     const role: SpyRole = params.get('role') === 'spy' ? 'spy' : 'citizen';
     const isHost = params.get('host') !== 'false';
     return (
-      <SpyReveal
-        role={role}
-        isHost={isHost}
-        onReadyForQuestions={() =>
-          navigate(`/game/spy/play?view=asker&host=${isHost ? 'true' : 'false'}`)
-        }
-        onBackToLobby={() =>
-          navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
-        }
-        onLeaveRoom={() => navigate('/')}
-      />
+      <Suspense fallback={RouteFallback}>
+        <SpyReveal
+          role={role}
+          isHost={isHost}
+          onReadyForQuestions={() =>
+            navigate(`/game/spy/play?view=asker&host=${isHost ? 'true' : 'false'}`)
+          }
+          onBackToLobby={() =>
+            navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
+          }
+          onLeaveRoom={() => navigate('/')}
+        />
+      </Suspense>
     );
   }
 
@@ -377,17 +422,19 @@ export default function App() {
       params.get('view') === 'player' ? 'player' : 'asker';
     const isHost = params.get('host') === 'true';
     return (
-      <SpyQuestioning
-        view={view}
-        isHost={isHost}
-        onStartVoting={() =>
-          navigate(`/game/spy/vote?state=normal&host=${isHost ? 'true' : 'false'}`)
-        }
-        onBackToLobby={() =>
-          navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
-        }
-        onLeaveRoom={() => navigate('/')}
-      />
+      <Suspense fallback={RouteFallback}>
+        <SpyQuestioning
+          view={view}
+          isHost={isHost}
+          onStartVoting={() =>
+            navigate(`/game/spy/vote?state=normal&host=${isHost ? 'true' : 'false'}`)
+          }
+          onBackToLobby={() =>
+            navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
+          }
+          onLeaveRoom={() => navigate('/')}
+        />
+      </Suspense>
     );
   }
 
@@ -396,17 +443,19 @@ export default function App() {
     const mode: VoteStateMode = params.get('state') === 'tie' ? 'tie' : 'normal';
     const isHost = params.get('host') !== 'false';
     return (
-      <SpyVote
-        mode={mode}
-        isHost={isHost}
-        onRevealResults={() =>
-          navigate(`/game/spy/guess?role=${isHost ? 'host' : 'player'}`)
-        }
-        onBackToLobby={() =>
-          navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
-        }
-        onLeaveRoom={() => navigate('/')}
-      />
+      <Suspense fallback={RouteFallback}>
+        <SpyVote
+          mode={mode}
+          isHost={isHost}
+          onRevealResults={() =>
+            navigate(`/game/spy/guess?role=${isHost ? 'host' : 'player'}`)
+          }
+          onBackToLobby={() =>
+            navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
+          }
+          onLeaveRoom={() => navigate('/')}
+        />
+      </Suspense>
     );
   }
 
@@ -416,19 +465,21 @@ export default function App() {
     const role: GuessRoleView =
       roleParam === 'spy' ? 'spy' : roleParam === 'player' ? 'player' : 'host';
     return (
-      <SpyGuess
-        role={role}
-        onJudgeCorrect={() =>
-          navigate('/game/spy/results?winner=spy&host=true')
-        }
-        onJudgeWrong={() =>
-          navigate('/game/spy/results?winner=citizens&host=true')
-        }
-        onBackToLobby={() =>
-          navigate(`/lobby?role=${role === 'host' ? 'host' : 'player'}`)
-        }
-        onLeaveRoom={() => navigate('/')}
-      />
+      <Suspense fallback={RouteFallback}>
+        <SpyGuess
+          role={role}
+          onJudgeCorrect={() =>
+            navigate('/game/spy/results?winner=spy&host=true')
+          }
+          onJudgeWrong={() =>
+            navigate('/game/spy/results?winner=citizens&host=true')
+          }
+          onBackToLobby={() =>
+            navigate(`/lobby?role=${role === 'host' ? 'host' : 'player'}`)
+          }
+          onLeaveRoom={() => navigate('/')}
+        />
+      </Suspense>
     );
   }
 
@@ -437,17 +488,19 @@ export default function App() {
     const winner: SpyWinner = params.get('winner') === 'spy' ? 'spy' : 'citizens';
     const isHost = params.get('host') !== 'false';
     return (
-      <SpyResults
-        winner={winner}
-        isHost={isHost}
-        onNewRound={() =>
-          navigate(`/game/spy/reveal?role=citizen&host=${isHost ? 'true' : 'false'}`)
-        }
-        onBackToLobby={() =>
-          navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
-        }
-        onLeaveRoom={() => navigate('/')}
-      />
+      <Suspense fallback={RouteFallback}>
+        <SpyResults
+          winner={winner}
+          isHost={isHost}
+          onNewRound={() =>
+            navigate(`/game/spy/reveal?role=citizen&host=${isHost ? 'true' : 'false'}`)
+          }
+          onBackToLobby={() =>
+            navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
+          }
+          onLeaveRoom={() => navigate('/')}
+        />
+      </Suspense>
     );
   }
 
@@ -456,57 +509,63 @@ export default function App() {
     const roleParam = params.get('role');
     const role: LobbyRole = roleParam === 'player' ? 'player' : 'host';
     return (
-      <Lobby
-        role={role}
-        onLeave={() => navigate('/')}
-        onStartGame={() => navigate('/game/spy/reveal?role=citizen&host=true')}
-        onOpenSettings={() => {
-          // Game Settings Sheet handled inside Lobby
-        }}
-        onChangeGame={() => {
-          // Game Settings Sheet handled inside Lobby
-        }}
-        onOpenQR={() => {
-          // Room Invite Modal handled inside Lobby
-        }}
-        onShareRoom={() => {
-          // Room Invite Modal handled inside Lobby
-        }}
-        onInviteFriends={() => {
-          // Invite Friends Sheet handled inside Lobby
-        }}
-      />
+      <Suspense fallback={RouteFallback}>
+        <Lobby
+          role={role}
+          onLeave={() => navigate('/')}
+          onStartGame={() => navigate('/game/spy/reveal?role=citizen&host=true')}
+          onOpenSettings={() => {
+            // Game Settings Sheet handled inside Lobby
+          }}
+          onChangeGame={() => {
+            // Game Settings Sheet handled inside Lobby
+          }}
+          onOpenQR={() => {
+            // Room Invite Modal handled inside Lobby
+          }}
+          onShareRoom={() => {
+            // Room Invite Modal handled inside Lobby
+          }}
+          onInviteFriends={() => {
+            // Invite Friends Sheet handled inside Lobby
+          }}
+        />
+      </Suspense>
     );
   }
 
   if (pathname === '/games/spy') {
     return (
-      <SpyGuidebook
-        onBack={() => {
-          if (window.history.length > 1) {
-            window.history.back();
-          } else {
-            navigate('/games');
-          }
-        }}
-        onPlayNow={() => navigate('/')}
-      />
+      <Suspense fallback={RouteFallback}>
+        <SpyGuidebook
+          onBack={() => {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              navigate('/games');
+            }
+          }}
+          onPlayNow={() => navigate('/')}
+        />
+      </Suspense>
     );
   }
 
   if (pathname === '/profile/friends') {
     return (
-      <Friends
-        currentUserId={user?.id}
-        onBack={() => navigate('/profile')}
-        onOpenPublicProfile={(targetId, state) =>
-          navigate(
-            isSupabaseConfigured && user?.id
-              ? `/profile/public?id=${encodeURIComponent(targetId)}`
-              : `/profile/public?state=${state}`,
-          )
-        }
-      />
+      <Suspense fallback={RouteFallback}>
+        <Friends
+          currentUserId={user?.id}
+          onBack={() => navigate('/profile')}
+          onOpenPublicProfile={(targetId, state) =>
+            navigate(
+              isSupabaseConfigured && user?.id
+                ? `/profile/public?id=${encodeURIComponent(targetId)}`
+                : `/profile/public?state=${state}`,
+            )
+          }
+        />
+      </Suspense>
     );
   }
 
@@ -517,32 +576,36 @@ export default function App() {
     const initialState: FriendshipState =
       st === 'sent' ? 'sent' : st === 'friend' ? 'friend' : 'add';
     return (
-      <PublicProfile
-        profileLookupId={idParam}
-        currentUserId={user?.id}
-        initialState={initialState}
-        onBack={() => {
-          if (window.history.length > 1) {
-            window.history.back();
-          } else {
-            navigate('/profile/friends');
-          }
-        }}
-      />
+      <Suspense fallback={RouteFallback}>
+        <PublicProfile
+          profileLookupId={idParam}
+          currentUserId={user?.id}
+          initialState={initialState}
+          onBack={() => {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              navigate('/profile/friends');
+            }
+          }}
+        />
+      </Suspense>
     );
   }
 
   if (pathname === '/profile') {
     return (
       <>
-        <Profile
-          user={user}
-          onOpenAuth={() => setAuthOpen(true)}
-          onSignOut={handleSignOut}
-          onUpdateUser={handleSignIn}
-          onOpenFriends={() => navigate('/profile/friends')}
-          onNavigateTab={handleNavigateTab}
-        />
+        <Suspense fallback={RouteFallback}>
+          <Profile
+            user={user}
+            onOpenAuth={() => setAuthOpen(true)}
+            onSignOut={handleSignOut}
+            onUpdateUser={handleSignIn}
+            onOpenFriends={() => navigate('/profile/friends')}
+            onNavigateTab={handleNavigateTab}
+          />
+        </Suspense>
 
         <AuthModal
           open={authOpen}
@@ -555,21 +618,25 @@ export default function App() {
 
   if (pathname === '/shop') {
     return (
-      <Shop
-        onBackToPlay={() => navigate('/')}
-        onNavigateTab={handleNavigateTab}
-      />
+      <Suspense fallback={RouteFallback}>
+        <Shop
+          onBackToPlay={() => navigate('/')}
+          onNavigateTab={handleNavigateTab}
+        />
+      </Suspense>
     );
   }
 
   if (pathname === '/games') {
     return (
-      <Games
-        onOpenGuide={(gameId) => {
-          if (gameId === 'spy') navigate('/games/spy');
-        }}
-        onNavigateTab={handleNavigateTab}
-      />
+      <Suspense fallback={RouteFallback}>
+        <Games
+          onOpenGuide={(gameId) => {
+            if (gameId === 'spy') navigate('/games/spy');
+          }}
+          onNavigateTab={handleNavigateTab}
+        />
+      </Suspense>
     );
   }
 
@@ -585,9 +652,7 @@ export default function App() {
         onOpenGuide={(gameId) => {
           if (gameId === 'spy') navigate('/games/spy');
         }}
-        onScanQR={() => {
-          // QR scanner trigger stub
-        }}
+        onScanQR={() => setQrOpen(true)}
         onJoinRoom={(code) => {
           if (!user) {
             setPendingAction({ type: 'join', code });
@@ -612,6 +677,23 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onSignIn={handleSignIn}
       />
+
+      {qrOpen && (
+        <Suspense fallback={null}>
+          <QrScannerModal
+            open={qrOpen}
+            onClose={() => setQrOpen(false)}
+            onScanCode={(code) => {
+              if (!user) {
+                setPendingAction({ type: 'join', code });
+                setAuthOpen(true);
+                return;
+              }
+              void executeJoinRoom(user, code);
+            }}
+          />
+        </Suspense>
+      )}
 
       {globalToast && (
         <div className="lobby-toast-wrap">

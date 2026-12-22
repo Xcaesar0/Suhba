@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { fetchFriendsAndRequests } from '../../lib/social';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import searchIcon from '../../assets/icons/search.svg';
 import checkMutedIcon from '../../assets/icons/check-muted.svg';
@@ -19,6 +20,8 @@ export interface InviteFriendsSheetProps {
   open: boolean;
   gameTitle?: string;
   roomCode: string;
+  currentUserId?: string;
+  inviterName?: string;
   onClose: () => void;
   onOpenShareModal: () => void;
   onInviteSent?: (friendName: string) => void;
@@ -41,11 +44,16 @@ export function InviteFriendsSheet({
   open,
   gameTitle = 'الجاسوس',
   roomCode,
+  currentUserId,
+  inviterName,
   onClose,
   onOpenShareModal,
   onInviteSent,
 }: InviteFriendsSheetProps) {
-  const [friends, setFriends] = useState<FriendItem[]>(INITIAL_FRIENDS);
+  const [friends, setFriends] = useState<FriendItem[]>(() =>
+    currentUserId ? [] : INITIAL_FRIENDS,
+  );
+  const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const [isClosing, setIsClosing] = useState(false);
 
@@ -53,7 +61,32 @@ export function InviteFriendsSheet({
     if (!open) return;
     setQuery('');
     setIsClosing(false);
-  }, [open]);
+
+    if (!currentUserId) {
+      setFriends(INITIAL_FRIENDS);
+      return;
+    }
+
+    let active = true;
+    setLoading(true);
+    void fetchFriendsAndRequests(currentUserId).then(({ friends: accepted }) => {
+      if (!active) return;
+      setFriends(
+        accepted.map((f) => ({
+          id: f.profile.id,
+          name: f.profile.display_name,
+          initial: (f.profile.display_name || 'ل').trim().charAt(0),
+          status: f.status,
+          invited: false,
+        })),
+      );
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [open, currentUserId]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,8 +114,36 @@ export function InviteFriendsSheet({
     }, 180);
   };
 
-  const handleInvite = (friend: FriendItem) => {
+  const handleInvite = async (friend: FriendItem) => {
     if (friend.invited || friend.status === 'in_room') return;
+
+    const rawCode = roomCode.replace(/\s+/g, '');
+    const inviteUrl = `${window.location.origin}/?join=${rawCode}`;
+    const displayName = inviterName?.trim() || 'صديقك';
+    const shareText = `${displayName} يدعوك للانضمام إلى الغرفة في صحبة! انضم الآن:\n${inviteUrl}`;
+
+    let shared = false;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `صحبة — ${gameTitle}`,
+          text: shareText,
+          url: inviteUrl,
+        });
+        shared = true;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+
+    if (!shared) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+      } catch {
+        // ignore clipboard restrictions
+      }
+    }
+
     setFriends((prev) =>
       prev.map((f) => (f.id === friend.id ? { ...f, invited: true } : f)),
     );
@@ -145,8 +206,14 @@ export function InviteFriendsSheet({
         </div>
 
         <div className="friends-list">
-          {filteredFriends.length === 0 ? (
-            <p className="friends-empty">لا يوجد صديق بهذا الاسم</p>
+          {loading ? (
+            <p className="friends-empty">جارٍ تحميل الأصدقاء...</p>
+          ) : filteredFriends.length === 0 ? (
+            <p className="friends-empty">
+              {friends.length === 0
+                ? 'لا يوجد أصدقاء مضافون بعد'
+                : 'لا يوجد صديق بهذا الاسم'}
+            </p>
           ) : (
             filteredFriends.map((friend, idx) => (
               <div key={friend.id}>

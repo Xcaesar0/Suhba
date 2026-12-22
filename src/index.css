@@ -8177,6 +8177,115 @@ a:focus:not(:focus-visible),
 }
 
 /* ============================================================================
+   Home QR Scanner Modal (Pure #000000 + directional .rim-*)
+   ============================================================================ */
+.qr-modal {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  padding: 20px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #141615 0%, #0a0b0b 100%);
+  box-shadow:
+    0px 24px 52px rgba(0, 0, 0, 0.92),
+    0px 0px 28px rgba(16, 185, 129, 0.12),
+    inset 0px 1px 1px rgba(209, 250, 229, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: authSheetIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.qr-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qr-modal__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f5f5f5;
+}
+
+.qr-modal__viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #050606;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-modal__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.qr-modal__reticle {
+  position: absolute;
+  inset: 18%;
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+}
+
+.qr-modal__reticle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(110, 231, 183, 0.92) 0%,
+    rgba(16, 185, 129, 0.45) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.qr-modal__message {
+  padding: 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qr-modal__message-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f5f5f5;
+}
+
+.qr-modal__message-sub {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #9ca3af;
+}
+
+.qr-modal__hint {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: #8ab5a2;
+}
+
+/* ============================================================================
    Dev Preview Layout (/__dev/components)
    ============================================================================ */
 .dev-shell {
