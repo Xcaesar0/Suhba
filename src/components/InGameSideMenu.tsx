@@ -49,7 +49,7 @@ export interface InGameSideMenuProps {
   onRules?: () => void;
   onSettings?: () => void;
   onSaveSettings?: (settings: SpyGameSettings) => void;
-  onKickPlayer?: (playerId: string) => void;
+  onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string } | void> | void;
   onBackToLobby?: () => void;
   onEndRound?: () => void;
   onLeaveRoom?: () => void;
@@ -100,6 +100,7 @@ export function InGameSideMenu({
   const [openPlayerMenuId, setOpenPlayerMenuId] = useState<string | null>(null);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [pendingKick, setPendingKick] = useState<SideMenuPlayer | null>(null);
 
   const effectiveSound = embedded && typeof soundEnabledProp === 'boolean'
     ? soundEnabledProp
@@ -347,7 +348,7 @@ export function InGameSideMenu({
                               onClick={() => {
                                 setOpenPlayerMenuId(null);
                                 playFeedback('warning');
-                                onKickPlayer?.(player.id);
+                                setPendingKick(player);
                               }}
                             >
                               <img
@@ -490,6 +491,26 @@ export function InGameSideMenu({
               setConfirmLeaveOpen(false);
               playFeedback('confirm');
               onLeaveRoom?.();
+            }}
+          />
+
+          <ConfirmExitModal
+            open={Boolean(pendingKick)}
+            title="طرد اللاعب؟"
+            subtitle={
+              pendingKick
+                ? `هل أنت متأكد من طرد ${pendingKick.name} من الغرفة؟`
+                : 'هل أنت متأكد من طرد اللاعب من الغرفة؟'
+            }
+            confirmLabel="طرد"
+            cancelLabel="إلغاء"
+            onCancel={() => setPendingKick(null)}
+            onConfirm={() => {
+              if (!pendingKick) return;
+              const targetId = pendingKick.id;
+              setPendingKick(null);
+              playFeedback('confirm');
+              void onKickPlayer?.(targetId);
             }}
           />
         </>

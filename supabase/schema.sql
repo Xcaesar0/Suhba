@@ -97,6 +97,7 @@ create table if not exists public.rooms (
   ),
   settings jsonb not null default '{"category":"أماكن","spiesCount":1,"rounds":2}'::jsonb,
   active_round jsonb,
+  kicked_user_ids uuid[] not null default '{}'::uuid[],
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -430,3 +431,7 @@ begin
     alter publication supabase_realtime add table public.votes;
   end if;
 end $$;
+
+-- Ensure filtered DELETE events carry room_id in WAL payloads
+alter table public.room_players replica identity full;
+alter table public.votes replica identity full;

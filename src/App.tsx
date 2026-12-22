@@ -5,7 +5,7 @@ import { InGameSideMenu } from './components/InGameSideMenu';
 import { HoldToViewPill } from './components/HoldToViewPill';
 import { Toast } from './components/Toast';
 import { AuthModal, type AuthUser } from './components/AuthModal';
-import { LiveRoomRoute } from './components/LiveRoomRoute';
+import { LiveRoomRoute, KICKED_TOAST_KEY } from './components/LiveRoomRoute';
 import { Home } from './pages/Home';
 import { Games } from './pages/Games';
 import { SpyGuidebook } from './pages/SpyGuidebook';
@@ -128,6 +128,7 @@ export default function App() {
   );
   const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
   const [authOpen, setAuthOpen] = useState(false);
+  const [globalToast, setGlobalToast] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<
     | { type: 'create'; gameId: string }
     | { type: 'join'; code: string }
@@ -143,6 +144,26 @@ export default function App() {
     setLocationUrl(to);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  // Show one-shot Arabic error toast when redirected after being kicked
+  useEffect(() => {
+    if (pathname !== '/') return;
+    try {
+      const msg = sessionStorage.getItem(KICKED_TOAST_KEY);
+      if (msg) {
+        sessionStorage.removeItem(KICKED_TOAST_KEY);
+        setGlobalToast(msg);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!globalToast) return;
+    const t = setTimeout(() => setGlobalToast(null), 3000);
+    return () => clearTimeout(t);
+  }, [globalToast]);
 
   useEffect(() => {
     const onPopState = () =>
@@ -233,13 +254,15 @@ export default function App() {
         navigate('/lobby?role=player');
         return;
       }
-      const { room } = await joinRoomByCode(code, {
+      const { room, error } = await joinRoomByCode(code, {
         id: activeUser.id,
         name: activeUser.name,
         avatarUrl: activeUser.avatarUrl,
       });
       if (room) {
         navigate(`/lobby?code=${room.code}`);
+      } else if (error) {
+        setGlobalToast(error.message);
       } else {
         navigate(`/lobby?code=${code}`);
       }
@@ -579,6 +602,12 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onSignIn={handleSignIn}
       />
+
+      {globalToast && (
+        <div className="lobby-toast-wrap">
+          <Toast type="error" message={globalToast} />
+        </div>
+      )}
     </>
   );
 }

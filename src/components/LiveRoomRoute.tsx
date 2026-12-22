@@ -38,6 +38,18 @@ import {
   tallyVotesAndAdvance,
 } from '../lib/spyGame';
 
+export const KICKED_TOAST_KEY = 'suhbav1_kicked_toast';
+
+function notifyKickedAndRedirect(onNavigate: (to: string) => void): void {
+  clearStoredActiveRoom();
+  try {
+    sessionStorage.setItem(KICKED_TOAST_KEY, 'تم طردك من الغرفة');
+  } catch {
+    // ignore storage errors
+  }
+  onNavigate('/');
+}
+
 export interface LiveRoomRouteProps {
   roomCode: string;
   currentPath: string;
@@ -105,6 +117,11 @@ export function LiveRoomRoute({
         return;
       }
 
+      if (snapshot.room.kicked_user_ids?.includes(userId)) {
+        notifyKickedAndRedirect(onNavigate);
+        return;
+      }
+
       setStoredActiveRoom(snapshot.room.code);
       setRoom(snapshot.room);
       setVotes(snapshot.votes);
@@ -117,6 +134,10 @@ export function LiveRoomRoute({
           avatarUrl: user.avatarUrl ?? null,
         });
         if (!active) return;
+        if (!joined.room) {
+          notifyKickedAndRedirect(onNavigate);
+          return;
+        }
         setPlayers(joined.players);
       } else {
         setPlayers(snapshot.players);
@@ -162,12 +183,13 @@ export function LiveRoomRoute({
     }
   }, [room?.status, room?.code, currentPath, onNavigate]);
 
-  // If the current player was kicked from the room, return home cleanly
+  // If the current player was kicked from the room, return home cleanly with toast
   useEffect(() => {
     if (loading || !room || !user?.id) return;
-    if (players.length > 0 && !players.some((p) => p.user_id === user.id)) {
-      clearStoredActiveRoom();
-      onNavigate('/');
+    const isBlocked = Boolean(room.kicked_user_ids?.includes(user.id));
+    const isRemoved = players.length > 0 && !players.some((p) => p.user_id === user.id);
+    if (isBlocked || isRemoved) {
+      notifyKickedAndRedirect(onNavigate);
     }
   }, [loading, room, players, user?.id, onNavigate]);
 
@@ -328,9 +350,8 @@ export function LiveRoomRoute({
     );
   };
 
-  const handleKickLivePlayer = (targetId: string) => {
-    void kickPlayer(room.id, targetId);
-  };
+  const handleKickLivePlayer = (targetId: string) =>
+    kickPlayer(room.id, targetId);
 
   if (room.status === 'reveal' && round) {
     const nonHostPlayers = players.filter((p) => !p.is_host);
@@ -531,9 +552,7 @@ export function LiveRoomRoute({
       onToggleReady={(nextReady) => {
         void togglePlayerReady(room.id, currentUserId, nextReady);
       }}
-      onKickPlayer={(targetId) => {
-        void kickPlayer(room.id, targetId);
-      }}
+      onKickPlayer={(targetId) => kickPlayer(room.id, targetId)}
       onSaveSettings={(nextSettings) => {
         void updateRoomSettings(
           room.id,

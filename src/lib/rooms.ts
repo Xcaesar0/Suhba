@@ -42,6 +42,7 @@ export interface RoomRecord {
   status: RoomStatus;
   settings: RoomSettings;
   active_round: ActiveRound | null;
+  kicked_user_ids?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -237,6 +238,15 @@ export async function joinRoomByCode(
   }
 
   const room = roomData as RoomRecord;
+  if (room.kicked_user_ids?.includes(user.id)) {
+    clearStoredActiveRoom();
+    return {
+      room: null,
+      players: [],
+      error: new Error('تم طردك من هذه الغرفة ولا يمكنك إعادة الانضمام'),
+    };
+  }
+
   const isHost = room.host_id === user.id;
 
   // Check if player already exists so we preserve their ready state on reconnect
@@ -416,16 +426,139 @@ export async function leaveRoom(
 export async function kickPlayer(
   roomId: string,
   targetUserId: string,
-): Promise<{ error: Error | null }> {
-  if (!isSupabaseConfigured || !supabase) return { error: null };
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true };
 
-  const { error } = await supabase
+  // 1. Fetch authoritative room + current players
+  const [{ data: roomData, error: roomFetchErr }, { data: playerRows }] =
+    await Promise.all([
+      supabase
+        .from('rooms')
+        .select('id, status, active_round, kicked_user_ids')
+        .eq('id', roomId)
+        .maybeSingle(),
+      supabase
+        .from('room_players')
+        .select('user_id')
+        .eq('room_id', roomId),
+    ]);
+
+  if (roomFetchErr || !roomData) {
+    return { ok: false, error: roomFetchErr?.message ?? 'تعذر العثور على الغرفة' };
+  }
+
+  // 2. Delete player from room_players (RLS enforces host-only)
+  const { error: deleteErr } = await supabase
     .from('room_players')
     .delete()
     .eq('room_id', roomId)
     .eq('user_id', targetUserId);
 
-  return { error: error ? new Error(error.message) : null };
+  if (deleteErr) {
+    return { ok: false, error: deleteErr.message };
+  }
+
+  // 3. Append targetUserId to rooms.kicked_user_ids
+  const prevKicked = Array.isArray(roomData.kicked_user_ids)
+    ? (roomData.kicked_user_ids as string[])
+    : [];
+  const nextKicked = prevKicked.includes(targetUserId)
+    ? prevKicked
+    : [...prevKicked, targetUserId];
+
+  const remainingCount = ((playerRows as { user_id: string }[]) ?? []).filter(
+    (p) => p.user_id !== targetUserId,
+  ).length;
+
+  const round = roomData.active_round as ActiveRound | null;
+  let nextStatus = roomData.status as RoomStatus;
+  let nextRound: ActiveRound | null = round;
+
+  // 4. Clean up mid-round votes & state if a round is active
+  if (round) {
+    await Promise.all([
+      supabase
+        .from('votes')
+        .delete()
+        .eq('room_id', roomId)
+        .eq('round_number', round.roundNumber)
+        .eq('voter_id', targetUserId),
+      supabase
+        .from('votes')
+        .delete()
+        .eq('room_id', roomId)
+        .eq('round_number', round.roundNumber)
+        .eq('target_id', targetUserId),
+    ]);
+
+    const removedTurnIdx = round.turnOrder.indexOf(targetUserId);
+    const nextTurnOrder = round.turnOrder.filter((id) => id !== targetUserId);
+    const nextSpyIds = round.spyIds.filter((id) => id !== targetUserId);
+    const nextReady = (round.readyForQuestions ?? []).filter((id) => id !== targetUserId);
+    const nextTied = (round.tiedPlayerIds ?? []).filter((id) => id !== targetUserId);
+
+    let nextAskerIndex = round.currentAskerIndex;
+    if (removedTurnIdx !== -1 && removedTurnIdx < round.currentAskerIndex) {
+      nextAskerIndex -= 1;
+    }
+    nextAskerIndex = Math.max(
+      0,
+      Math.min(nextAskerIndex, Math.max(0, nextTurnOrder.length - 1)),
+    );
+
+    if (remainingCount < 2) {
+      nextStatus = 'lobby';
+      nextRound = null;
+    } else if (nextStatus === 'guess' && round.caughtPlayerId === targetUserId) {
+      nextStatus = 'results';
+      nextRound = {
+        ...round,
+        turnOrder: nextTurnOrder,
+        spyIds: nextSpyIds,
+        readyForQuestions: nextReady,
+        tiedPlayerIds: nextTied,
+        currentAskerIndex: nextAskerIndex,
+        winner: 'citizens',
+        winReason: 'تم طرد الجاسوس المكشوف من الغرفة',
+      };
+    } else if (nextSpyIds.length === 0) {
+      nextStatus = 'results';
+      nextRound = {
+        ...round,
+        turnOrder: nextTurnOrder,
+        spyIds: nextSpyIds,
+        readyForQuestions: nextReady,
+        tiedPlayerIds: nextTied,
+        currentAskerIndex: nextAskerIndex,
+        winner: 'citizens',
+        winReason: 'غادر جميع الجواسيس الغرفة',
+      };
+    } else {
+      nextRound = {
+        ...round,
+        turnOrder: nextTurnOrder,
+        spyIds: nextSpyIds,
+        readyForQuestions: nextReady,
+        tiedPlayerIds: nextTied,
+        currentAskerIndex: nextAskerIndex,
+      };
+    }
+  }
+
+  const { error: updateErr } = await supabase
+    .from('rooms')
+    .update({
+      kicked_user_ids: nextKicked,
+      status: nextStatus,
+      active_round: nextRound,
+    })
+    .eq('id', roomId);
+
+  if (updateErr) {
+    return { ok: false, error: updateErr.message };
+  }
+
+  return { ok: true };
 }
 
 export async function togglePlayerReady(

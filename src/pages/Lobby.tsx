@@ -50,7 +50,7 @@ export interface LobbyProps {
   /** Optional live Supabase settings override. */
   liveSettings?: SpyGameSettings;
   onToggleReady?: (nextReady: boolean) => void;
-  onKickPlayer?: (playerId: string) => void;
+  onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onSaveSettings?: (settings: SpyGameSettings) => void;
   onLeave: () => void;
   onOpenSettings?: () => void;
@@ -105,6 +105,7 @@ export function Lobby({
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [pendingKick, setPendingKick] = useState<LobbyPlayer | null>(null);
   const [settings, setSettings] = useState<SpyGameSettings>(
     () =>
       liveSettings ?? {
@@ -219,13 +220,24 @@ export function Lobby({
 
   const handleKickPlayer = (player: LobbyPlayer) => {
     setOpenMenuId(null);
+    setPendingKick(player);
+  };
+
+  const confirmKickPlayer = async () => {
+    if (!pendingKick) return;
+    const target = pendingKick;
+    setPendingKick(null);
     if (onKickPlayer) {
-      onKickPlayer(player.id);
-      showToast(`تم طرد ${player.name}`);
+      const result = await onKickPlayer(target.id);
+      if (result && !result.ok) {
+        showToast(result.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+        return;
+      }
+      showToast(`تم طرد ${target.name}`);
       return;
     }
-    setPlayers((prev) => prev.filter((p) => p.id !== player.id));
-    showToast(`تم طرد ${player.name}`);
+    setPlayers((prev) => prev.filter((p) => p.id !== target.id));
+    showToast(`تم طرد ${target.name}`);
   };
 
   const handleTransferHost = (player: LobbyPlayer) => {
@@ -651,6 +663,22 @@ export function Lobby({
         onConfirm={() => {
           setExitConfirmOpen(false);
           onLeave();
+        }}
+      />
+
+      <ConfirmExitModal
+        open={Boolean(pendingKick)}
+        title="طرد اللاعب؟"
+        subtitle={
+          pendingKick
+            ? `هل أنت متأكد من طرد ${pendingKick.name} من الغرفة؟`
+            : 'هل أنت متأكد من طرد اللاعب من الغرفة؟'
+        }
+        confirmLabel="طرد"
+        cancelLabel="إلغاء"
+        onCancel={() => setPendingKick(null)}
+        onConfirm={() => {
+          void confirmKickPlayer();
         }}
       />
 

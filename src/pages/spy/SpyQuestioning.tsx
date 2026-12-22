@@ -30,7 +30,7 @@ export interface SpyQuestioningProps {
   sideMenuPlayers?: SideMenuPlayer[];
   liveSettings?: SpyGameSettings;
   onSaveSettings?: (settings: SpyGameSettings) => void;
-  onKickPlayer?: (playerId: string) => void;
+  onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   liveTurnOrder?: TurnPlayer[];
   liveCurrentRound?: number;
   liveActiveIndex?: number;
@@ -287,8 +287,12 @@ export function SpyQuestioning({
               onSaveSettings?.(next);
               showToast('تم حفظ الإعدادات');
             }}
-            onKickPlayer={(playerId) => {
-              onKickPlayer?.(playerId);
+            onKickPlayer={async (playerId) => {
+              const res = await onKickPlayer?.(playerId);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+                return;
+              }
               showToast('تم طرد اللاعب');
             }}
             soundEnabled={soundEnabled}

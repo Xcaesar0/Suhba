@@ -21,7 +21,7 @@ export interface SpyGuessProps {
   sideMenuPlayers?: SideMenuPlayer[];
   liveSettings?: SpyGameSettings;
   onSaveSettings?: (settings: SpyGameSettings) => void;
-  onKickPlayer?: (playerId: string) => void;
+  onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onJudgeCorrect: () => void;
   onJudgeWrong: () => void;
   onLeaveRoom: () => void;
@@ -194,8 +194,12 @@ export function SpyGuess({
               onSaveSettings?.(next);
               showToast('تم حفظ الإعدادات');
             }}
-            onKickPlayer={(playerId) => {
-              onKickPlayer?.(playerId);
+            onKickPlayer={async (playerId) => {
+              const res = await onKickPlayer?.(playerId);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+                return;
+              }
               showToast('تم طرد اللاعب');
             }}
             soundEnabled={soundEnabled}
