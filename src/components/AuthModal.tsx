@@ -1,0 +1,270 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { PrimaryCTA } from './PrimaryCTA';
+import closeAuthIcon from '../assets/icons/close-auth.svg';
+import googleIcon from '../assets/icons/google.svg';
+import userAuthIcon from '../assets/icons/user-auth.svg';
+import userInputIcon from '../assets/icons/user-input.svg';
+import infoAmberIcon from '../assets/icons/info-amber.svg';
+import arrowBackIcon from '../assets/icons/arrow-back-rtl.svg';
+
+export type AuthModalStep = 'choices' | 'guest';
+
+export interface AuthUser {
+  name: string;
+  mode: 'google' | 'guest';
+}
+
+export interface AuthModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSignIn: (user: AuthUser) => void;
+}
+
+export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
+  const [step, setStep] = useState<AuthModalStep>('choices');
+  const [guestName, setGuestName] = useState('');
+  const [isClosing, setIsClosing] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const trimmedName = guestName.trim();
+  const isNameValid = trimmedName.length > 0;
+
+  useEffect(() => {
+    if (!open) return;
+    setStep('choices');
+    setIsClosing(false);
+    setGuestName('');
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        requestClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && step === 'guest') {
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 120);
+      return () => clearTimeout(timer);
+    }
+  }, [open, step]);
+
+  if (!open) return null;
+
+  const requestClose = () => {
+    if (isClosing) return;
+    setIsClosing(true);
+    setTimeout(() => {
+      setIsClosing(false);
+      onClose();
+    }, 180);
+  };
+
+  const handleGoogleStub = () => {
+    onSignIn({ name: 'حساب Google', mode: 'google' });
+    requestClose();
+  };
+
+  const handleGuestSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!isNameValid) return;
+    onSignIn({ name: trimmedName, mode: 'guest' });
+    requestClose();
+  };
+
+  return (
+    <div
+      className={`auth-backdrop ${isClosing ? 'auth-backdrop--closing' : ''}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) requestClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={step === 'choices' ? 'سجّل دخولك للمتابعة' : 'الدخول كضيف'}
+      dir="rtl"
+    >
+      <div
+        className={`auth-sheet ${isClosing ? 'auth-sheet--closing' : ''}`}
+      >
+        <div className="auth-sheet__handle-wrap" aria-hidden="true">
+          <span className="auth-sheet__handle" />
+        </div>
+
+        {step === 'choices' ? (
+          <div className="auth-sheet__content" key="step-choices">
+            <header className="auth-sheet__header">
+              <div className="auth-sheet__top-row">
+                <h2 className="auth-sheet__title">سجّل دخولك للمتابعة</h2>
+                <button
+                  type="button"
+                  className="auth-icon-btn"
+                  onClick={requestClose}
+                  aria-label="إغلاق"
+                >
+                  <img
+                    src={closeAuthIcon}
+                    alt=""
+                    width={16}
+                    height={16}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+              <p className="auth-sheet__subtitle">
+                اختر طريقة الدخول لإنشاء غرفة أو الانضمام إلى اللعب
+              </p>
+            </header>
+
+            <div className="auth-actions">
+              <div className="auth-google-group">
+                <span className="auth-recommended-badge">مُوصى به</span>
+                <PrimaryCTA
+                  label="المتابعة باستخدام Google"
+                  variant="default"
+                  className="auth-google-btn"
+                  leadingIcon={
+                    <img
+                      src={googleIcon}
+                      alt=""
+                      width={20}
+                      height={20}
+                      aria-hidden="true"
+                      className="auth-btn-icon"
+                    />
+                  }
+                  onClick={handleGoogleStub}
+                />
+              </div>
+
+              <div className="auth-divider" aria-hidden="true">
+                <span className="auth-divider__line" />
+                <span className="auth-divider__text">أو</span>
+                <span className="auth-divider__line" />
+              </div>
+
+              <div className="auth-guest-group">
+                <button
+                  type="button"
+                  className="auth-guest-btn"
+                  onClick={() => setStep('guest')}
+                >
+                  <img
+                    src={userAuthIcon}
+                    alt=""
+                    width={18}
+                    height={18}
+                    aria-hidden="true"
+                    className="auth-btn-icon"
+                  />
+                  <span>الدخول كضيف</span>
+                </button>
+
+                <p className="auth-warning-note">
+                  <img
+                    src={infoAmberIcon}
+                    alt=""
+                    width={14}
+                    height={14}
+                    aria-hidden="true"
+                  />
+                  <span>ملاحظة: بيانات الضيف وإحصائياته لا تُحفظ.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="auth-sheet__content" key="step-guest">
+            <header className="auth-sheet__header">
+              <div className="auth-sheet__top-row">
+                <div className="auth-title-with-back">
+                  <button
+                    type="button"
+                    className="auth-icon-btn"
+                    onClick={() => setStep('choices')}
+                    aria-label="رجوع"
+                  >
+                    <img
+                      src={arrowBackIcon}
+                      alt=""
+                      width={18}
+                      height={18}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <h2 className="auth-sheet__title">الدخول كضيف</h2>
+                </div>
+                <button
+                  type="button"
+                  className="auth-icon-btn"
+                  onClick={requestClose}
+                  aria-label="إغلاق"
+                >
+                  <img
+                    src={closeAuthIcon}
+                    alt=""
+                    width={16}
+                    height={16}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+              <p className="auth-sheet__subtitle">
+                اختر اسماً مستعاراً يظهر للاعبين داخل الغرفة
+              </p>
+            </header>
+
+            <form className="auth-guest-form" onSubmit={handleGuestSubmit}>
+              <div className="auth-input-wrap">
+                <img
+                  src={userInputIcon}
+                  alt=""
+                  width={18}
+                  height={18}
+                  aria-hidden="true"
+                  className="auth-input-icon"
+                />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  maxLength={24}
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  placeholder="أدخل اسمك المستعار"
+                  aria-label="أدخل اسمك المستعار"
+                  className="auth-input"
+                />
+              </div>
+
+              <PrimaryCTA
+                type="submit"
+                label="دخول"
+                variant={isNameValid ? 'default' : 'waiting'}
+                className="auth-submit-cta"
+              />
+
+              <p className="auth-warning-note">
+                <img
+                  src={infoAmberIcon}
+                  alt=""
+                  width={14}
+                  height={14}
+                  aria-hidden="true"
+                />
+                <span>ملاحظة: بيانات الضيف وإحصائياته لا تُحفظ.</span>
+              </p>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default AuthModal;

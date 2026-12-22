@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/index.css"
+        ],
+        "createdAt": "2026-12-22T01:14:19.026Z",
+        "reason": "GEMINI.md rule 2 requires gradient-text CSS utility helper for Figma-to-code fidelity"
+      }
+    ]
+  }
+}

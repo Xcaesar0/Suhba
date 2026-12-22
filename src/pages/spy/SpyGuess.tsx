@@ -1,0 +1,216 @@
+import { useEffect, useState } from 'react';
+import { PrimaryCTA } from '../../components/PrimaryCTA';
+import { HoldToViewPill } from '../../components/HoldToViewPill';
+import { InGameSideMenu } from '../../components/InGameSideMenu';
+import { Toast } from '../../components/Toast';
+import { useWakeLock } from '../../hooks/useWakeLock';
+import menuIcon from '../../assets/icons/menu.svg';
+import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
+
+export type GuessRoleView = 'host' | 'spy' | 'player';
+
+export interface SpyGuessProps {
+  role: GuessRoleView;
+  caughtName?: string;
+  caughtInitial?: string;
+  category?: string;
+  secretWord?: string;
+  roomCode?: string;
+  onJudgeCorrect: () => void;
+  onJudgeWrong: () => void;
+  onLeaveRoom: () => void;
+  onBackToLobby: () => void;
+}
+
+export function SpyGuess({
+  role,
+  caughtName = 'خالد',
+  caughtInitial = 'خ',
+  category = 'مشاهير',
+  secretWord = 'محمد صلاح',
+  roomCode = '482 910',
+  onJudgeCorrect,
+  onJudgeWrong,
+  onLeaveRoom,
+  onBackToLobby,
+}: SpyGuessProps) {
+  useWakeLock();
+  const isHost = role === 'host';
+  const isSpy = role === 'spy';
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2000);
+  };
+
+  return (
+    <div className="spy-shell" dir="rtl">
+      <div className="spy-page">
+        {/* Top Bar */}
+        <header className="spy-topbar">
+          <button
+            type="button"
+            className="lobby-icon-btn rim-button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="فتح القائمة الجانبية"
+          >
+            <img src={menuIcon} alt="" width={17} height={17} aria-hidden="true" />
+          </button>
+
+          <h1 className="spy-topbar__title">التخمين الأخير</h1>
+
+          <button
+            type="button"
+            className={`lobby-icon-btn rim-button ${!soundEnabled ? 'lobby-icon-btn--muted' : ''}`}
+            onClick={() => setSoundEnabled((prev) => !prev)}
+            aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
+          >
+            <img src={soundLobbyIcon} alt="" width={17} height={17} aria-hidden="true" />
+          </button>
+        </header>
+
+        {/* Final Verbal Guess Content (NO word list per V1 rules) */}
+        <main className="guess-content">
+          <div className="guess-header">
+            <span className="guess-caught-glow" aria-hidden="true" />
+
+            <span className="guess-badge">
+              {isSpy ? 'تم كشفك!' : 'تم كشف الجاسوس'}
+            </span>
+
+            <div className="guess-avatar-ring">
+              <div className="guess-avatar">
+                <span className="guess-avatar__letter">{caughtInitial}</span>
+              </div>
+            </div>
+
+            <h2 className="guess-player-name">{caughtName}</h2>
+          </div>
+
+          <section className="guess-card rim-card">
+            {isSpy ? (
+              <>
+                <h3 className="guess-card__title">الفرصة الأخيرة</h3>
+                <p className="guess-card__desc">
+                  خمّن الكلمة السرية بصوت عالٍ الآن. إذا أصبت ستفوز بالجولة!
+                </p>
+                <span className="guess-category-pill">
+                  التصنيف: {category}
+                </span>
+              </>
+            ) : isHost ? (
+              <>
+                <h3 className="guess-card__title">الفرصة الأخيرة</h3>
+                <p className="guess-card__desc">
+                  على الجاسوس تخمين الكلمة السرية بصوت عالٍ الآن. هل كانت إجابته صحيحة؟
+                </p>
+                <HoldToViewPill secretWord={secretWord} />
+              </>
+            ) : (
+              <>
+                <h3 className="guess-card__title">بانتظار التخمين</h3>
+                <p className="guess-card__desc">
+                  تم كشف الجاسوس ({caughtName}). بانتظار تخمين الكلمة السرية بصوت عالٍ وحكم المضيف...
+                </p>
+                <HoldToViewPill secretWord={secretWord} />
+              </>
+            )}
+          </section>
+        </main>
+
+        {/* Bottom Footer */}
+        <footer className="spy-footer">
+          <div className="spy-footer__inner">
+            {isHost ? (
+              <div className="guess-judge-row">
+                <button
+                  type="button"
+                  className="guess-judge-btn guess-judge-btn--correct"
+                  onClick={onJudgeCorrect}
+                >
+                  <span className="guess-judge-btn__title">إجابة صحيحة</span>
+                  <span className="guess-judge-btn__sub">فوز الجاسوس</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="guess-judge-btn guess-judge-btn--wrong"
+                  onClick={onJudgeWrong}
+                >
+                  <span className="guess-judge-btn__title">إجابة خاطئة</span>
+                  <span className="guess-judge-btn__sub">فوز المواطنين</span>
+                </button>
+              </div>
+            ) : (
+              <PrimaryCTA
+                label="بانتظار حكم المضيف..."
+                variant="waiting"
+                onClick={() => {}}
+              />
+            )}
+          </div>
+        </footer>
+      </div>
+
+      {/* In-Game Side Menu Overlay */}
+      {menuOpen && (
+        <div
+          className="auth-backdrop spy-menu-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMenuOpen(false);
+          }}
+        >
+          <InGameSideMenu
+            role={isHost ? 'host' : 'player'}
+            gameName="الجاسوس"
+            gameSummary={`${category} • 1 جاسوس • بدون مؤقت`}
+            roomCode={roomCode}
+            soundEnabled={soundEnabled}
+            onToggleSound={setSoundEnabled}
+            onClose={() => setMenuOpen(false)}
+            onCopyCode={async () => {
+              try {
+                await navigator.clipboard.writeText(roomCode.replace(/\s+/g, ''));
+              } catch {
+                // ignore
+              }
+              showToast('تم نسخ الرمز');
+            }}
+            onBackToLobby={() => {
+              setMenuOpen(false);
+              onBackToLobby();
+            }}
+            onEndRound={() => {
+              setMenuOpen(false);
+              onJudgeWrong();
+            }}
+            onLeaveRoom={() => {
+              setMenuOpen(false);
+              onLeaveRoom();
+            }}
+          />
+        </div>
+      )}
+
+      {toastMessage && (
+        <div className="lobby-toast-wrap">
+          <Toast type="success" message={toastMessage} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default SpyGuess;

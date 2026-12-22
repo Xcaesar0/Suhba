@@ -1,0 +1,269 @@
+import { useState, type FormEvent } from 'react';
+import { Toast } from '../components/Toast';
+import arrowBackIcon from '../assets/icons/arrow-back-rtl.svg';
+import declineXIcon from '../assets/icons/decline-x.svg';
+import moreIcon from '../assets/icons/more.svg';
+
+type FriendsTab = 'friends' | 'requests';
+
+interface FriendRequest {
+  id: string;
+  name: string;
+  initial: string;
+  userId: string;
+}
+
+interface FriendItem {
+  id: string;
+  name: string;
+  initial: string;
+  userId: string;
+  status: 'online' | 'in_room' | 'offline';
+}
+
+const INITIAL_REQUESTS: FriendRequest[] = [
+  { id: 'fahad', name: 'فهد الحربي', initial: 'ف', userId: '814203' },
+  { id: 'noura', name: 'نورة محمد', initial: 'ن', userId: '602914' },
+];
+
+const INITIAL_FRIENDS: FriendItem[] = [
+  { id: 'saad', name: 'سعد', initial: 'س', userId: '492081', status: 'online' },
+  { id: 'khalid', name: 'خالد', initial: 'خ', userId: '719204', status: 'in_room' },
+  { id: 'reem', name: 'ريم', initial: 'ر', userId: '308415', status: 'online' },
+  { id: 'abdullah', name: 'عبدالله', initial: 'ع', userId: '551920', status: 'offline' },
+  { id: 'maha', name: 'مها', initial: 'م', userId: '923411', status: 'offline' },
+];
+
+const STATUS_LABEL: Record<FriendItem['status'], string> = {
+  online: 'متصل الآن',
+  in_room: 'في غرفة',
+  offline: 'غير متصل',
+};
+
+export interface FriendsProps {
+  onBack: () => void;
+  onOpenPublicProfile: (userId: string, state: 'add' | 'sent' | 'friend') => void;
+}
+
+export function Friends({ onBack, onOpenPublicProfile }: FriendsProps) {
+  const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
+  const [idQuery, setIdQuery] = useState('');
+  const [requests, setRequests] = useState<FriendRequest[]>(INITIAL_REQUESTS);
+  const [friends, setFriends] = useState<FriendItem[]>(INITIAL_FRIENDS);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2000);
+  };
+
+  const handleAddById = (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = idQuery.replace(/\D/g, '').trim();
+    if (!cleaned) {
+      showToast('أدخل رقم المعرّف أولاً');
+      return;
+    }
+    setIdQuery('');
+    showToast(`تم إرسال طلب صداقة إلى ${cleaned}`);
+  };
+
+  const handleAccept = (req: FriendRequest) => {
+    setRequests((prev) => prev.filter((r) => r.id !== req.id));
+    setFriends((prev) => [
+      { id: req.id, name: req.name, initial: req.initial, userId: req.userId, status: 'online' },
+      ...prev,
+    ]);
+    showToast(`تم قبول صداقة ${req.name}`);
+  };
+
+  const handleDecline = (req: FriendRequest) => {
+    setRequests((prev) => prev.filter((r) => r.id !== req.id));
+    showToast('تم رفض الطلب');
+  };
+
+  const showRequestsSection = activeTab === 'requests' || requests.length > 0;
+  const showFriendsSection = activeTab === 'friends';
+
+  return (
+    <div className="tab-shell" dir="rtl">
+      <div className="tab-page friends-page">
+        {/* Top Bar (60:255) */}
+        <header className="friends-topbar">
+          <button
+            type="button"
+            className="lobby-icon-btn rim-button"
+            onClick={onBack}
+            aria-label="رجوع"
+          >
+            <img src={arrowBackIcon} alt="" width={17} height={17} aria-hidden="true" />
+          </button>
+
+          <h1 className="friends-topbar__title">الأصدقاء</h1>
+
+          <span className="friends-topbar__spacer" aria-hidden="true" />
+        </header>
+
+        <main className="friends-page-content">
+          {/* Add Friend by ID Bar */}
+          <form className="friends-id-bar rim-card" onSubmit={handleAddById}>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="friends-id-bar__input"
+              placeholder="أضف صديقاً عبر المعرّف (ID)"
+              value={idQuery}
+              onChange={(e) => setIdQuery(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            />
+            <button type="submit" className="friends-id-bar__btn">
+              إضافة
+            </button>
+          </form>
+
+          {/* Segmented Filter Tabs */}
+          <div className="friends-tabs rim-subtle" role="tablist" aria-label="تصفية الأصدقاء">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'friends'}
+              className={`friends-tab ${activeTab === 'friends' ? 'friends-tab--active' : ''}`}
+              onClick={() => setActiveTab('friends')}
+            >
+              الأصدقاء ({friends.length})
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'requests'}
+              className={`friends-tab ${activeTab === 'requests' ? 'friends-tab--active' : ''}`}
+              onClick={() => setActiveTab('requests')}
+            >
+              <span>الطلبات ({requests.length})</span>
+              {requests.length > 0 && activeTab !== 'requests' && (
+                <span className="friends-tab__dot" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          {/* Pending Requests Section */}
+          {showRequestsSection && requests.length > 0 && (
+            <section className="friends-section" aria-label="طلبات الصداقة">
+              <h2 className="friends-section__label friends-section__label--emerald">
+                طلبات الصداقة ({requests.length})
+              </h2>
+              <div className="friends-section__list">
+                {requests.map((req, idx) => (
+                  <div key={req.id}>
+                    <div className="friends-page-row">
+                      <button
+                        type="button"
+                        className="friends-page-row__info"
+                        onClick={() => onOpenPublicProfile(req.userId, 'add')}
+                      >
+                        <span className="friends-page-avatar friends-page-avatar--req rim-emerald">
+                          {req.initial}
+                        </span>
+                        <span className="friends-page-meta">
+                          <span className="friends-page-name">{req.name}</span>
+                          <span className="friends-page-id" dir="ltr">
+                            ID: {req.userId}
+                          </span>
+                        </span>
+                      </button>
+
+                      <div className="friends-req-actions">
+                        <button
+                          type="button"
+                          className="friends-accept-btn"
+                          onClick={() => handleAccept(req)}
+                        >
+                          قبول
+                        </button>
+                        <button
+                          type="button"
+                          className="friends-decline-btn"
+                          onClick={() => handleDecline(req)}
+                          aria-label={`رفض ${req.name}`}
+                        >
+                          <img src={declineXIcon} alt="" width={12} height={12} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    {idx < requests.length - 1 && (
+                      <div className="vote-hairline" aria-hidden="true" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {showRequestsSection && requests.length > 0 && showFriendsSection && (
+            <div className="friends-divider" aria-hidden="true" />
+          )}
+
+          {/* Friends List Section */}
+          {showFriendsSection && (
+            <section className="friends-section" aria-label="قائمة الأصدقاء">
+              <h2 className="friends-section__label">قائمة الأصدقاء</h2>
+              <div className="friends-section__list">
+                {friends.map((friend, idx) => (
+                  <div key={friend.id}>
+                    <div className="friends-page-row">
+                      <button
+                        type="button"
+                        className="friends-page-row__info"
+                        onClick={() => onOpenPublicProfile(friend.userId, 'friend')}
+                      >
+                        <span className="friends-page-avatar rim-subtle">
+                          <span>{friend.initial}</span>
+                          <span
+                            className={`friends-status-dot friends-status-dot--${friend.status}`}
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span className="friends-page-meta">
+                          <span className="friends-page-name friends-page-name--regular">
+                            {friend.name}
+                          </span>
+                          <span className={`friends-page-status friends-page-status--${friend.status}`}>
+                            {STATUS_LABEL[friend.status]}
+                          </span>
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="friends-more-btn rim-button"
+                        onClick={() => onOpenPublicProfile(friend.userId, 'friend')}
+                        aria-label={`خيارات ${friend.name}`}
+                      >
+                        <img src={moreIcon} alt="" width={14} height={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                    {idx < friends.length - 1 && (
+                      <div className="vote-hairline" aria-hidden="true" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'requests' && requests.length === 0 && (
+            <p className="friends-empty-note">لا توجد طلبات صداقة حالياً.</p>
+          )}
+        </main>
+      </div>
+
+      {toastMessage && (
+        <div className="lobby-toast-wrap">
+          <Toast type="success" message={toastMessage} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default Friends;

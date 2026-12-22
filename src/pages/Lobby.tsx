@@ -1,0 +1,618 @@
+import { useEffect, useState } from 'react';
+import { PrimaryCTA } from '../components/PrimaryCTA';
+import { Toast } from '../components/Toast';
+import {
+  GameSettingsSheet,
+  type SpyGameSettings,
+} from '../components/lobby/GameSettingsSheet';
+import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
+import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
+import spyIllustration from '../assets/images/spy-illustration.png';
+import soundLobbyIcon from '../assets/icons/sound-lobby.svg';
+import leaveRtlLightIcon from '../assets/icons/leave-rtl-light.svg';
+import dotLiveIcon from '../assets/icons/dot-live.svg';
+import chevronLeftLobbyIcon from '../assets/icons/chevron-left-lobby.svg';
+import chevronLeftInviteIcon from '../assets/icons/chevron-left-invite.svg';
+import slidersLobbyIcon from '../assets/icons/sliders-lobby.svg';
+import shareIcon from '../assets/icons/share.svg';
+import qrLobbyIcon from '../assets/icons/qr-lobby.svg';
+import copyLobbyIcon from '../assets/icons/copy-lobby.svg';
+import crownIcon from '../assets/icons/crown.svg';
+import moreLobbyIcon from '../assets/icons/more-lobby.svg';
+import readyCheckIcon from '../assets/icons/ready-check.svg';
+import waitingDotIcon from '../assets/icons/waiting-dot.svg';
+import userPlusIcon from '../assets/icons/user-plus.svg';
+import userPlusMenuIcon from '../assets/icons/user-plus-menu.svg';
+import crownMenuIcon from '../assets/icons/crown-menu.svg';
+import kickOutIcon from '../assets/icons/kick-out.svg';
+
+export type LobbyRole = 'host' | 'player';
+
+export interface LobbyPlayer {
+  id: string;
+  name: string;
+  initial: string;
+  isHost?: boolean;
+  isYou?: boolean;
+  ready?: boolean;
+}
+
+export interface LobbyProps {
+  role: LobbyRole;
+  roomCode?: string;
+  gameTitle?: string;
+  gameSummary?: string;
+  /** Visible when signed in with Google (defaults true for Figma preview). */
+  showInviteFriends?: boolean;
+  onLeave: () => void;
+  onOpenSettings?: () => void;
+  onChangeGame?: () => void;
+  onOpenQR?: () => void;
+  onShareRoom?: () => void;
+  onInviteFriends?: () => void;
+  onStartGame?: () => void;
+}
+
+const INITIAL_HOST_PLAYERS: LobbyPlayer[] = [
+  { id: 'saad', name: 'سعد', initial: 'س', isHost: true, ready: true },
+  { id: 'fahad', name: 'فهد', initial: 'ف', ready: true },
+  { id: 'noura', name: 'نورة', initial: 'ن', ready: true },
+  { id: 'khalid', name: 'خالد', initial: 'خ', ready: false },
+];
+
+const INITIAL_PLAYER_PLAYERS: LobbyPlayer[] = [
+  { id: 'saad', name: 'سعد', initial: 'س', isHost: true, ready: true },
+  { id: 'khalid', name: 'خالد', initial: 'خ', isYou: true, ready: false },
+  { id: 'fahad', name: 'فهد', initial: 'ف', ready: true },
+  { id: 'noura', name: 'نورة', initial: 'ن', ready: true },
+];
+
+export function Lobby({
+  role,
+  roomCode = '482 910',
+  gameTitle = 'الجاسوس',
+  gameSummary = 'عشوائي • 1 جاسوس • بدون مؤقت',
+  showInviteFriends = true,
+  onLeave,
+  onOpenSettings,
+  onChangeGame,
+  onOpenQR,
+  onShareRoom,
+  onInviteFriends,
+  onStartGame,
+}: LobbyProps) {
+  const isHost = role === 'host';
+  const [players, setPlayers] = useState<LobbyPlayer[]>(() =>
+    isHost ? INITIAL_HOST_PLAYERS : INITIAL_PLAYER_PLAYERS,
+  );
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [settings, setSettings] = useState<SpyGameSettings>({
+    category: 'الكل (عشوائي)',
+    spiesCount: 1,
+    questionRounds: 2,
+  });
+
+  const shortCategory =
+    settings.category === 'الكل (عشوائي)' ? 'عشوائي' : settings.category;
+  const spyLabel =
+    settings.spiesCount === 1
+      ? '1 جاسوس'
+      : settings.spiesCount === 2
+        ? 'جاسوسان'
+        : `${settings.spiesCount} جواسيس`;
+  const computedSummary = `${shortCategory} • ${spyLabel} • ${settings.questionRounds} جولات`;
+  const displaySummary =
+    settings.category === 'الكل (عشوائي)' &&
+    settings.spiesCount === 1 &&
+    settings.questionRounds === 2
+      ? gameSummary
+      : computedSummary;
+
+  useEffect(() => {
+    setPlayers(isHost ? INITIAL_HOST_PLAYERS : INITIAL_PLAYER_PLAYERS);
+    setOpenMenuId(null);
+  }, [isHost]);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const t = setTimeout(() => setToastMessage(null), 2200);
+    return () => clearTimeout(t);
+  }, [toastMessage]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuId(null);
+    };
+    const onClickOutside = () => setOpenMenuId(null);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('click', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('click', onClickOutside);
+    };
+  }, [openMenuId]);
+
+  const nonHostPlayers = players.filter((p) => !p.isHost);
+  const readyCount = nonHostPlayers.filter((p) => p.ready).length;
+  const totalNonHost = nonHostPlayers.length;
+  const allReady = totalNonHost > 0 && readyCount === totalNonHost;
+
+  const currentPlayer = players.find((p) => p.isYou);
+  const isPlayerReady = Boolean(currentPlayer?.ready);
+
+  const showToast = (msg: string) => setToastMessage(msg);
+
+  const handleCopyCode = async () => {
+    const raw = roomCode.replace(/\s+/g, '');
+    try {
+      await navigator.clipboard.writeText(raw);
+    } catch {
+      // ignore clipboard restrictions in headless/sandbox environments
+    }
+    showToast('تم نسخ الرمز');
+  };
+
+  const handleToggleReady = () => {
+    setPlayers((prev) =>
+      prev.map((p) => (p.isYou ? { ...p, ready: !p.ready } : p)),
+    );
+  };
+
+  const handleKickPlayer = (player: LobbyPlayer) => {
+    setOpenMenuId(null);
+    setPlayers((prev) => prev.filter((p) => p.id !== player.id));
+    showToast(`تم طرد ${player.name}`);
+  };
+
+  const handleTransferHost = (player: LobbyPlayer) => {
+    setOpenMenuId(null);
+    showToast(`نقل الإشراف إلى ${player.name}`);
+  };
+
+  const handleAddFriend = (player: LobbyPlayer) => {
+    setOpenMenuId(null);
+    showToast(`تم إرسال طلب صداقة إلى ${player.name}`);
+  };
+
+  return (
+    <div className="lobby-shell" dir="rtl">
+      <div className="lobby-page">
+        {/* Top Bar */}
+        <header className="lobby-topbar">
+          <button
+            type="button"
+            className="lobby-icon-btn"
+            onClick={onLeave}
+            aria-label="مغادرة الغرفة"
+          >
+            <img
+              src={leaveRtlLightIcon}
+              alt=""
+              width={17}
+              height={17}
+              aria-hidden="true"
+              className="lobby-leave-icon"
+            />
+          </button>
+
+          <h1 className="lobby-topbar__title">غرفة الانتظار</h1>
+
+          <button
+            type="button"
+            className={`lobby-icon-btn ${!soundEnabled ? 'lobby-icon-btn--muted' : ''}`}
+            onClick={() => setSoundEnabled((prev) => !prev)}
+            aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
+            aria-pressed={!soundEnabled}
+          >
+            <img
+              src={soundLobbyIcon}
+              alt=""
+              width={17}
+              height={17}
+              aria-hidden="true"
+            />
+          </button>
+        </header>
+
+        {/* Scrollable Content */}
+        <main className="lobby-content">
+          {/* Selected Game Hero Banner */}
+          <section className="lobby-hero" aria-label={`اللعبة الحالية: ${gameTitle}`}>
+            <img
+              src={spyIllustration}
+              alt={`شخصيات لعبة ${gameTitle}`}
+              className="lobby-hero__art"
+            />
+            <span className="lobby-hero__scrim" aria-hidden="true" />
+
+            <span className="lobby-live-badge">
+              <img src={dotLiveIcon} alt="" width={6} height={6} aria-hidden="true" />
+              <span>اللعبة الحالية</span>
+            </span>
+
+            <div className="lobby-hero__bottom">
+              <div className="lobby-hero__title-group">
+                <h2 className="lobby-hero__title">{gameTitle}</h2>
+                <p className="lobby-hero__meta">{displaySummary}</p>
+              </div>
+
+              {isHost && (
+                <div className="lobby-host-controls">
+                  <button
+                    type="button"
+                    className="lobby-settings-btn"
+                    onClick={() => {
+                      setSettingsOpen(true);
+                      onOpenSettings?.();
+                    }}
+                    aria-label="إعدادات اللعبة"
+                  >
+                    <img
+                      src={slidersLobbyIcon}
+                      alt=""
+                      width={15}
+                      height={15}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    className="lobby-change-btn"
+                    onClick={() => {
+                      setSettingsOpen(true);
+                      onChangeGame?.();
+                    }}
+                  >
+                    <span>تغيير</span>
+                    <img
+                      src={chevronLeftLobbyIcon}
+                      alt=""
+                      width={13}
+                      height={13}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Compact Room Code Strip */}
+          <section className="lobby-code-strip" aria-label="رمز الغرفة">
+            <button
+              type="button"
+              className="lobby-code-group"
+              onClick={handleCopyCode}
+              aria-label={`نسخ رمز الغرفة ${roomCode}`}
+            >
+              <span className="lobby-code-label">رمز الغرفة</span>
+              <span className="lobby-code-value" dir="ltr">
+                {roomCode}
+              </span>
+              <span className="lobby-code-hint">اضغط على الرقم للنسخ</span>
+            </button>
+
+            <div className="lobby-invite-btns">
+              <button
+                type="button"
+                className="lobby-mini-btn"
+                onClick={handleCopyCode}
+                aria-label="نسخ رمز الغرفة"
+              >
+                <img src={copyLobbyIcon} alt="" width={15} height={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="lobby-mini-btn lobby-mini-btn--emerald"
+                onClick={() => {
+                  setInviteModalOpen(true);
+                  onOpenQR?.();
+                }}
+                aria-label="عرض رمز QR"
+              >
+                <img src={qrLobbyIcon} alt="" width={15} height={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="lobby-mini-btn"
+                onClick={() => {
+                  setInviteModalOpen(true);
+                  onShareRoom?.();
+                }}
+                aria-label="مشاركة الغرفة"
+              >
+                <img src={shareIcon} alt="" width={15} height={15} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+
+          {/* Players List */}
+          <section className="lobby-players" aria-label="قائمة اللاعبين">
+            <div className="lobby-players__header">
+              <h2 className="lobby-players__title">اللاعبون ({players.length})</h2>
+              <span className="lobby-ready-pill">
+                {readyCount}/{totalNonHost} جاهز
+              </span>
+            </div>
+
+            <div className="lobby-players__list">
+              {players.map((player, idx) => {
+                const isMenuOpen = openMenuId === player.id;
+                const showHairline = idx > 0 && !player.isYou && !players[idx - 1]?.isYou;
+                return (
+                  <div key={player.id} className="lobby-player-item">
+                    {showHairline && <span className="lobby-hairline" aria-hidden="true" />}
+
+                    <div
+                      className={`lobby-player-row ${player.isYou ? 'lobby-player-row--you' : ''}`}
+                    >
+                      <div className="lobby-player-info">
+                        <span
+                          className={`lobby-avatar ${
+                            player.isHost
+                              ? 'lobby-avatar--host'
+                              : player.isYou
+                                ? 'lobby-avatar--you'
+                                : ''
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {player.initial}
+                        </span>
+                        <div className="lobby-player-meta">
+                          <span
+                            className={`lobby-player-name ${
+                              player.isHost || player.isYou ? 'lobby-player-name--bold' : ''
+                            }`}
+                          >
+                            {player.name}
+                            {player.isYou ? ' (أنت)' : ''}
+                          </span>
+                          {!player.isHost && (
+                            <span
+                              className={`lobby-status ${
+                                player.ready ? 'lobby-status--ready' : 'lobby-status--waiting'
+                              }`}
+                            >
+                              <img
+                                src={player.ready ? readyCheckIcon : waitingDotIcon}
+                                alt=""
+                                width={player.ready ? 11 : 7}
+                                height={player.ready ? 11 : 7}
+                                aria-hidden="true"
+                              />
+                              <span>{player.ready ? 'جاهز' : 'غير جاهز'}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {player.isHost ? (
+                        <span className="lobby-host-badge">
+                          <img src={crownIcon} alt="" width={11} height={11} aria-hidden="true" />
+                          <span>المضيف</span>
+                        </span>
+                      ) : player.isYou ? (
+                        <span className="lobby-row-spacer" aria-hidden="true" />
+                      ) : (
+                        <div
+                          className="lobby-menu-anchor"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            className={`lobby-more-btn ${isMenuOpen ? 'lobby-more-btn--open' : ''}`}
+                            aria-label={`خيارات ${player.name}`}
+                            aria-expanded={isMenuOpen}
+                            onClick={() =>
+                              setOpenMenuId((prev) => (prev === player.id ? null : player.id))
+                            }
+                          >
+                            <img
+                              src={moreLobbyIcon}
+                              alt=""
+                              width={16}
+                              height={16}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {isMenuOpen && (
+                            <div className="lobby-popover" role="menu">
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="lobby-popover__item"
+                                onClick={() => handleAddFriend(player)}
+                              >
+                                <img
+                                  src={userPlusMenuIcon}
+                                  alt=""
+                                  width={15}
+                                  height={15}
+                                  aria-hidden="true"
+                                />
+                                <span>إضافة صديق</span>
+                              </button>
+                              {isHost && (
+                                <>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="lobby-popover__item"
+                                    onClick={() => handleTransferHost(player)}
+                                  >
+                                    <img
+                                      src={crownMenuIcon}
+                                      alt=""
+                                      width={15}
+                                      height={15}
+                                      aria-hidden="true"
+                                    />
+                                    <span>نقل الإشراف</span>
+                                  </button>
+                                  <span className="lobby-popover__hairline" aria-hidden="true" />
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="lobby-popover__item lobby-popover__item--danger"
+                                    onClick={() => handleKickPlayer(player)}
+                                  >
+                                    <img
+                                      src={kickOutIcon}
+                                      alt=""
+                                      width={15}
+                                      height={15}
+                                      aria-hidden="true"
+                                    />
+                                    <span>طرد</span>
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Invite Friend Row */}
+          {showInviteFriends && (
+            <button
+              type="button"
+              className="lobby-invite-row"
+              onClick={() => {
+                setFriendsOpen(true);
+                onInviteFriends?.();
+              }}
+            >
+              <span className="lobby-invite-row__info">
+                <span className="lobby-invite-row__badge" aria-hidden="true">
+                  <img src={userPlusIcon} alt="" width={16} height={16} />
+                </span>
+                <span className="lobby-invite-row__labels">
+                  <span className="lobby-invite-row__title">دعوة صديق</span>
+                  <span className="lobby-invite-row__subtitle">
+                    ادعُ أصدقاءك المتصلين إلى الغرفة
+                  </span>
+                </span>
+              </span>
+              <img
+                src={chevronLeftInviteIcon}
+                alt=""
+                width={14}
+                height={14}
+                aria-hidden="true"
+                className="lobby-invite-row__chevron"
+              />
+            </button>
+          )}
+        </main>
+
+        {/* Sticky Bottom CTA Zone */}
+        <footer className="lobby-footer">
+          <div className="lobby-footer__inner">
+            {isHost ? (
+              <PrimaryCTA
+                label={
+                  allReady
+                    ? 'ابدأ اللعبة'
+                    : `في انتظار جاهزية الجميع (${readyCount}/${totalNonHost})`
+                }
+                variant={allReady ? 'default' : 'waiting'}
+                onClick={() => {
+                  if (allReady) onStartGame?.();
+                }}
+              />
+            ) : (
+              <PrimaryCTA
+                label={isPlayerReady ? 'جاهز' : 'أنا جاهز'}
+                variant={isPlayerReady ? 'ready' : 'default'}
+                onClick={handleToggleReady}
+              />
+            )}
+          </div>
+        </footer>
+      </div>
+
+      {/* Lobby Overlays */}
+      <GameSettingsSheet
+        open={settingsOpen}
+        playerCount={players.length}
+        initialSettings={settings}
+        onClose={() => setSettingsOpen(false)}
+        onSave={(next) => {
+          setSettings(next);
+          showToast('تم حفظ الإعدادات');
+        }}
+      />
+
+      <RoomInviteModal
+        open={inviteModalOpen}
+        roomCode={roomCode}
+        gameTitle={gameTitle}
+        onClose={() => setInviteModalOpen(false)}
+        onCopyCode={handleCopyCode}
+        onCopyLink={async () => {
+          const url = `${window.location.origin}/lobby?code=${roomCode.replace(/\s+/g, '')}`;
+          try {
+            await navigator.clipboard.writeText(url);
+          } catch {
+            // ignore clipboard errors
+          }
+          showToast('تم نسخ الرابط');
+        }}
+        onShare={async () => {
+          const raw = roomCode.replace(/\s+/g, '');
+          const url = `${window.location.origin}/lobby?code=${raw}`;
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: `صحبة — ${gameTitle}`,
+                text: `انضم إلى غرفة ${gameTitle} بالرمز ${roomCode}`,
+                url,
+              });
+              return;
+            } catch {
+              // fallback to copy link toast
+            }
+          }
+          try {
+            await navigator.clipboard.writeText(url);
+          } catch {
+            // ignore
+          }
+          showToast('تم نسخ الرابط');
+        }}
+      />
+
+      <InviteFriendsSheet
+        open={friendsOpen}
+        gameTitle={gameTitle}
+        roomCode={roomCode}
+        onClose={() => setFriendsOpen(false)}
+        onOpenShareModal={() => setInviteModalOpen(true)}
+        onInviteSent={(name) => showToast(`تمت دعوة ${name}`)}
+      />
+
+      {/* Floating Toast */}
+      {toastMessage && (
+        <div className="lobby-toast-wrap">
+          <Toast type="success" message={toastMessage} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default Lobby;
