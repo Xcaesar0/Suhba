@@ -16,6 +16,7 @@ import footerSheen from '../assets/images/footer-sheen.svg';
 
 export interface HomeProps {
   username?: string;
+  avatarUrl?: string | null;
   onOpenAuth?: () => void;
   onOpenNotifications?: () => void;
   onOpenGuide?: (gameId: string) => void;
@@ -52,6 +53,7 @@ const GAMES: GameSlide[] = [
 
 export function Home({
   username = 'زائر',
+  avatarUrl,
   onOpenAuth,
   onOpenNotifications,
   onOpenGuide,
@@ -182,7 +184,16 @@ export function Home({
             aria-label="تسجيل الدخول أو عرض الحساب"
           >
             <span className="home-avatar" aria-hidden="true">
-              <img src={userIcon} alt="" width={24} height={24} />
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                />
+              ) : (
+                <img src={userIcon} alt="" width={24} height={24} />
+              )}
             </span>
             <span className="home-user-info">
               <span className="home-username">{username}</span>

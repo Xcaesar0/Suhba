@@ -539,6 +539,24 @@ export async function togglePlayerReady(
   return { error: error ? new Error(error.message) : null };
 }
 
+export async function transferHost(
+  roomId: string,
+  newHostId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true };
+
+  const { error } = await supabase.rpc('transfer_host', {
+    p_room_id: roomId,
+    p_new_host_id: newHostId,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
 export function clampRoomSettings(
   settings: RoomSettings,
   playerCount: number,

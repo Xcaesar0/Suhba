@@ -531,6 +531,7 @@ export default function App() {
           user={user}
           onOpenAuth={() => setAuthOpen(true)}
           onSignOut={handleSignOut}
+          onUpdateUser={handleSignIn}
           onOpenFriends={() => navigate('/profile/friends')}
           onNavigateTab={handleNavigateTab}
         />
@@ -568,6 +569,7 @@ export default function App() {
     <>
       <Home
         username={user?.name ?? 'زائر'}
+        avatarUrl={user?.avatarUrl}
         onOpenAuth={() => setAuthOpen(true)}
         onOpenNotifications={() => {
           // Notifications trigger stub

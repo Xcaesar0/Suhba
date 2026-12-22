@@ -21,6 +21,7 @@ import {
   setStoredActiveRoom,
   subscribeToRoom,
   togglePlayerReady,
+  transferHost,
   updateRoomSettings,
   type RoomPlayerRecord,
   type RoomRecord,
@@ -550,6 +551,7 @@ export function LiveRoomRoute({
         void togglePlayerReady(room.id, currentUserId, nextReady);
       }}
       onKickPlayer={(targetId) => kickPlayer(room.id, targetId)}
+      onTransferHost={(newHostId) => transferHost(room.id, newHostId)}
       onSaveSettings={(nextSettings) => {
         void updateRoomSettings(
           room.id,

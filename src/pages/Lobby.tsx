@@ -51,6 +51,7 @@ export interface LobbyProps {
   liveSettings?: SpyGameSettings;
   onToggleReady?: (nextReady: boolean) => void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
+  onTransferHost?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onSaveSettings?: (settings: SpyGameSettings) => void;
   onLeave: () => void;
   onOpenSettings?: () => void;
@@ -85,6 +86,7 @@ export function Lobby({
   liveSettings,
   onToggleReady,
   onKickPlayer,
+  onTransferHost,
   onSaveSettings,
   onLeave,
   onOpenSettings,
@@ -240,8 +242,17 @@ export function Lobby({
     showToast(`تم طرد ${target.name}`);
   };
 
-  const handleTransferHost = (player: LobbyPlayer) => {
+  const handleTransferHost = async (player: LobbyPlayer) => {
     setOpenMenuId(null);
+    if (onTransferHost) {
+      const result = await onTransferHost(player.id);
+      if (result && !result.ok) {
+        showToast(result.error || 'تعذر نقل الإشراف، حاول مرة أخرى');
+        return;
+      }
+      showToast(`تم نقل الإشراف إلى ${player.name}`);
+      return;
+    }
     showToast(`نقل الإشراف إلى ${player.name}`);
   };
 

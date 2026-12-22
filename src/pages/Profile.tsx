@@ -52,6 +52,7 @@ export interface ProfileProps {
   user: AuthUser | null;
   onOpenAuth: () => void;
   onSignOut: () => void;
+  onUpdateUser?: (nextUser: AuthUser) => void;
   onOpenFriends: () => void;
   onNavigateTab: (tab: BottomNavTab) => void;
 }
@@ -60,6 +61,7 @@ export function Profile({
   user,
   onOpenAuth,
   onSignOut,
+  onUpdateUser,
   onOpenFriends,
   onNavigateTab,
 }: ProfileProps) {
@@ -102,6 +104,9 @@ export function Profile({
   const winsValue = profileStats ? profileStats.wins : isLiveProfile ? 0 : 11;
 
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
+  const [editNameOpen, setEditNameOpen] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => readBoolPref(SOUND_KEY, true));
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readBoolPref(HAPTICS_KEY, true));
   const [notifInvites, setNotifInvites] = useState(() => readBoolPref(NOTIF_INVITES_KEY, true));
@@ -136,8 +141,60 @@ export function Profile({
     showToast('تم نسخ المعرّف');
   };
 
-  const handleShareProfile = () => {
+  const handleShareProfile = async () => {
+    const profileId = user?.id ?? userId;
+    const url = `${window.location.origin}/profile/public?id=${encodeURIComponent(profileId)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `صحبة — ${displayName}`,
+          text: `شاهد ملف ${displayName} في صحبة`,
+          url,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // ignore
+    }
     showToast('تم نسخ رابط الملف الشخصي');
+  };
+
+  const handleSaveName = async () => {
+    const trimmed = nameDraft.trim();
+    if (!trimmed || savingName) return;
+    setSavingName(true);
+
+    if (isSupabaseConfigured && supabase && user?.id) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ display_name: trimmed })
+        .eq('id', user.id);
+
+      if (error) {
+        setSavingName(false);
+        showToast('تعذر تحديث الاسم، حاول مرة أخرى');
+        return;
+      }
+    }
+
+    setProfileStats((prev) =>
+      prev
+        ? { ...prev, displayName: trimmed }
+        : { displayName: trimmed, gamesPlayed: gamesPlayedValue, wins: winsValue },
+    );
+
+    if (user) {
+      onUpdateUser?.({ ...user, name: trimmed });
+    }
+
+    setSavingName(false);
+    setEditNameOpen(false);
+    showToast('تم تحديث الاسم');
   };
 
   const handleInstallPWA = () => {
@@ -205,7 +262,10 @@ export function Profile({
                 <button
                   type="button"
                   className="profile-edit-btn rim-button"
-                  onClick={() => showToast('تعديل الاسم قريباً')}
+                  onClick={() => {
+                    setNameDraft(displayName);
+                    setEditNameOpen(true);
+                  }}
                   aria-label="تعديل الاسم"
                 >
                   <img src={editPencilIcon} alt="" width={12} height={12} aria-hidden="true" />
@@ -512,6 +572,71 @@ export function Profile({
           showToast('تم حذف الصورة');
         }}
       />
+
+      {editNameOpen && (
+        <div
+          className="auth-backdrop confirm-exit-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditNameOpen(false);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="تعديل الاسم"
+          dir="rtl"
+        >
+          <div className="confirm-exit-dialog rim-card">
+            <div className="confirm-exit-copy" style={{ width: '100%' }}>
+              <h2 className="confirm-exit-title">تعديل الاسم</h2>
+              <p className="confirm-exit-subtitle">
+                أدخل الاسم الذي سيظهر للاعبين داخل الغرفة
+              </p>
+            </div>
+
+            <div className="auth-input-wrap" style={{ width: '100%' }}>
+              <input
+                type="text"
+                maxLength={24}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSaveName();
+                  if (e.key === 'Escape') setEditNameOpen(false);
+                }}
+                placeholder="أدخل اسمك"
+                aria-label="أدخل اسمك"
+                className="auth-input"
+                autoFocus
+                style={{ paddingRight: 16 }}
+              />
+            </div>
+
+            <div className="confirm-exit-actions">
+              <button
+                type="button"
+                className="confirm-exit-btn confirm-exit-btn--cancel rim-button"
+                onClick={() => setEditNameOpen(false)}
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                className="confirm-exit-btn rim-emerald"
+                style={{
+                  background: 'linear-gradient(180deg, #34d399 0%, #10b981 55%, #059669 100%)',
+                  color: '#052e16',
+                  fontWeight: 700,
+                }}
+                disabled={!nameDraft.trim() || savingName}
+                onClick={() => {
+                  void handleSaveName();
+                }}
+              >
+                حفظ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toastMessage && (
         <div className="lobby-toast-wrap">
