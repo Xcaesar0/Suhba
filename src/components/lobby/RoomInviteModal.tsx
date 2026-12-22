@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import QRCode from 'qrcode';
 import { PrimaryCTA } from '../PrimaryCTA';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import copyEmeraldIcon from '../../assets/icons/copy-emerald.svg';
@@ -13,48 +14,6 @@ export interface RoomInviteModalProps {
   onCopyCode: () => void;
   onCopyLink: () => void;
   onShare: () => void;
-}
-
-/** Deterministic crisp black SVG QR-style matrix generated from the real join URL. */
-function buildQrModules(seedStr: string): boolean[][] {
-  const size = 21;
-  const grid: boolean[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => false),
-  );
-
-  const drawFinder = (r0: number, c0: number) => {
-    for (let r = 0; r < 7; r += 1) {
-      for (let c = 0; c < 7; c += 1) {
-        const isEdge = r === 0 || r === 6 || c === 0 || c === 6;
-        const isCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        grid[r0 + r][c0 + c] = isEdge || isCore;
-      }
-    }
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
-
-  let hash = 2166136261;
-  for (let i = 0; i < seedStr.length; i += 1) {
-    hash ^= seedStr.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  for (let r = 0; r < size; r += 1) {
-    for (let c = 0; c < size; c += 1) {
-      const inTopLeft = r < 8 && c < 8;
-      const inTopRight = r < 8 && c >= size - 8;
-      const inBottomLeft = r >= size - 8 && c < 8;
-      if (inTopLeft || inTopRight || inBottomLeft) continue;
-      hash ^= (r * 31 + c * 17) & 0xff;
-      hash = Math.imul(hash, 16777619);
-      grid[r][c] = (hash & 1) === 1;
-    }
-  }
-
-  return grid;
 }
 
 export function RoomInviteModal({
@@ -74,7 +33,20 @@ export function RoomInviteModal({
       ? `${window.location.origin}/?join=${rawCode}`
       : `/?join=${rawCode}`;
 
-  const modules = useMemo(() => buildQrModules(inviteUrl), [inviteUrl]);
+  const qrMatrix = useMemo(() => {
+    const qr = QRCode.create(inviteUrl, { errorCorrectionLevel: 'M' });
+    const size = qr.modules.size;
+    const data = qr.modules.data;
+    const rects: { x: number; y: number }[] = [];
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        if (data[y * size + x]) {
+          rects.push({ x, y });
+        }
+      }
+    }
+    return { size, rects };
+  }, [inviteUrl]);
 
   useEffect(() => {
     if (!open) return;
@@ -136,27 +108,24 @@ export function RoomInviteModal({
         >
           <div className="invite-sheet__qr-white">
             <svg
-              viewBox="0 0 21 21"
+              viewBox={`0 0 ${qrMatrix.size} ${qrMatrix.size}`}
               width={160}
               height={160}
               shapeRendering="crispEdges"
               className="invite-sheet__qr-svg"
+              role="img"
+              aria-label={`رمز QR للانضمام إلى الغرفة ${roomCode}`}
             >
-              {modules.map((row, rIdx) =>
-                row.map((filled, cIdx) =>
-                  filled ? (
-                    <rect
-                      key={`${rIdx}-${cIdx}`}
-                      x={cIdx}
-                      y={rIdx}
-                      width={1}
-                      height={1}
-                      rx={0.12}
-                      fill="#000000"
-                    />
-                  ) : null,
-                ),
-              )}
+              {qrMatrix.rects.map((cell) => (
+                <rect
+                  key={`${cell.y}-${cell.x}`}
+                  x={cell.x}
+                  y={cell.y}
+                  width={1}
+                  height={1}
+                  fill="#000000"
+                />
+              ))}
             </svg>
           </div>
         </div>
