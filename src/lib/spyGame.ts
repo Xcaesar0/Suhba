@@ -127,28 +127,20 @@ export async function startSpyRound(
 
 export async function markReadyForQuestions(
   room: RoomRecord,
-  userId: string,
-): Promise<{ error: Error | null }> {
+): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured || !supabase || !room.active_round) {
-    return { error: null };
+    return { ok: true };
   }
 
-  const existing = room.active_round.readyForQuestions ?? [];
-  if (existing.includes(userId)) {
-    return { error: null };
+  const { error } = await supabase.rpc('mark_ready_for_questions', {
+    p_room_id: room.id,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
   }
 
-  const updatedRound: ActiveRound = {
-    ...room.active_round,
-    readyForQuestions: [...existing, userId],
-  };
-
-  const { error } = await supabase
-    .from('rooms')
-    .update({ active_round: updatedRound })
-    .eq('id', room.id);
-
-  return { error: error ? new Error(error.message) : null };
+  return { ok: true };
 }
 
 export async function moveToQuestioning(

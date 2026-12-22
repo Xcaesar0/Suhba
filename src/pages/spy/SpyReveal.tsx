@@ -27,7 +27,7 @@ export interface SpyRevealProps {
   liveTotalCount?: number;
   isReadyOverride?: boolean;
   allPlayersReadyOverride?: boolean;
-  onPlayerReadyOverride?: () => void;
+  onPlayerReadyOverride?: () => Promise<{ ok: boolean; error?: string }> | void;
   onReadyForQuestions: () => void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
@@ -224,19 +224,30 @@ export function SpyReveal({
         <footer className="spy-footer">
           <div className="spy-footer__inner">
             {isHost ? (
-              <PrimaryCTA
-                label={
-                  hostCanStart
-                    ? 'بدء جولة الأسئلة'
-                    : hasLiveProgress
-                      ? `في انتظار جاهزية الجميع (${liveReadyCount}/${liveTotalCount})`
-                      : 'في انتظار جاهزية الجميع...'
-                }
-                variant={hostCanStart ? 'default' : 'waiting'}
-                onClick={() => {
-                  if (hostCanStart) onReadyForQuestions();
-                }}
-              />
+              <>
+                <PrimaryCTA
+                  label={
+                    hostCanStart
+                      ? 'بدء جولة الأسئلة'
+                      : hasLiveProgress
+                        ? `في انتظار جاهزية الجميع (${liveReadyCount}/${liveTotalCount})`
+                        : 'في انتظار جاهزية الجميع...'
+                  }
+                  variant={hostCanStart ? 'default' : 'waiting'}
+                  onClick={() => {
+                    if (hostCanStart) onReadyForQuestions();
+                  }}
+                />
+                {!hostCanStart && hasLiveProgress && (
+                  <button
+                    type="button"
+                    className="vote-host-override rim-button"
+                    onClick={onReadyForQuestions}
+                  >
+                    تخطي والبدء الآن
+                  </button>
+                )}
+              </>
             ) : (
               <PrimaryCTA
                 label={isPlayerReady ? 'بانتظار بدء جولة الأسئلة...' : 'جاهز للأسئلة'}
@@ -244,7 +255,12 @@ export function SpyReveal({
                 onClick={() => {
                   if (isPlayerReady) return;
                   if (onPlayerReadyOverride) {
-                    onPlayerReadyOverride();
+                    void (async () => {
+                      const res = await onPlayerReadyOverride();
+                      if (res && !res.ok) {
+                        showToast(res.error || 'تعذر تسجيل الجاهزية، حاول مرة أخرى');
+                      }
+                    })();
                   } else {
                     setPlayerReady(true);
                   }

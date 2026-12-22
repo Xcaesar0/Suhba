@@ -379,11 +379,8 @@ export function LiveRoomRoute({
         liveTotalCount={totalCount}
         isReadyOverride={currentPlayerReady}
         allPlayersReadyOverride={allReady}
-        onPlayerReadyOverride={() => {
-          void markReadyForQuestions(room, currentUserId);
-        }}
+        onPlayerReadyOverride={() => markReadyForQuestions(room)}
         onReadyForQuestions={() => {
-          if (!allReady) return;
           void moveToQuestioning(room);
         }}
         onBackToLobby={() => {
