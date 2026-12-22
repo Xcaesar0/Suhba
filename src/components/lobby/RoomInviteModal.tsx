@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PrimaryCTA } from '../PrimaryCTA';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
+import copyEmeraldIcon from '../../assets/icons/copy-emerald.svg';
 import copyLobbyIcon from '../../assets/icons/copy-lobby.svg';
 import shareIcon from '../../assets/icons/share.svg';
-import linkEmeraldIcon from '../../assets/icons/link-emerald.svg';
 
 export interface RoomInviteModalProps {
   open: boolean;
@@ -15,7 +15,7 @@ export interface RoomInviteModalProps {
   onShare: () => void;
 }
 
-/** Deterministic crisp SVG QR-style matrix generated from the 6-digit room code. */
+/** Deterministic crisp black SVG QR-style matrix generated from the real join URL. */
 function buildQrModules(seedStr: string): boolean[][] {
   const size = 21;
   const grid: boolean[][] = Array.from({ length: size }, () =>
@@ -68,10 +68,13 @@ export function RoomInviteModal({
 }: RoomInviteModalProps) {
   const [isClosing, setIsClosing] = useState(false);
 
-  const modules = useMemo(
-    () => buildQrModules(roomCode.replace(/\s+/g, '')),
-    [roomCode],
-  );
+  const rawCode = roomCode.replace(/\s+/g, '');
+  const inviteUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/?join=${rawCode}`
+      : `/?join=${rawCode}`;
+
+  const modules = useMemo(() => buildQrModules(inviteUrl), [inviteUrl]);
 
   useEffect(() => {
     if (!open) return;
@@ -96,85 +99,111 @@ export function RoomInviteModal({
 
   return (
     <div
-      className={`auth-backdrop invite-modal-backdrop ${isClosing ? 'auth-backdrop--closing' : ''}`}
+      className={`auth-backdrop ${isClosing ? 'auth-backdrop--closing' : ''}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="دعوة إلى غرفة"
+      aria-label="دعوة الأصدقاء"
       dir="rtl"
     >
-      <div className={`invite-modal rim-emerald ${isClosing ? 'auth-sheet--closing' : ''}`}>
-        <button
-          type="button"
-          className="auth-icon-btn rim-button invite-modal__close"
-          onClick={requestClose}
-          aria-label="إغلاق"
-        >
-          <img src={closeAuthIcon} alt="" width={16} height={16} aria-hidden="true" />
-        </button>
-
-        <span className="invite-modal__badge rim-emerald">دعوة إلى غرفة</span>
-
-        <h2 className="invite-modal__title">شارك غرفة {gameTitle}</h2>
-
-        <div className="invite-modal__qr-frame rim-card" aria-label={`رمز QR للغرفة ${roomCode}`}>
-          <svg
-            viewBox="0 0 21 21"
-            width={164}
-            height={164}
-            shapeRendering="crispEdges"
-            className="invite-modal__qr-svg"
-          >
-            {modules.map((row, rIdx) =>
-              row.map((filled, cIdx) =>
-                filled ? (
-                  <rect
-                    key={`${rIdx}-${cIdx}`}
-                    x={cIdx}
-                    y={rIdx}
-                    width={1}
-                    height={1}
-                    rx={0.18}
-                    fill="#ecfdf5"
-                  />
-                ) : null,
-              ),
-            )}
-          </svg>
+      <div className={`invite-sheet rim-card ${isClosing ? 'auth-sheet--closing' : ''}`}>
+        <div className="auth-sheet__handle-wrap" aria-hidden="true">
+          <span className="auth-sheet__handle" />
         </div>
 
-        <button
-          type="button"
-          className="invite-modal__code-pill rim-emerald"
-          onClick={onCopyCode}
-          aria-label={`نسخ رمز الغرفة ${roomCode}`}
-        >
-          <span className="invite-modal__code-label">رمز الغرفة</span>
-          <span className="invite-modal__code-value" dir="ltr">
-            {roomCode}
-          </span>
-          <img src={copyLobbyIcon} alt="" width={15} height={15} aria-hidden="true" />
-        </button>
+        <header className="invite-sheet__header">
+          <div className="invite-sheet__titles">
+            <h2 className="invite-sheet__title">دعوة الأصدقاء</h2>
+            <p className="invite-sheet__subtitle">
+              شارك الرمز أو امسحه للانضمام فوراً
+            </p>
+          </div>
+          <button
+            type="button"
+            className="auth-icon-btn rim-button"
+            onClick={requestClose}
+            aria-label="إغلاق"
+          >
+            <img src={closeAuthIcon} alt="" width={16} height={16} aria-hidden="true" />
+          </button>
+        </header>
 
-        <div className="invite-modal__actions">
+        <div
+          className="invite-sheet__qr-outer rim-emerald"
+          aria-label={`رمز QR لغرفة ${gameTitle} ${roomCode}`}
+        >
+          <div className="invite-sheet__qr-white">
+            <svg
+              viewBox="0 0 21 21"
+              width={160}
+              height={160}
+              shapeRendering="crispEdges"
+              className="invite-sheet__qr-svg"
+            >
+              {modules.map((row, rIdx) =>
+                row.map((filled, cIdx) =>
+                  filled ? (
+                    <rect
+                      key={`${rIdx}-${cIdx}`}
+                      x={cIdx}
+                      y={rIdx}
+                      width={1}
+                      height={1}
+                      rx={0.12}
+                      fill="#000000"
+                    />
+                  ) : null,
+                ),
+              )}
+            </svg>
+          </div>
+        </div>
+
+        <div className="invite-sheet__code-pill rim-emerald">
+          <div className="invite-sheet__code-meta">
+            <span className="invite-sheet__code-label">رمز الغرفة</span>
+            <span className="invite-sheet__code-value" dir="ltr">
+              {roomCode}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="invite-sheet__copy-code rim-button"
+            onClick={onCopyCode}
+            aria-label={`نسخ رمز الغرفة ${roomCode}`}
+          >
+            <span>نسخ الرمز</span>
+            <img src={copyEmeraldIcon} alt="" width={14} height={14} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="invite-sheet__actions">
           <PrimaryCTA
             label="مشاركة الرابط"
             variant="default"
-            className="invite-modal__cta"
+            className="invite-sheet__cta"
             leadingIcon={
-              <img src={shareIcon} alt="" width={17} height={17} aria-hidden="true" className="invite-modal__share-icon" />
+              <img
+                src={shareIcon}
+                alt=""
+                width={17}
+                height={17}
+                aria-hidden="true"
+                className="invite-sheet__share-icon"
+              />
             }
             onClick={onShare}
           />
           <button
             type="button"
-            className="invite-modal__copy-link rim-button"
+            className="invite-sheet__copy-link rim-button"
             onClick={onCopyLink}
           >
-            <img src={linkEmeraldIcon} alt="" width={15} height={15} aria-hidden="true" />
             <span>نسخ الرابط</span>
+            <img src={copyLobbyIcon} alt="" width={16} height={16} aria-hidden="true" />
           </button>
         </div>
       </div>

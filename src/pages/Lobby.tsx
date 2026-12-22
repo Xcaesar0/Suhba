@@ -6,6 +6,7 @@ import {
   type SpyGameSettings,
 } from '../components/lobby/GameSettingsSheet';
 import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
+import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
 import spyIllustration from '../assets/images/spy-illustration.png';
 import soundLobbyIcon from '../assets/icons/sound-lobby.svg';
@@ -103,6 +104,7 @@ export function Lobby({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [settings, setSettings] = useState<SpyGameSettings>(
     () =>
       liveSettings ?? {
@@ -244,7 +246,7 @@ export function Lobby({
           <button
             type="button"
             className="lobby-icon-btn"
-            onClick={onLeave}
+            onClick={() => setExitConfirmOpen(true)}
             aria-label="مغادرة الغرفة"
           >
             <img
@@ -641,6 +643,15 @@ export function Lobby({
         onClose={() => setFriendsOpen(false)}
         onOpenShareModal={() => setInviteModalOpen(true)}
         onInviteSent={(name) => showToast(`تمت دعوة ${name}`)}
+      />
+
+      <ConfirmExitModal
+        open={exitConfirmOpen}
+        onCancel={() => setExitConfirmOpen(false)}
+        onConfirm={() => {
+          setExitConfirmOpen(false);
+          onLeave();
+        }}
       />
 
       {/* Floating Toast */}
