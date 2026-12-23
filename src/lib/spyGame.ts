@@ -345,3 +345,17 @@ export async function judgeSpyGuess(
 
   return { error: error ? new Error(error.message) : null };
 }
+
+export async function continueAfterVoteResult(
+  room: RoomRecord,
+): Promise<{ error: Error | null }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { error: null };
+  }
+
+  const { error } = await supabase.rpc('continue_after_vote_result', {
+    p_room_id: room.id,
+  });
+
+  return { error: error ? new Error(error.message) : null };
+}

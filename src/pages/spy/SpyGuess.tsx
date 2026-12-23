@@ -21,6 +21,7 @@ export interface SpyGuessProps {
   currentUserId?: string;
   friendIds?: string[];
   isGuest?: boolean;
+  isCurrentPlayerEliminated?: boolean;
   onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onJudgeCorrect: () => void;
@@ -41,6 +42,7 @@ export function SpyGuess({
   currentUserId,
   friendIds,
   isGuest,
+  isCurrentPlayerEliminated = false,
   onAddFriend,
   onKickPlayer,
   onJudgeCorrect,
@@ -99,6 +101,26 @@ export function SpyGuess({
         <main className="guess-content">
           <div className="guess-header">
             <span className="guess-caught-glow" aria-hidden="true" />
+
+            {isCurrentPlayerEliminated && !isSpy && !isHost && (
+              <div
+                className="rim-subtle"
+                role="status"
+                style={{
+                  width: '100%',
+                  maxWidth: 320,
+                  padding: '9px 14px',
+                  borderRadius: 14,
+                  background: 'rgba(245, 158, 11, 0.08)',
+                  textAlign: 'center',
+                  marginBottom: 14,
+                }}
+              >
+                <span style={{ color: '#fcd34d', fontSize: 12.5, fontWeight: 700 }}>
+                  تم إقصاؤك من اللعبة — أنت الآن مشاهد
+                </span>
+              </div>
+            )}
 
             <span className="guess-badge">
               {isSpy ? 'تم كشفك!' : 'تم كشف الجاسوس'}

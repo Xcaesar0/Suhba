@@ -36,6 +36,7 @@ export interface SpyQuestioningProps {
   liveCurrentRound?: number;
   liveActiveIndex?: number;
   isCurrentPlayerSpy?: boolean;
+  isCurrentPlayerEliminated?: boolean;
   onAdvanceTurnOverride?: () => void;
   onStartVoting: () => void;
   onLeaveRoom: () => void;
@@ -67,6 +68,7 @@ export function SpyQuestioning({
   liveCurrentRound,
   liveActiveIndex,
   isCurrentPlayerSpy = false,
+  isCurrentPlayerEliminated = false,
   onAdvanceTurnOverride,
   onStartVoting,
   onLeaveRoom,
@@ -153,12 +155,40 @@ export function SpyQuestioning({
             <span className="q-turn-pill rim-emerald">
               <img src={dotLiveIcon} alt="" width={6} height={6} aria-hidden="true" />
               <span>
-                {isAskerView
-                  ? 'دورك في السؤال'
-                  : `بانتظار سؤال ${activePlayer.name}`}
+                {isCurrentPlayerEliminated
+                  ? `متابعة • دور ${activePlayer.name}`
+                  : isAskerView
+                    ? 'دورك في السؤال'
+                    : `بانتظار سؤال ${activePlayer.name}`}
               </span>
             </span>
           </div>
+
+          {isCurrentPlayerEliminated && (
+            <div
+              className="rim-subtle"
+              role="status"
+              style={{
+                width: '100%',
+                maxWidth: 340,
+                padding: '10px 14px',
+                borderRadius: 14,
+                background: 'rgba(245, 158, 11, 0.08)',
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                marginBottom: 8,
+              }}
+            >
+              <span style={{ color: '#fcd34d', fontSize: 13, fontWeight: 700 }}>
+                تم إقصاؤك من اللعبة — أنت الآن مشاهد
+              </span>
+              <span style={{ color: '#a1a1aa', fontSize: 11.5 }}>
+                يمكنك متابعة الجولة حتى تنتهي دون طرح الأسئلة أو التصويت.
+              </span>
+            </div>
+          )}
 
           {/* Double-Ring Emerald Spotlight Avatar */}
           <div className="q-spotlight">
@@ -173,9 +203,11 @@ export function SpyQuestioning({
           <div className="q-player-heading">
             <h2 className="q-player-name">{activePlayer.name}</h2>
             <p className="q-player-hint">
-              {isAskerView
-                ? 'اختر أي لاعب واطرح عليه سؤالاً شفهياً.'
-                : `استمع لسؤال ${activePlayer.name} واستعد للإجابة.`}
+              {isCurrentPlayerEliminated
+                ? 'متابعة بصفتك مشاهداً'
+                : isAskerView
+                  ? 'اختر أي لاعب واطرح عليه سؤالاً شفهياً.'
+                  : `استمع لسؤال ${activePlayer.name} واستعد للإجابة.`}
             </p>
           </div>
 
@@ -215,10 +247,12 @@ export function SpyQuestioning({
             </div>
           </section>
 
-          {/* Discreet Hold-to-View Secret Word Pill */}
-          <div className="q-hold-wrap">
-            <HoldToViewPill secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord} />
-          </div>
+          {/* Discreet Hold-to-View Secret Word Pill (hidden for eliminated spectators) */}
+          {!isCurrentPlayerEliminated && (
+            <div className="q-hold-wrap">
+              <HoldToViewPill secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord} />
+            </div>
+          )}
         </main>
 
         {/* Bottom Action Area */}
@@ -230,13 +264,15 @@ export function SpyQuestioning({
 
             <PrimaryCTA
               label={
-                isAskerView
-                  ? 'انتهيت'
-                  : `بانتظار انتهاء دور ${activePlayer.name}...`
+                isCurrentPlayerEliminated
+                  ? 'أنت مشاهد — بانتظار انتهاء الجولة'
+                  : isAskerView
+                    ? 'انتهيت'
+                    : `بانتظار انتهاء دور ${activePlayer.name}...`
               }
-              variant={isAskerView ? 'default' : 'waiting'}
+              variant={!isCurrentPlayerEliminated && isAskerView ? 'default' : 'waiting'}
               onClick={() => {
-                if (isAskerView) handleAdvanceTurn();
+                if (!isCurrentPlayerEliminated && isAskerView) handleAdvanceTurn();
               }}
             />
 

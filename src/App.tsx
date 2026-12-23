@@ -54,6 +54,9 @@ const SpyVote = lazy(() =>
 const SpyGuess = lazy(() =>
   import('./pages/spy/SpyGuess').then((m) => ({ default: m.SpyGuess })),
 );
+const SpyVoteResult = lazy(() =>
+  import('./pages/spy/SpyVoteResult').then((m) => ({ default: m.SpyVoteResult })),
+);
 const SpyResults = lazy(() =>
   import('./pages/spy/SpyResults').then((m) => ({ default: m.SpyResults })),
 );
@@ -471,11 +474,13 @@ export default function App() {
     const view: QuestioningView =
       params.get('view') === 'player' ? 'player' : 'asker';
     const isHost = params.get('host') === 'true';
+    const isEliminated = params.get('eliminated') === 'true';
     return (
       <Suspense fallback={RouteFallback}>
         <SpyQuestioning
           view={view}
           isHost={isHost}
+          isCurrentPlayerEliminated={isEliminated}
           onStartVoting={() =>
             navigate(`/game/spy/vote?state=normal&host=${isHost ? 'true' : 'false'}`)
           }
@@ -523,6 +528,37 @@ export default function App() {
           }
           onBackToLobby={() =>
             navigate(`/lobby?role=${role === 'host' ? 'host' : 'player'}`)
+          }
+          onLeaveRoom={() => navigate('/')}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === '/game/spy/vote-result') {
+    const params = new URLSearchParams(search);
+    const role = params.get('role') === 'spy' ? 'spy' : 'innocent';
+    const isHost = params.get('host') !== 'false';
+    return (
+      <Suspense fallback={RouteFallback}>
+        <SpyVoteResult
+          elimination={{
+            playerId: 'preview-elim',
+            playerName: role === 'spy' ? 'خالد' : 'نورة',
+            role,
+            reason: role === 'spy' ? 'guess_wrong' : 'voted_out',
+            round: 1,
+            remainingSpies: role === 'spy' ? 1 : 2,
+            remainingCitizens: 2,
+            at: new Date().toISOString(),
+          }}
+          nextRoundNumber={2}
+          isHost={isHost}
+          onContinue={() =>
+            navigate(`/game/spy/play?view=asker&host=${isHost ? 'true' : 'false'}`)
+          }
+          onBackToLobby={() =>
+            navigate(`/lobby?role=${isHost ? 'host' : 'player'}`)
           }
           onLeaveRoom={() => navigate('/')}
         />

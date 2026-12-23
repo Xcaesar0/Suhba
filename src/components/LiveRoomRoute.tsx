@@ -6,6 +6,7 @@ import { SpyReveal } from '../pages/spy/SpyReveal';
 import { SpyQuestioning, type TurnPlayer } from '../pages/spy/SpyQuestioning';
 import { SpyVote, type VoteCandidate } from '../pages/spy/SpyVote';
 import { SpyGuess, type GuessRoleView } from '../pages/spy/SpyGuess';
+import { SpyVoteResult } from '../pages/spy/SpyVoteResult';
 import { SpyResults, type SummaryPlayer } from '../pages/spy/SpyResults';
 import {
   clearStoredActiveRoom,
@@ -30,6 +31,7 @@ import {
 import {
   advanceQuestioningTurn,
   castVote,
+  continueAfterVoteResult,
   judgeSpyGuess,
   markReadyForQuestions,
   moveToVoting,
@@ -76,6 +78,8 @@ function pathForStatus(status: RoomStatus, code: string): string {
       return `/game/spy/vote?code=${code}&state=tie`;
     case 'guess':
       return `/game/spy/guess?code=${code}`;
+    case 'vote_result':
+      return `/game/spy/vote-result?code=${code}`;
     case 'results':
       return `/game/spy/results?code=${code}`;
     default:
@@ -465,6 +469,7 @@ export function LiveRoomRoute({
         liveCurrentRound={round.currentQuestionRound}
         liveActiveIndex={round.currentAskerIndex}
         isCurrentPlayerSpy={isSpy}
+        isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
         onAdvanceTurnOverride={() => {
           void advanceQuestioningTurn(room);
         }}
@@ -538,6 +543,7 @@ export function LiveRoomRoute({
         currentUserId={currentUserId}
         friendIds={friendIds}
         isGuest={user.mode === 'guest'}
+        isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
         onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
         onJudgeCorrect={() => {
@@ -545,6 +551,34 @@ export function LiveRoomRoute({
         }}
         onJudgeWrong={() => {
           void judgeSpyGuess(room, false);
+        }}
+        onBackToLobby={() => {
+          void handleBackToLobby();
+        }}
+        onLeaveRoom={() => {
+          void handleLeave();
+        }}
+      />
+    );
+  }
+
+  if (room.status === 'vote_result' && round && round.lastElimination) {
+    return (
+      <SpyVoteResult
+        elimination={round.lastElimination}
+        nextRoundNumber={round.currentQuestionRound}
+        isHost={isHost}
+        category={round.categoryName}
+        roomCode={formattedCode}
+        spiesCount={round.spyIds.length}
+        sideMenuPlayers={sideMenuPlayers}
+        currentUserId={currentUserId}
+        friendIds={friendIds}
+        isGuest={user.mode === 'guest'}
+        onAddFriend={handleAddFriendLive}
+        onKickPlayer={handleKickLivePlayer}
+        onContinue={() => {
+          void continueAfterVoteResult(room);
         }}
         onBackToLobby={() => {
           void handleBackToLobby();

@@ -10,7 +10,19 @@ export type RoomStatus =
   | 'voting'
   | 'tie_vote'
   | 'guess'
+  | 'vote_result'
   | 'results';
+
+export interface LastElimination {
+  playerId: string;
+  playerName: string;
+  role: 'innocent' | 'spy';
+  reason: 'voted_out' | 'guess_wrong';
+  round: number;
+  remainingSpies: number;
+  remainingCitizens: number;
+  at: string;
+}
 
 export interface RoomSettings {
   category: string;
@@ -30,6 +42,7 @@ export interface ActiveRound {
   tiedPlayerIds: string[];
   tieCount?: number;
   eliminatedPlayerIds?: string[];
+  lastElimination?: LastElimination | null;
   readyForQuestions?: string[];
   caughtPlayerId: string | null;
   winner: 'citizens' | 'spy' | null;
