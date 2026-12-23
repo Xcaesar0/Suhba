@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
+import { PlayerAvatarImg } from '../../components/PlayerAvatarImg';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
@@ -17,6 +18,7 @@ export interface SummaryPlayer {
   id: string;
   name: string;
   initial: string;
+  avatarUrl?: string | null;
   isSpy: boolean;
   isEliminated?: boolean;
 }
@@ -192,7 +194,11 @@ export function SpyResults({
                           player.isSpy ? 'results-player-avatar--spy' : 'rim-subtle'
                         }`}
                       >
-                        {player.initial}
+                        <PlayerAvatarImg
+                          src={player.avatarUrl}
+                          alt={player.name}
+                          fallback={player.initial}
+                        />
                       </span>
                       <span
                         className={`results-player-name ${

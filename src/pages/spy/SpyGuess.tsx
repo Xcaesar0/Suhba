@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { HoldToViewPill } from '../../components/HoldToViewPill';
+import { PlayerAvatarImg } from '../../components/PlayerAvatarImg';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { ConfirmExitModal } from '../../components/lobby/ConfirmExitModal';
@@ -18,6 +19,7 @@ export interface SpyGuessProps {
   role: GuessRoleView;
   caughtName?: string;
   caughtInitial?: string;
+  caughtAvatarUrl?: string | null;
   category?: string;
   secretWord?: string;
   roomCode?: string;
@@ -40,6 +42,7 @@ export function SpyGuess({
   role,
   caughtName = 'خالد',
   caughtInitial = 'خ',
+  caughtAvatarUrl,
   category = 'مشاهير',
   secretWord = 'محمد صلاح',
   roomCode = '482 910',
@@ -155,7 +158,11 @@ export function SpyGuess({
 
             <div className="guess-avatar-ring">
               <div className="guess-avatar">
-                <span className="guess-avatar__letter">{caughtInitial}</span>
+                <PlayerAvatarImg
+                  src={caughtAvatarUrl}
+                  alt={caughtName}
+                  fallback={<span className="guess-avatar__letter">{caughtInitial}</span>}
+                />
               </div>
             </div>
 

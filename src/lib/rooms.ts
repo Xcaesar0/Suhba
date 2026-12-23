@@ -149,6 +149,23 @@ function generateSixDigitCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
+async function resolveFreshAvatarUrl(user: RoomUserInput): Promise<string | null> {
+  if (!isSupabaseConfigured || !supabase) return user.avatarUrl ?? null;
+  try {
+    const { data } = await supabase
+      .from('profiles')
+      .select('avatar_url')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (data && 'avatar_url' in data) {
+      return (data.avatar_url as string | null) ?? null;
+    }
+  } catch {
+    // ignore and fall back to provided avatarUrl
+  }
+  return user.avatarUrl ?? null;
+}
+
 export async function createRoom(
   user: RoomUserInput,
   gameId = 'spy',
@@ -197,12 +214,14 @@ export async function createRoom(
     return { room: null, error: lastError ?? new Error('Could not create room.') };
   }
 
+  const freshAvatarUrl = await resolveFreshAvatarUrl(user);
+
   const { error: playerError } = await supabase.from('room_players').upsert(
     {
       room_id: createdRoom.id,
       user_id: user.id,
       display_name: user.name.trim() || 'لاعب',
-      avatar_url: user.avatarUrl ?? null,
+      avatar_url: freshAvatarUrl,
       is_host: true,
       is_ready: true,
     },
@@ -273,19 +292,22 @@ export async function joinRoomByCode(
   const isHost = room.host_id === user.id;
 
   // Check if player already exists so we preserve their ready state on reconnect
-  const { data: existingPlayer } = await supabase
-    .from('room_players')
-    .select('id, is_ready')
-    .eq('room_id', room.id)
-    .eq('user_id', user.id)
-    .maybeSingle();
+  const [{ data: existingPlayer }, freshAvatarUrl] = await Promise.all([
+    supabase
+      .from('room_players')
+      .select('id, is_ready')
+      .eq('room_id', room.id)
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    resolveFreshAvatarUrl(user),
+  ]);
 
   const { error: upsertError } = await supabase.from('room_players').upsert(
     {
       room_id: room.id,
       user_id: user.id,
       display_name: user.name.trim() || 'لاعب',
-      avatar_url: user.avatarUrl ?? null,
+      avatar_url: freshAvatarUrl,
       is_host: isHost,
       is_ready: isHost ? true : Boolean(existingPlayer?.is_ready ?? false),
     },

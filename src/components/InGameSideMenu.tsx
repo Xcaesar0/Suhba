@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ConfirmExitModal } from './lobby/ConfirmExitModal';
+import { PlayerAvatarImg } from './PlayerAvatarImg';
 import { SpyRulesSheet } from './spy/SpyRulesSheet';
 import {
   isSoundAndHapticsEnabled,
@@ -26,6 +27,7 @@ export interface SideMenuPlayer {
   id: string;
   name: string;
   initial: string;
+  avatarUrl?: string | null;
   isHost?: boolean;
   isYou?: boolean;
   isGuest?: boolean;
@@ -319,7 +321,11 @@ export function InGameSideMenu({
                         className={`suhba-drawer__avatar ${player.isHost ? 'suhba-drawer__avatar--host' : ''}`}
                         aria-hidden="true"
                       >
-                        {player.initial}
+                        <PlayerAvatarImg
+                          src={player.avatarUrl}
+                          alt=""
+                          fallback={player.initial}
+                        />
                       </span>
                       <span
                         className={`suhba-drawer__player-name ${player.isHost ? 'suhba-drawer__player-name--host' : ''}`}

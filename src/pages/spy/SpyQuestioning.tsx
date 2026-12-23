@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { HoldToViewPill } from '../../components/HoldToViewPill';
+import { PlayerAvatarImg } from '../../components/PlayerAvatarImg';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
@@ -20,6 +21,7 @@ export interface TurnPlayer {
   id: string;
   name: string;
   initial: string;
+  avatarUrl?: string | null;
 }
 
 export interface SpyQuestioningProps {
@@ -225,7 +227,11 @@ export function SpyQuestioning({
             <span className="q-spotlight__glow" aria-hidden="true" />
             <div className="q-spotlight__outer-ring">
               <div className="q-spotlight__inner-ring">
-                <span className="q-spotlight__letter">{activePlayer.initial}</span>
+                <PlayerAvatarImg
+                  src={activePlayer.avatarUrl}
+                  alt={activePlayer.name}
+                  fallback={<span className="q-spotlight__letter">{activePlayer.initial}</span>}
+                />
               </div>
             </div>
           </div>
@@ -259,7 +265,11 @@ export function SpyQuestioning({
                             : 'q-order__avatar--upcoming rim-subtle'
                       }`}
                     >
-                      <span>{player.initial}</span>
+                      <PlayerAvatarImg
+                        src={player.avatarUrl}
+                        alt={player.name}
+                        fallback={<span>{player.initial}</span>}
+                      />
                       {isDone && (
                         <span className="q-order__check" aria-hidden="true">
                           <img src={turnCheckIcon} alt="" width={9} height={9} />

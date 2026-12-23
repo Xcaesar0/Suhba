@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
+import { PlayerAvatarImg } from '../../components/PlayerAvatarImg';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
@@ -15,6 +16,7 @@ import roleSpyIcon from '../../assets/icons/role-spy.svg';
 
 export interface SpyVoteResultProps {
   elimination: LastElimination;
+  eliminationAvatarUrl?: string | null;
   nextRoundNumber: number;
   isHost: boolean;
   category?: string;
@@ -33,6 +35,7 @@ export interface SpyVoteResultProps {
 
 export function SpyVoteResult({
   elimination,
+  eliminationAvatarUrl,
   nextRoundNumber,
   isHost,
   category = 'مشاهير',
@@ -134,7 +137,11 @@ export function SpyVoteResult({
 
             <div className="guess-avatar-ring">
               <div className="guess-avatar">
-                <span className="guess-avatar__letter">{initial}</span>
+                <PlayerAvatarImg
+                  src={eliminationAvatarUrl}
+                  alt={elimination.playerName}
+                  fallback={<span className="guess-avatar__letter">{initial}</span>}
+                />
               </div>
             </div>
 

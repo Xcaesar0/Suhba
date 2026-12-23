@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
+import { PlayerAvatarImg } from '../components/PlayerAvatarImg';
 import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../lib/preferences';
@@ -38,6 +39,7 @@ export interface LobbyPlayer {
   id: string;
   name: string;
   initial: string;
+  avatarUrl?: string | null;
   isHost?: boolean;
   isYou?: boolean;
   isGuest?: boolean;
@@ -535,7 +537,11 @@ export function Lobby({
                           }`}
                           aria-hidden="true"
                         >
-                          {player.initial}
+                          <PlayerAvatarImg
+                            src={player.avatarUrl}
+                            alt=""
+                            fallback={player.initial}
+                          />
                         </span>
                         <div className="lobby-player-meta">
                           <span

@@ -116,6 +116,8 @@ export function LiveRoomRoute({
   const [retryTick, setRetryTick] = useState(0);
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [guestIds, setGuestIds] = useState<string[]>([]);
+  const [profileAvatars, setProfileAvatars] = useState<Record<string, string | null>>({});
+  const [profileRefreshTick, setProfileRefreshTick] = useState(0);
   const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
   const [hasPresenceSync, setHasPresenceSync] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -148,31 +150,83 @@ export function LiveRoomRoute({
     };
   }, [user?.id, user?.mode]);
 
+  const playerIdsKey = useMemo(
+    () =>
+      [...new Set(players.map((p) => p.user_id))]
+        .sort()
+        .join(','),
+    [players],
+  );
+
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || players.length === 0) {
+    if (!isSupabaseConfigured || !supabase || !playerIdsKey) {
       setGuestIds([]);
+      setProfileAvatars({});
       return;
     }
 
-    const ids = players.map((p) => p.user_id);
+    const ids = playerIdsKey.split(',').filter(Boolean);
     let active = true;
-    void supabase
-      .from('profiles')
-      .select('id, is_guest')
-      .in('id', ids)
-      .then(({ data }) => {
-        if (!active || !data) return;
-        setGuestIds(
-          data
-            .filter((row: { id: string; is_guest: boolean | null }) => Boolean(row.is_guest))
-            .map((row: { id: string; is_guest: boolean | null }) => row.id),
-        );
-      });
+
+    const loadProfiles = () => {
+      void supabase!
+        .from('profiles')
+        .select('id, is_guest, avatar_url')
+        .in('id', ids)
+        .then(({ data }) => {
+          if (!active || !data) return;
+          const nextGuests: string[] = [];
+          const nextAvatars: Record<string, string | null> = {};
+          for (const row of data as { id: string; is_guest: boolean | null; avatar_url: string | null }[]) {
+            if (row.is_guest) nextGuests.push(row.id);
+            nextAvatars[row.id] = row.avatar_url ?? null;
+          }
+          setGuestIds(nextGuests);
+          setProfileAvatars(nextAvatars);
+        });
+    };
+
+    loadProfiles();
+
+    const channel = supabase
+      .channel(`suhbav1_room_profiles_${roomCode}_${ids.length}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=in.(${ids.join(',')})`,
+        },
+        (payload) => {
+          if (!active) return;
+          const row = payload.new as { id?: string; is_guest?: boolean | null; avatar_url?: string | null } | null;
+          if (!row?.id) {
+            loadProfiles();
+            return;
+          }
+          const updatedId = row.id;
+          if ('avatar_url' in row) {
+            setProfileAvatars((prev) => ({
+              ...prev,
+              [updatedId]: row.avatar_url ?? null,
+            }));
+          }
+          if ('is_guest' in row) {
+            setGuestIds((prev) => {
+              const without = prev.filter((id) => id !== updatedId);
+              return row.is_guest ? [...without, updatedId] : without;
+            });
+          }
+        },
+      )
+      .subscribe();
 
     return () => {
       active = false;
+      void supabase?.removeChannel(channel);
     };
-  }, [players]);
+  }, [playerIdsKey, roomCode, profileRefreshTick]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -249,6 +303,7 @@ export function LiveRoomRoute({
             void fetchRoomPlayers(snapshot.room!.id).then((nextPlayers) => {
               if (!active) return;
               setPlayers(nextPlayers);
+              setProfileRefreshTick((t) => t + 1);
             });
           },
           onVotesChange: () => {
@@ -398,19 +453,27 @@ export function LiveRoomRoute({
   const isPlayerOnline = (userId: string) =>
     !hasPresenceSync || userId === user?.id || onlineUserIds.has(userId);
 
+  const getPlayerAvatar = (p: RoomPlayerRecord): string | null => {
+    if (Object.prototype.hasOwnProperty.call(profileAvatars, p.user_id)) {
+      return profileAvatars[p.user_id] ?? null;
+    }
+    return p.avatar_url ?? null;
+  };
+
   const lobbyPlayers: LobbyPlayer[] = useMemo(
     () =>
       players.map((p) => ({
         id: p.user_id,
         name: p.display_name,
         initial: (p.display_name || 'ل').trim().charAt(0),
+        avatarUrl: getPlayerAvatar(p),
         isHost: p.is_host,
         isYou: p.user_id === user?.id,
         isGuest: guestIds.includes(p.user_id),
         isReconnecting: !isPlayerOnline(p.user_id),
         ready: p.is_ready,
       })),
-    [players, guestIds, user?.id, hasPresenceSync, onlineUserIds],
+    [players, guestIds, profileAvatars, user?.id, hasPresenceSync, onlineUserIds],
   );
 
   const turnOrderPlayers: TurnPlayer[] = useMemo(() => {
@@ -424,8 +487,9 @@ export function LiveRoomRoute({
         id: p.user_id,
         name: p.display_name,
         initial: (p.display_name || 'ل').trim().charAt(0),
+        avatarUrl: getPlayerAvatar(p),
       }));
-  }, [round, players, eliminatedSet]);
+  }, [round, players, profileAvatars, eliminatedSet]);
 
   const isTieRevote = room?.status === 'tie_vote';
   const currentRoundVotes = useMemo(() => {
@@ -448,12 +512,13 @@ export function LiveRoomRoute({
       id: p.user_id,
       name: p.user_id === user?.id ? `${p.display_name} (أنت)` : p.display_name,
       initial: (p.display_name || 'ل').trim().charAt(0),
+      avatarUrl: getPlayerAvatar(p),
       isSelf: p.user_id === user?.id,
       isTied: isTieRevote ? tiedSet.has(p.user_id) : false,
       isEliminated: eliminatedSet.has(p.user_id),
       liveDots: counts.get(p.user_id) ?? 0,
     }));
-  }, [players, currentRoundVotes, round?.tiedPlayerIds, isTieRevote, eliminatedSet, user?.id]);
+  }, [players, profileAvatars, currentRoundVotes, round?.tiedPlayerIds, isTieRevote, eliminatedSet, user?.id]);
 
   const hasVoted = Boolean(
     user?.id && currentRoundVotes.some((v) => v.voter_id === user.id),
@@ -465,10 +530,11 @@ export function LiveRoomRoute({
       id: p.user_id,
       name: p.display_name,
       initial: (p.display_name || 'ل').trim().charAt(0),
+      avatarUrl: getPlayerAvatar(p),
       isSpy: spySet.has(p.user_id),
       isEliminated: eliminatedSet.has(p.user_id),
     }));
-  }, [players, round?.spyIds, eliminatedSet]);
+  }, [players, profileAvatars, round?.spyIds, eliminatedSet]);
 
   const handleLeave = async () => {
     if (room && user?.id) {
@@ -547,6 +613,7 @@ export function LiveRoomRoute({
     id: p.user_id,
     name: p.user_id === currentUserId ? `${p.display_name} (أنت)` : p.display_name,
     initial: (p.display_name || 'ل').trim().charAt(0),
+    avatarUrl: getPlayerAvatar(p),
     isHost: p.is_host,
     isYou: p.user_id === currentUserId,
     isGuest: guestIds.includes(p.user_id),
@@ -738,6 +805,7 @@ export function LiveRoomRoute({
         role={guessRole}
         caughtName={caughtName}
         caughtInitial={caughtInitial}
+        caughtAvatarUrl={caughtPlayer ? getPlayerAvatar(caughtPlayer) : null}
         category={round.categoryName}
         secretWord={round.secretWord}
         roomCode={formattedCode}
@@ -769,9 +837,11 @@ export function LiveRoomRoute({
   }
 
   if (room.status === 'vote_result' && round && round.lastElimination) {
+    const eliminatedPlayer = players.find((p) => p.user_id === round.lastElimination!.playerId);
     return (
       <SpyVoteResult
         elimination={round.lastElimination}
+        eliminationAvatarUrl={eliminatedPlayer ? getPlayerAvatar(eliminatedPlayer) : null}
         nextRoundNumber={round.currentQuestionRound}
         isHost={isHost}
         category={round.categoryName}

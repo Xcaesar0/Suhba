@@ -16,6 +16,21 @@ export async function updateDisplayName(
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
+async function syncAvatarToActiveRooms(
+  userId: string,
+  avatarUrl: string | null,
+): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    await supabase
+      .from('room_players')
+      .update({ avatar_url: avatarUrl })
+      .eq('user_id', userId);
+  } catch {
+    // non-fatal: profiles.avatar_url remains the source of truth
+  }
+}
+
 export async function uploadAvatar(
   userId: string,
   file: File,
@@ -51,6 +66,7 @@ export async function uploadAvatar(
     return { url: null, ok: false, error: profileErr.message };
   }
 
+  await syncAvatarToActiveRooms(userId, publicUrl);
   return { url: publicUrl, ok: true };
 }
 
@@ -85,6 +101,7 @@ export async function syncGoogleAvatar(
     return { url: null, ok: false, error: updateErr.message };
   }
 
+  await syncAvatarToActiveRooms(userId, googleUrl);
   return { url: googleUrl, ok: true };
 }
 
@@ -105,5 +122,10 @@ export async function removeAvatar(
     .update({ avatar_url: null })
     .eq('id', userId);
 
-  return error ? { ok: false, error: error.message } : { ok: true };
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  await syncAvatarToActiveRooms(userId, null);
+  return { ok: true };
 }

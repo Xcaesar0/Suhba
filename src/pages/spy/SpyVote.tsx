@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { HoldToViewPill } from '../../components/HoldToViewPill';
+import { PlayerAvatarImg } from '../../components/PlayerAvatarImg';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
@@ -19,6 +20,7 @@ export interface VoteCandidate {
   id: string;
   name: string;
   initial: string;
+  avatarUrl?: string | null;
   isSelf?: boolean;
   isTied?: boolean;
   isEliminated?: boolean;
@@ -240,7 +242,11 @@ export function SpyVote({
                               : 'rim-subtle'
                         }`}
                       >
-                        {candidate.initial}
+                        <PlayerAvatarImg
+                          src={candidate.avatarUrl}
+                          alt={candidate.name}
+                          fallback={candidate.initial}
+                        />
                       </span>
                       <span
                         className={`vote-name ${
