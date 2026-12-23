@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AuthUser } from './AuthModal';
 import { Lobby, type LobbyPlayer } from '../pages/Lobby';
 import { LobbyStatusScreen } from './lobby/LobbyStatusScreen';
@@ -33,6 +33,8 @@ import {
   advanceQuestioningTurn,
   castVote,
   continueAfterVoteResult,
+  forceStartQuestions,
+  forceTallyVotes,
   judgeSpyGuess,
   markReadyForQuestions,
   moveToVoting,
@@ -113,6 +115,12 @@ export function LiveRoomRoute({
   const [retryTick, setRetryTick] = useState(0);
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [guestIds, setGuestIds] = useState<string[]>([]);
+  const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
+  const [hasPresenceSync, setHasPresenceSync] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
+  const [channelEpoch, setChannelEpoch] = useState(0);
+  const reconnectAttemptRef = useRef(0);
+  const reconnectTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!user?.id || user.mode === 'guest') {
@@ -227,24 +235,56 @@ export function LiveRoomRoute({
         setPlayers(snapshot.players);
       }
 
-      unsubscribe = subscribeToRoom(snapshot.room.id, {
-        onRoomChange: (nextRoom) => {
-          if (!active) return;
-          setRoom(nextRoom);
-        },
-        onPlayersChange: () => {
-          void fetchRoomPlayers(snapshot.room!.id).then((nextPlayers) => {
+      unsubscribe = subscribeToRoom(
+        snapshot.room.id,
+        {
+          onRoomChange: (nextRoom) => {
             if (!active) return;
-            setPlayers(nextPlayers);
-          });
-        },
-        onVotesChange: () => {
-          void fetchRoomVotes(snapshot.room!.id).then((nextVotes) => {
+            setRoom(nextRoom);
+          },
+          onPlayersChange: () => {
+            void fetchRoomPlayers(snapshot.room!.id).then((nextPlayers) => {
+              if (!active) return;
+              setPlayers(nextPlayers);
+            });
+          },
+          onVotesChange: () => {
+            void fetchRoomVotes(snapshot.room!.id).then((nextVotes) => {
+              if (!active) return;
+              setVotes(nextVotes);
+            });
+          },
+          onPresenceChange: (online) => {
             if (!active) return;
-            setVotes(nextVotes);
-          });
+            setHasPresenceSync(true);
+            setOnlineUserIds(new Set(online));
+          },
+          onChannelStatus: (status) => {
+            if (!active) return;
+            if (status === 'SUBSCRIBED') {
+              reconnectAttemptRef.current = 0;
+              setIsReconnecting(false);
+              return;
+            }
+            setIsReconnecting(true);
+            void fetchRoomSnapshot(roomCode).then((fresh) => {
+              if (!active || !fresh.room) return;
+              setRoom(fresh.room);
+              setPlayers(fresh.players);
+              setVotes(fresh.votes);
+            });
+            if (reconnectTimerRef.current === null) {
+              const delayMs = Math.min(5000, 1500 * Math.pow(1.6, reconnectAttemptRef.current));
+              reconnectAttemptRef.current += 1;
+              reconnectTimerRef.current = window.setTimeout(() => {
+                reconnectTimerRef.current = null;
+                if (active) setChannelEpoch((e) => e + 1);
+              }, delayMs);
+            }
+          },
         },
-      });
+        userId,
+      );
 
       setLoading(false);
     };
@@ -253,9 +293,47 @@ export function LiveRoomRoute({
 
     return () => {
       active = false;
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
       unsubscribe();
     };
-  }, [roomCode, user?.id, retryTick]);
+  }, [roomCode, user?.id, retryTick, channelEpoch]);
+
+  // Silent snapshot re-sync on phone wake or network return
+  useEffect(() => {
+    if (!roomCode || !user?.id) return;
+    let active = true;
+
+    const silentResync = () => {
+      void fetchRoomSnapshot(roomCode).then((fresh) => {
+        if (!active || !fresh.room) return;
+        setRoom(fresh.room);
+        setPlayers(fresh.players);
+        setVotes(fresh.votes);
+      });
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        silentResync();
+      }
+    };
+
+    const onOnline = () => {
+      silentResync();
+      setChannelEpoch((e) => e + 1);
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [roomCode, user?.id]);
 
   // Keep URL aligned with authoritative room.status
   useEffect(() => {
@@ -290,6 +368,9 @@ export function LiveRoomRoute({
     [players, eliminatedSet],
   );
 
+  const isPlayerOnline = (userId: string) =>
+    !hasPresenceSync || userId === user?.id || onlineUserIds.has(userId);
+
   const lobbyPlayers: LobbyPlayer[] = useMemo(
     () =>
       players.map((p) => ({
@@ -299,9 +380,10 @@ export function LiveRoomRoute({
         isHost: p.is_host,
         isYou: p.user_id === user?.id,
         isGuest: guestIds.includes(p.user_id),
+        isReconnecting: !isPlayerOnline(p.user_id),
         ready: p.is_ready,
       })),
-    [players, guestIds, user?.id],
+    [players, guestIds, user?.id, hasPresenceSync, onlineUserIds],
   );
 
   const turnOrderPlayers: TurnPlayer[] = useMemo(() => {
@@ -442,8 +524,35 @@ export function LiveRoomRoute({
     isYou: p.user_id === currentUserId,
     isGuest: guestIds.includes(p.user_id),
     isEliminated: eliminatedSet.has(p.user_id),
-    status: 'online',
+    status: isPlayerOnline(p.user_id) ? 'online' : 'reconnecting',
   }));
+
+  const reconnectingPill = isReconnecting ? (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        position: 'fixed',
+        top: 'max(14px, env(safe-area-inset-top, 0px))',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 9998,
+        padding: '6px 14px',
+        borderRadius: 99,
+        background: 'rgba(24, 18, 10, 0.92)',
+        color: '#fcd34d',
+        fontSize: 12,
+        fontWeight: 600,
+        pointerEvents: 'none',
+        boxShadow: '0 6px 18px rgba(0,0,0,0.65)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+      }}
+      className="rim-subtle"
+    >
+      جارٍ إعادة الاتصال...
+    </div>
+  ) : null;
 
   const handleKickLivePlayer = (targetId: string) =>
     kickPlayer(room.id, targetId);
@@ -459,7 +568,15 @@ export function LiveRoomRoute({
     const totalCount = alivePlayers.length;
     const currentPlayerReady = readyList.includes(currentUserId);
 
+    const hasDisconnectedUnready =
+      hasPresenceSync &&
+      alivePlayers.some(
+        (p) => !readyList.includes(p.user_id) && !isPlayerOnline(p.user_id),
+      );
+
     return (
+      <>
+      {reconnectingPill}
       <SpyReveal
         role={isSpy ? 'spy' : 'citizen'}
         isHost={isHost}
@@ -476,6 +593,8 @@ export function LiveRoomRoute({
         liveReadyCount={readyCount}
         liveTotalCount={totalCount}
         isReadyOverride={currentPlayerReady}
+        canForceStart={isHost && hasDisconnectedUnready}
+        onForceStartQuestions={() => forceStartQuestions(room.id)}
         onPlayerReadyOverride={() => markReadyForQuestions(room)}
         onBackToLobby={() => {
           void handleBackToLobby();
@@ -484,6 +603,7 @@ export function LiveRoomRoute({
           void handleLeave();
         }}
       />
+      </>
     );
   }
 
@@ -529,7 +649,16 @@ export function LiveRoomRoute({
   }
 
   if ((room.status === 'voting' || room.status === 'tie_vote') && round) {
+    const voterIds = new Set(currentRoundVotes.map((v) => v.voter_id));
+    const hasDisconnectedNonVoter =
+      hasPresenceSync &&
+      alivePlayers.some(
+        (p) => !voterIds.has(p.user_id) && !isPlayerOnline(p.user_id),
+      );
+
     return (
+      <>
+      {reconnectingPill}
       <SpyVote
         mode={isTieRevote ? 'tie' : 'normal'}
         isHost={isHost}
@@ -549,6 +678,8 @@ export function LiveRoomRoute({
         hasVotedOverride={hasVoted}
         isCurrentPlayerSpy={isSpy}
         isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
+        canForceTally={isHost && currentRoundVotes.length >= 1 && hasDisconnectedNonVoter}
+        onForceTallyVotes={() => forceTallyVotes(room.id)}
         onCastVoteOverride={async (targetId) => {
           const res = await castVote(room.id, round.roundNumber, currentUserId, targetId, isTieRevote);
           return res.error ? { ok: false, error: res.error.message } : { ok: true };
@@ -560,6 +691,7 @@ export function LiveRoomRoute({
           void handleLeave();
         }}
       />
+      </>
     );
   }
 
@@ -676,6 +808,8 @@ export function LiveRoomRoute({
   }
 
   return (
+    <>
+    {reconnectingPill}
     <Lobby
       role={isHost ? 'host' : 'player'}
       roomCode={formattedCode}
@@ -716,6 +850,7 @@ export function LiveRoomRoute({
         void handleLeave();
       }}
     />
+    </>
   );
 }
 

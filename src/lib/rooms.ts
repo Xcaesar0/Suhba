@@ -89,10 +89,18 @@ export interface RoomUserInput {
   avatarUrl?: string | null;
 }
 
+export type RoomChannelStatus =
+  | 'SUBSCRIBED'
+  | 'CHANNEL_ERROR'
+  | 'TIMED_OUT'
+  | 'CLOSED';
+
 export interface RoomCallbacks {
   onRoomChange?: (room: RoomRecord) => void;
   onPlayersChange?: () => void;
   onVotesChange?: () => void;
+  onPresenceChange?: (onlineUserIds: Set<string>) => void;
+  onChannelStatus?: (status: RoomChannelStatus) => void;
 }
 
 export function normalizeRoomCode(raw: string): string {
@@ -628,13 +636,18 @@ export async function returnRoomToLobby(
 export function subscribeToRoom(
   roomId: string,
   callbacks: RoomCallbacks,
+  currentUserId?: string,
 ): () => void {
   if (!isSupabaseConfigured || !supabase) {
     return () => {};
   }
 
   const channel: RealtimeChannel = supabase
-    .channel(`suhbav1_room_${roomId}`)
+    .channel(`suhbav1_room_${roomId}`, {
+      config: currentUserId
+        ? { presence: { key: currentUserId } }
+        : {},
+    })
     .on(
       'postgres_changes',
       {
@@ -672,8 +685,48 @@ export function subscribeToRoom(
       () => {
         callbacks.onVotesChange?.();
       },
-    )
-    .subscribe();
+    );
+
+  if (callbacks.onPresenceChange) {
+    const emitPresence = () => {
+      const state = channel.presenceState<{ user_id?: string }>();
+      const online = new Set<string>();
+      for (const [key, entries] of Object.entries(state)) {
+        if (key) online.add(key);
+        if (Array.isArray(entries)) {
+          for (const entry of entries) {
+            if (entry?.user_id) online.add(entry.user_id);
+          }
+        }
+      }
+      callbacks.onPresenceChange?.(online);
+    };
+
+    channel
+      .on('presence', { event: 'sync' }, emitPresence)
+      .on('presence', { event: 'join' }, emitPresence)
+      .on('presence', { event: 'leave' }, emitPresence);
+  }
+
+  channel.subscribe((status) => {
+    if (status === 'SUBSCRIBED') {
+      if (currentUserId) {
+        void channel.track({
+          user_id: currentUserId,
+          joined_at: new Date().toISOString(),
+        });
+      }
+      callbacks.onChannelStatus?.('SUBSCRIBED');
+      return;
+    }
+    if (
+      status === 'CHANNEL_ERROR' ||
+      status === 'TIMED_OUT' ||
+      status === 'CLOSED'
+    ) {
+      callbacks.onChannelStatus?.(status);
+    }
+  });
 
   return () => {
     void supabase?.removeChannel(channel);

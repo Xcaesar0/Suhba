@@ -43,6 +43,8 @@ export interface SpyVoteProps {
   hasVotedOverride?: boolean;
   isCurrentPlayerSpy?: boolean;
   isCurrentPlayerEliminated?: boolean;
+  canForceTally?: boolean;
+  onForceTallyVotes?: () => Promise<{ ok: boolean; error?: string }> | void;
   onCastVoteOverride?: (targetId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
@@ -74,6 +76,8 @@ export function SpyVote({
   hasVotedOverride,
   isCurrentPlayerSpy = false,
   isCurrentPlayerEliminated = false,
+  canForceTally = false,
+  onForceTallyVotes,
   onCastVoteOverride,
   onLeaveRoom,
   onBackToLobby,
@@ -94,6 +98,7 @@ export function SpyVote({
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundEnabled());
   const [menuOpen, setMenuOpen] = useState(false);
   const [submittingVote, setSubmittingVote] = useState(false);
+  const [forcingTally, setForcingTally] = useState(false);
   const { toast, showToast } = useToast(2200);
 
   useEffect(() => {
@@ -308,6 +313,31 @@ export function SpyVote({
                 void handleConfirmVote();
               }}
             />
+
+            {canForceTally && onForceTallyVotes && (
+              <button
+                type="button"
+                className="results-secondary-btn rim-button"
+                style={{ marginTop: 10, fontSize: 13 }}
+                disabled={forcingTally}
+                onClick={() => {
+                  if (forcingTally) return;
+                  setForcingTally(true);
+                  void (async () => {
+                    try {
+                      const res = await onForceTallyVotes();
+                      if (res && !res.ok) {
+                        showToast(res.error || 'تعذر إنهاء التصويت', 'error');
+                      }
+                    } finally {
+                      setForcingTally(false);
+                    }
+                  })();
+                }}
+              >
+                {forcingTally ? 'جارٍ الفرز...' : 'إنهاء التصويت الآن'}
+              </button>
+            )}
           </div>
         </footer>
       </div>

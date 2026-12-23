@@ -359,3 +359,39 @@ export async function continueAfterVoteResult(
 
   return { error: error ? new Error(error.message) : null };
 }
+
+export async function forceStartQuestions(
+  roomId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: true };
+  }
+
+  const { error } = await supabase.rpc('force_start_questions', {
+    p_room_id: roomId,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
+export async function forceTallyVotes(
+  roomId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: true };
+  }
+
+  const { error } = await supabase.rpc('force_tally_votes', {
+    p_room_id: roomId,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}

@@ -30,6 +30,8 @@ export interface SpyRevealProps {
   liveReadyCount?: number;
   liveTotalCount?: number;
   isReadyOverride?: boolean;
+  canForceStart?: boolean;
+  onForceStartQuestions?: () => Promise<{ ok: boolean; error?: string }> | void;
   onPlayerReadyOverride?: () => Promise<{ ok: boolean; error?: string }> | void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
@@ -51,6 +53,8 @@ export function SpyReveal({
   liveReadyCount,
   liveTotalCount,
   isReadyOverride,
+  canForceStart = false,
+  onForceStartQuestions,
   onPlayerReadyOverride,
   onLeaveRoom,
   onBackToLobby,
@@ -64,6 +68,7 @@ export function SpyReveal({
   const [menuOpen, setMenuOpen] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
   const [submittingReady, setSubmittingReady] = useState(false);
+  const [forcingStart, setForcingStart] = useState(false);
   const { toast, showToast } = useToast(2200);
 
   const isPlayerReady = isReadyOverride ?? playerReady;
@@ -263,6 +268,31 @@ export function SpyReveal({
                 }
               }}
             />
+
+            {canForceStart && onForceStartQuestions && (
+              <button
+                type="button"
+                className="results-secondary-btn rim-button"
+                style={{ marginTop: 10, fontSize: 13 }}
+                disabled={forcingStart}
+                onClick={() => {
+                  if (forcingStart) return;
+                  setForcingStart(true);
+                  void (async () => {
+                    try {
+                      const res = await onForceStartQuestions();
+                      if (res && !res.ok) {
+                        showToast(res.error || 'تعذر تخطي غير المتصلين', 'error');
+                      }
+                    } finally {
+                      setForcingStart(false);
+                    }
+                  })();
+                }}
+              >
+                {forcingStart ? 'جارٍ البدء...' : 'تخطي غير المتصلين والبدء'}
+              </button>
+            )}
           </div>
         </footer>
       </div>

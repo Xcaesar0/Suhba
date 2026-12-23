@@ -40,6 +40,7 @@ export interface LobbyPlayer {
   isHost?: boolean;
   isYou?: boolean;
   isGuest?: boolean;
+  isReconnecting?: boolean;
   ready?: boolean;
 }
 
@@ -535,7 +536,24 @@ export function Lobby({
                             {player.name}
                             {player.isYou ? ' (أنت)' : ''}
                           </span>
-                          {!player.isHost && (
+                          {player.isReconnecting ? (
+                            <span
+                              className="lobby-status"
+                              style={{ color: '#fcd34d' }}
+                            >
+                              <span
+                                aria-hidden="true"
+                                style={{
+                                  width: 6,
+                                  height: 6,
+                                  borderRadius: '50%',
+                                  backgroundColor: '#f59e0b',
+                                  display: 'inline-block',
+                                }}
+                              />
+                              <span>يعيد الاتصال</span>
+                            </span>
+                          ) : !player.isHost ? (
                             <span
                               className={`lobby-status ${
                                 player.ready ? 'lobby-status--ready' : 'lobby-status--waiting'
@@ -550,7 +568,7 @@ export function Lobby({
                               />
                               <span>{player.ready ? 'جاهز' : 'غير جاهز'}</span>
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
 

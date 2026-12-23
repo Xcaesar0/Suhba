@@ -910,3 +910,209 @@ $$;
 
 revoke all on function public.transfer_host(uuid, uuid) from public;
 grant execute on function public.transfer_host(uuid, uuid) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 9. RPC: force_start_questions(p_room_id)
+-- Host-only unblock from 'reveal' -> 'questioning' when players disconnect.
+-- ----------------------------------------------------------------------------
+create or replace function public.force_start_questions(p_room_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_room record;
+begin
+  if v_uid is null then raise exception 'Not authenticated'; end if;
+  select * into v_room from public.rooms where id = p_room_id for update;
+  if not found or v_room.active_round is null then raise exception 'No active round'; end if;
+  if v_uid <> v_room.host_id then raise exception 'Only the host can force start questioning'; end if;
+  if v_room.status <> 'reveal' then
+    return jsonb_build_object('status', v_room.status, 'advanced', false);
+  end if;
+  update public.rooms set status = 'questioning' where id = p_room_id;
+  return jsonb_build_object('status', 'questioning', 'advanced', true);
+end;
+$$;
+
+revoke all on function public.force_start_questions(uuid) from public;
+grant execute on function public.force_start_questions(uuid) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 10. RPC: force_tally_votes(p_room_id)
+-- Host-only unblock from 'voting'/'tie_vote' when players disconnect.
+-- Tallies existing cast votes (>= 1) using the same rules as cast_vote_and_maybe_advance.
+-- ----------------------------------------------------------------------------
+create or replace function public.force_tally_votes(p_room_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_room record;
+  v_round jsonb;
+  v_elim jsonb;
+  v_spies jsonb;
+  v_is_tie boolean;
+  v_tie_count int;
+  v_round_number int;
+  v_q_round int;
+  v_total_q_rounds int;
+  v_votes_count int;
+  v_max_votes int;
+  v_top_ids text[];
+  v_caught_id text;
+  v_caught_name text;
+  v_is_spy boolean;
+  v_alive_spies int;
+  v_alive_citizens int;
+  v_next_status text;
+  v_updated jsonb;
+  v_last_elim jsonb;
+begin
+  if v_uid is null then raise exception 'Not authenticated'; end if;
+  select * into v_room from public.rooms r where r.id = p_room_id for update;
+  if not found or v_room.active_round is null then raise exception 'No active round'; end if;
+  if v_uid <> v_room.host_id then raise exception 'Only the host can force tally votes'; end if;
+  if v_room.status not in ('voting', 'tie_vote') then
+    return jsonb_build_object('status', v_room.status, 'advanced', false);
+  end if;
+
+  v_round := v_room.active_round;
+  v_elim := coalesce(v_round -> 'eliminatedPlayerIds', '[]'::jsonb);
+  v_spies := coalesce(v_round -> 'spyIds', '[]'::jsonb);
+  v_is_tie := (v_room.status = 'tie_vote');
+  v_tie_count := coalesce((v_round ->> 'tieCount')::int, 0);
+  v_round_number := coalesce((v_round ->> 'roundNumber')::int, 1);
+  v_q_round := coalesce((v_round ->> 'currentQuestionRound')::int, 1);
+  v_total_q_rounds := coalesce((v_round ->> 'totalQuestionRounds')::int, 1);
+
+  select count(distinct v.voter_id)::int into v_votes_count
+  from public.votes v
+  join public.room_players rp on rp.room_id = v.room_id and rp.user_id = v.voter_id
+  where v.room_id = p_room_id
+    and v.round_number = v_round_number
+    and v.is_tie_revote = v_is_tie
+    and not (v_elim ? v.voter_id::text);
+
+  if v_votes_count < 1 then
+    raise exception 'No votes have been cast yet';
+  end if;
+
+  v_next_status := v_room.status;
+  v_updated := v_round;
+
+  with tally as (
+    select v.target_id::text as pid, count(*)::int as cnt
+    from public.votes v
+    join public.room_players rp on rp.room_id = v.room_id and rp.user_id = v.voter_id
+    where v.room_id = p_room_id
+      and v.round_number = v_round_number
+      and v.is_tie_revote = v_is_tie
+      and not (v_elim ? v.voter_id::text)
+      and not (v_elim ? v.target_id::text)
+    group by v.target_id
+  )
+  select max(cnt) into v_max_votes from tally;
+
+  with tally as (
+    select v.target_id::text as pid, count(*)::int as cnt
+    from public.votes v
+    join public.room_players rp on rp.room_id = v.room_id and rp.user_id = v.voter_id
+    where v.room_id = p_room_id
+      and v.round_number = v_round_number
+      and v.is_tie_revote = v_is_tie
+      and not (v_elim ? v.voter_id::text)
+      and not (v_elim ? v.target_id::text)
+    group by v.target_id
+  )
+  select array_agg(pid order by pid) into v_top_ids from tally where cnt = v_max_votes;
+
+  if coalesce(array_length(v_top_ids, 1), 0) > 1 then
+    if v_tie_count < 1 then
+      v_next_status := 'tie_vote';
+      v_updated := jsonb_set(v_updated, '{tiedPlayerIds}', to_jsonb(v_top_ids), true);
+      v_updated := jsonb_set(v_updated, '{tieCount}', to_jsonb(v_tie_count + 1), true);
+      delete from public.votes where room_id = p_room_id and round_number = v_round_number and is_tie_revote = true;
+    else
+      delete from public.votes where room_id = p_room_id and round_number = v_round_number;
+      v_updated := jsonb_set(v_updated, '{tiedPlayerIds}', '[]'::jsonb, true);
+      v_updated := jsonb_set(v_updated, '{tieCount}', '0'::jsonb, true);
+      v_updated := jsonb_set(v_updated, '{caughtPlayerId}', 'null'::jsonb, true);
+      if v_q_round < v_total_q_rounds then
+        v_next_status := 'questioning';
+        v_updated := jsonb_set(v_updated, '{currentQuestionRound}', to_jsonb(v_q_round + 1), true);
+        v_updated := jsonb_set(v_updated, '{currentAskerIndex}', '0'::jsonb, true);
+      else
+        v_next_status := 'results';
+        v_updated := jsonb_set(v_updated, '{winner}', to_jsonb('spy'::text), true);
+        v_updated := jsonb_set(v_updated, '{winReason}', to_jsonb('انتهت جولات الأسئلة بتعادل ولا يزال هناك جواسيس!'::text), true);
+      end if;
+    end if;
+  elsif coalesce(array_length(v_top_ids, 1), 0) = 1 then
+    v_caught_id := v_top_ids[1];
+    v_is_spy := v_spies ? v_caught_id;
+    if not (v_elim ? v_caught_id) then
+      v_elim := v_elim || to_jsonb(v_caught_id);
+    end if;
+    v_updated := jsonb_set(v_updated, '{eliminatedPlayerIds}', v_elim, true);
+    v_updated := jsonb_set(v_updated, '{caughtPlayerId}', to_jsonb(v_caught_id), true);
+    v_updated := jsonb_set(v_updated, '{tiedPlayerIds}', '[]'::jsonb, true);
+    v_updated := jsonb_set(v_updated, '{tieCount}', '0'::jsonb, true);
+
+    if v_is_spy then
+      v_next_status := 'guess';
+    else
+      delete from public.votes where room_id = p_room_id and round_number = v_round_number;
+      select rp.display_name into v_caught_name from public.room_players rp where rp.room_id = p_room_id and rp.user_id::text = v_caught_id;
+      select count(*) filter (where v_spies ? rp.user_id::text)::int,
+             count(*) filter (where not (v_spies ? rp.user_id::text))::int
+        into v_alive_spies, v_alive_citizens
+      from public.room_players rp
+      where rp.room_id = p_room_id and not (v_elim ? rp.user_id::text);
+
+      v_last_elim := jsonb_build_object(
+        'playerId', v_caught_id,
+        'playerName', coalesce(v_caught_name, 'لاعب'),
+        'role', 'innocent',
+        'reason', 'voted_out',
+        'round', v_q_round,
+        'remainingSpies', v_alive_spies,
+        'remainingCitizens', v_alive_citizens,
+        'at', now()
+      );
+      v_updated := jsonb_set(v_updated, '{lastElimination}', v_last_elim, true);
+
+      if v_alive_spies >= v_alive_citizens then
+        v_next_status := 'results';
+        v_updated := jsonb_set(v_updated, '{winner}', to_jsonb('spy'::text), true);
+        v_updated := jsonb_set(v_updated, '{winReason}', to_jsonb(
+          case when v_caught_name is not null and length(trim(v_caught_name)) > 0
+            then format('تم التصويت على %s (مواطن بريء) — وصل الجواسيس إلى التكافؤ!', v_caught_name)
+            else 'تم التصويت خطأً على مواطن بريء ووصل الجواسيس إلى التكافؤ!'
+          end
+        ), true);
+      elsif v_q_round >= v_total_q_rounds then
+        v_next_status := 'results';
+        v_updated := jsonb_set(v_updated, '{winner}', to_jsonb('spy'::text), true);
+        v_updated := jsonb_set(v_updated, '{winReason}', to_jsonb('انتهت جولات الأسئلة ولا يزال هناك جواسيس لم يُكشفوا!'::text), true);
+      else
+        v_next_status := 'vote_result';
+        v_updated := jsonb_set(v_updated, '{currentQuestionRound}', to_jsonb(v_q_round + 1), true);
+        v_updated := jsonb_set(v_updated, '{currentAskerIndex}', '0'::jsonb, true);
+        v_updated := jsonb_set(v_updated, '{caughtPlayerId}', 'null'::jsonb, true);
+      end if;
+    end if;
+  end if;
+
+  update public.rooms set status = v_next_status, active_round = v_updated where id = p_room_id;
+  return jsonb_build_object('status', v_next_status, 'advanced', true, 'votes_count', v_votes_count);
+end;
+$$;
+
+revoke all on function public.force_tally_votes(uuid) from public;
+grant execute on function public.force_tally_votes(uuid) to authenticated;
