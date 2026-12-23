@@ -4,6 +4,7 @@ import { HoldToViewPill } from '../../components/HoldToViewPill';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
+import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -89,7 +90,7 @@ export function SpyVote({
         (c) => c.id === selectedId && !c.isSelf && (!isTie || c.isTied),
       ),
   );
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundEnabled());
   const [menuOpen, setMenuOpen] = useState(false);
   const [submittingVote, setSubmittingVote] = useState(false);
   const { toast, showToast } = useToast(2200);
@@ -159,7 +160,13 @@ export function SpyVote({
           <button
             type="button"
             className={`lobby-icon-btn rim-button ${!soundEnabled ? 'lobby-icon-btn--muted' : ''}`}
-            onClick={() => setSoundEnabled((prev) => !prev)}
+            onClick={() => {
+              setSoundEnabled((prev) => {
+                const next = !prev;
+                setSoundEnabledPref(next);
+                return next;
+              });
+            }}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
           >
             <img src={soundLobbyIcon} alt="" width={17} height={17} aria-hidden="true" />
@@ -338,7 +345,10 @@ export function SpyVote({
               showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
-            onToggleSound={setSoundEnabled}
+            onToggleSound={(next) => {
+              setSoundEnabledPref(next);
+              setSoundEnabled(next);
+            }}
             onClose={() => setMenuOpen(false)}
             onCopyCode={async () => {
               try {

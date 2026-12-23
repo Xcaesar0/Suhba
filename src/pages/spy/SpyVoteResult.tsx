@@ -3,6 +3,7 @@ import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
+import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import type { LastElimination } from '../../lib/rooms';
 import menuIcon from '../../assets/icons/menu.svg';
@@ -48,7 +49,7 @@ export function SpyVoteResult({
   useWakeLock();
   const isSpyOut = elimination.role === 'spy';
   const initial = (elimination.playerName || 'ل').trim().charAt(0);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundEnabled());
   const [menuOpen, setMenuOpen] = useState(false);
   const [continuing, setContinuing] = useState(false);
   const { toast, showToast } = useToast(2200);
@@ -81,7 +82,13 @@ export function SpyVoteResult({
           <button
             type="button"
             className={`lobby-icon-btn rim-button ${!soundEnabled ? 'lobby-icon-btn--muted' : ''}`}
-            onClick={() => setSoundEnabled((prev) => !prev)}
+            onClick={() => {
+              setSoundEnabled((prev) => {
+                const next = !prev;
+                setSoundEnabledPref(next);
+                return next;
+              });
+            }}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
           >
             <img src={soundLobbyIcon} alt="" width={17} height={17} aria-hidden="true" />
@@ -218,7 +225,10 @@ export function SpyVoteResult({
               showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
-            onToggleSound={setSoundEnabled}
+            onToggleSound={(next) => {
+              setSoundEnabledPref(next);
+              setSoundEnabled(next);
+            }}
             onClose={() => setMenuOpen(false)}
             onCopyCode={async () => {
               try {

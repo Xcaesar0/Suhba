@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
+import { isSoundEnabled, setSoundEnabledPref } from '../lib/preferences';
 import {
   GameSettingsSheet,
   type SpyGameSettings,
@@ -114,7 +115,7 @@ export function Lobby({
   const [players, setPlayers] = useState<LobbyPlayer[]>(() =>
     livePlayers ?? (isHost ? INITIAL_HOST_PLAYERS : INITIAL_PLAYER_PLAYERS),
   );
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundEnabled());
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const { toast, showToast } = useToast(2400);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -356,7 +357,13 @@ export function Lobby({
           <button
             type="button"
             className={`lobby-icon-btn ${!soundEnabled ? 'lobby-icon-btn--muted' : ''}`}
-            onClick={() => setSoundEnabled((prev) => !prev)}
+            onClick={() => {
+              setSoundEnabled((prev) => {
+                const next = !prev;
+                setSoundEnabledPref(next);
+                return next;
+              });
+            }}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
             aria-pressed={!soundEnabled}
           >

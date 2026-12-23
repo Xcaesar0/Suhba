@@ -302,7 +302,12 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
             <section className="friends-section" aria-label="قائمة الأصدقاء">
               <h2 className="friends-section__label">قائمة الأصدقاء</h2>
               <div className="friends-section__list">
-                {friends.map((friend, idx) => (
+                {friends.length === 0 ? (
+                  <p className="friends-empty-note" style={{ marginTop: 12 }}>
+                    لا يوجد أصدقاء مضافون بعد. أضف أصدقاءك عبر المعرّف!
+                  </p>
+                ) : (
+                  friends.map((friend, idx) => (
                   <div key={friend.id}>
                     <div className="friends-page-row">
                       <button
@@ -340,7 +345,8 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
                       <div className="vote-hairline" aria-hidden="true" />
                     )}
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </section>
           )}

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FEATURED_SPY_GAME,
   GAME_CATEGORIES,
@@ -6,6 +6,7 @@ import {
   type GameCategoryId,
 } from '../data/games';
 import searchIcon from '../assets/icons/search.svg';
+import closeAuthIcon from '../assets/icons/close-auth.svg';
 import dotLiveIcon from '../assets/icons/dot-live.svg';
 import chevronLeftDarkIcon from '../assets/icons/chevron-left-dark.svg';
 import spyIllustration from '../assets/images/spy-illustration.png';
@@ -49,6 +50,18 @@ export function Games({ onOpenGuide }: GamesProps) {
   );
 
   const hasResults = showSpyHero || filteredUpcoming.length > 0;
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setQuery('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [searchOpen]);
 
   const toggleSearch = () => {
     setSearchOpen((prev) => {
@@ -104,6 +117,30 @@ export function Games({ onOpenGuide }: GamesProps) {
                   aria-label="ابحث عن لعبة"
                   className="games-search-bar__input"
                 />
+                {query.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label="مسح البحث"
+                    onClick={() => {
+                      setQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 24,
+                      height: 24,
+                      padding: 0,
+                      border: 0,
+                      borderRadius: 99,
+                      background: 'rgba(255, 255, 255, 0.08)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <img src={closeAuthIcon} alt="" width={11} height={11} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
           )}

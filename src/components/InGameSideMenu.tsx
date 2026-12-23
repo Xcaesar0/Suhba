@@ -29,6 +29,7 @@ export interface SideMenuPlayer {
   isHost?: boolean;
   isYou?: boolean;
   isGuest?: boolean;
+  isEliminated?: boolean;
   status?: 'online' | 'reconnecting';
 }
 
@@ -107,7 +108,40 @@ export function InGameSideMenu({
     };
   }, []);
 
-  const effectiveSound = embedded && typeof soundEnabledProp === 'boolean'
+  useEffect(() => {
+    if (embedded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [embedded]);
+
+  useEffect(() => {
+    if (!openPlayerMenuId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        setOpenPlayerMenuId(null);
+      }
+    };
+    const onClickOutside = () => setOpenPlayerMenuId(null);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('click', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('click', onClickOutside);
+    };
+  }, [openPlayerMenuId]);
+
+  useEffect(() => {
+    if (typeof soundEnabledProp === 'boolean') {
+      setPersistedSound(soundEnabledProp);
+    }
+  }, [soundEnabledProp]);
+
+  const effectiveSound = typeof soundEnabledProp === 'boolean'
     ? soundEnabledProp
     : persistedSound;
 
@@ -292,16 +326,35 @@ export function InGameSideMenu({
                       >
                         {player.name}
                       </span>
+                      {player.isEliminated && (
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            color: '#fcd34d',
+                            opacity: 0.9,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          تم إقصاؤه
+                        </span>
+                      )}
                       <img
                         src={
                           player.status === 'reconnecting'
                             ? dotReconnectingIcon
                             : dotOnlineIcon
                         }
-                        alt={player.status === 'reconnecting' ? 'يعيد الاتصال' : 'متصل'}
+                        alt={
+                          player.isEliminated
+                            ? 'تم إقصاؤه'
+                            : player.status === 'reconnecting'
+                              ? 'يعيد الاتصال'
+                              : 'متصل'
+                        }
                         width={6}
                         height={6}
                         className="suhba-drawer__status-dot"
+                        style={player.isEliminated ? { opacity: 0.35 } : undefined}
                       />
                     </div>
 
@@ -311,7 +364,7 @@ export function InGameSideMenu({
                       )}
 
                       {showMoreMenu && (
-                        <div className="lobby-menu-anchor">
+                        <div className="lobby-menu-anchor" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             className="suhba-drawer__more-btn"

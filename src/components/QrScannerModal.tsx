@@ -48,6 +48,17 @@ export function QrScannerModal({
   const [status, setStatus] = useState<
     'starting' | 'scanning' | 'unsupported' | 'denied' | 'error'
   >('starting');
+  const [invalidHint, setInvalidHint] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const invalidTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (invalidTimerRef.current !== null) {
+        window.clearTimeout(invalidTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -143,6 +154,16 @@ export function QrScannerModal({
                 onClose();
                 return;
               }
+              if (!cancelled) {
+                setInvalidHint(true);
+                if (invalidTimerRef.current !== null) {
+                  window.clearTimeout(invalidTimerRef.current);
+                }
+                invalidTimerRef.current = window.setTimeout(() => {
+                  setInvalidHint(false);
+                  invalidTimerRef.current = null;
+                }, 2500);
+              }
             }
           } catch {
             // ignore transient frame decode errors
@@ -165,7 +186,7 @@ export function QrScannerModal({
       stopStream();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose, onScanCode]);
+  }, [open, onClose, onScanCode, retryCount]);
 
   if (!open) return null;
 
@@ -224,6 +245,14 @@ export function QrScannerModal({
               <p className="qr-modal__message-sub">
                 فعّل صلاحية الكاميرا من إعدادات المتصفح ثم أعد المحاولة، أو أدخل رمز الغرفة يدوياً.
               </p>
+              <button
+                type="button"
+                className="results-secondary-btn rim-button"
+                style={{ marginTop: 12, padding: '8px 18px', fontSize: 13 }}
+                onClick={() => setRetryCount((c) => c + 1)}
+              >
+                إعادة المحاولة
+              </button>
             </div>
           )}
 
@@ -233,12 +262,24 @@ export function QrScannerModal({
               <p className="qr-modal__message-sub">
                 تأكد من عدم استخدام الكاميرا في تطبيق آخر، أو أدخل رمز الغرفة يدوياً.
               </p>
+              <button
+                type="button"
+                className="results-secondary-btn rim-button"
+                style={{ marginTop: 12, padding: '8px 18px', fontSize: 13 }}
+                onClick={() => setRetryCount((c) => c + 1)}
+              >
+                إعادة المحاولة
+              </button>
             </div>
           )}
         </div>
 
         {status === 'scanning' && (
-          <p className="qr-modal__hint">وجّه الكاميرا نحو رمز QR الخاص بالغرفة</p>
+          <p className="qr-modal__hint" style={invalidHint ? { color: '#f87171' } : undefined}>
+            {invalidHint
+              ? 'رمز QR غير صالح لغرفة صحبة'
+              : 'وجّه الكاميرا نحو رمز QR الخاص بالغرفة'}
+          </p>
         )}
       </div>
     </div>

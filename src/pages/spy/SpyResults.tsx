@@ -3,6 +3,7 @@ import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
+import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
 import shieldWinIcon from '../../assets/icons/shield-win.svg';
@@ -15,6 +16,7 @@ export interface SummaryPlayer {
   name: string;
   initial: string;
   isSpy: boolean;
+  isEliminated?: boolean;
 }
 
 export interface SpyResultsProps {
@@ -67,7 +69,7 @@ export function SpyResults({
 }: SpyResultsProps) {
   const isCitizensWin = winner === 'citizens';
   const displayedPlayers = livePlayers && livePlayers.length > 0 ? livePlayers : SUMMARY_PLAYERS;
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundEnabled());
   const [menuOpen, setMenuOpen] = useState(false);
   const [startingRound, setStartingRound] = useState(false);
   const { toast, showToast } = useToast(2200);
@@ -100,7 +102,13 @@ export function SpyResults({
           <button
             type="button"
             className={`lobby-icon-btn rim-button ${!soundEnabled ? 'lobby-icon-btn--muted' : ''}`}
-            onClick={() => setSoundEnabled((prev) => !prev)}
+            onClick={() => {
+              setSoundEnabled((prev) => {
+                const next = !prev;
+                setSoundEnabledPref(next);
+                return next;
+              });
+            }}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
           >
             <img src={soundLobbyIcon} alt="" width={17} height={17} aria-hidden="true" />
@@ -190,6 +198,18 @@ export function SpyResults({
                       >
                         {player.name}
                       </span>
+                      {player.isEliminated && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            color: '#fcd34d',
+                            opacity: 0.9,
+                            marginRight: 6,
+                          }}
+                        >
+                          تم إقصاؤه
+                        </span>
+                      )}
                     </div>
 
                     <span
@@ -287,7 +307,10 @@ export function SpyResults({
               showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
-            onToggleSound={setSoundEnabled}
+            onToggleSound={(next) => {
+              setSoundEnabledPref(next);
+              setSoundEnabled(next);
+            }}
             onClose={() => setMenuOpen(false)}
             onCopyCode={async () => {
               try {

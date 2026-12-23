@@ -340,8 +340,9 @@ export function LiveRoomRoute({
       name: p.display_name,
       initial: (p.display_name || 'ل').trim().charAt(0),
       isSpy: spySet.has(p.user_id),
+      isEliminated: eliminatedSet.has(p.user_id),
     }));
-  }, [players, round?.spyIds]);
+  }, [players, round?.spyIds, eliminatedSet]);
 
   const handleLeave = async () => {
     if (room && user?.id) {
@@ -363,7 +364,32 @@ export function LiveRoomRoute({
     onNavigate(`/lobby?code=${room.code}`);
   };
 
-  if (loading || !user?.id) {
+  if (!user?.id) {
+    return (
+      <div className="lobby-shell" dir="rtl">
+        <div
+          className="lobby-page"
+          style={{ alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}
+        >
+          <p style={{ color: '#f4f4f5', fontSize: 18, fontWeight: 700, margin: 0 }}>
+            سجّل دخولك للانضمام إلى الغرفة
+          </p>
+          <p style={{ color: '#a1a1aa', fontSize: 14, margin: 0 }}>
+            اختر الدخول عبر Google أو كضيف للانضمام إلى رمز الغرفة {formattedCode}.
+          </p>
+          <button
+            type="button"
+            className="results-secondary-btn rim-emerald"
+            onClick={() => onRequireAuth(roomCode)}
+          >
+            تسجيل الدخول
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
     return (
       <div className="lobby-shell" dir="rtl">
         <div
@@ -410,6 +436,7 @@ export function LiveRoomRoute({
     isHost: p.is_host,
     isYou: p.user_id === currentUserId,
     isGuest: guestIds.includes(p.user_id),
+    isEliminated: eliminatedSet.has(p.user_id),
     status: 'online',
   }));
 

@@ -3,6 +3,7 @@ import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
+import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -58,7 +59,7 @@ export function SpyReveal({
   const [dragOffset, setDragOffset] = useState(0);
   const [dragStartY, setDragStartY] = useState<number | null>(null);
   const [hasPeeked, setHasPeeked] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundEnabled());
   const [menuOpen, setMenuOpen] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
   const [submittingReady, setSubmittingReady] = useState(false);
@@ -127,7 +128,13 @@ export function SpyReveal({
           <button
             type="button"
             className={`lobby-icon-btn rim-button ${!soundEnabled ? 'lobby-icon-btn--muted' : ''}`}
-            onClick={() => setSoundEnabled((prev) => !prev)}
+            onClick={() => {
+              setSoundEnabled((prev) => {
+                const next = !prev;
+                setSoundEnabledPref(next);
+                return next;
+              });
+            }}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
           >
             <img src={soundLobbyIcon} alt="" width={17} height={17} aria-hidden="true" />
@@ -293,7 +300,10 @@ export function SpyReveal({
               showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
-            onToggleSound={setSoundEnabled}
+            onToggleSound={(next) => {
+              setSoundEnabledPref(next);
+              setSoundEnabled(next);
+            }}
             onClose={() => setMenuOpen(false)}
             onCopyCode={async () => {
               try {
