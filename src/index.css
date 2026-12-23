@@ -119,6 +119,8 @@ button {
   font-family: inherit;
   color: inherit;
   cursor: pointer;
+  border: none;
+  background: transparent;
 }
 
 button,
@@ -6666,19 +6668,19 @@ a:focus:not(:focus-visible),
   top: calc(100% + 10px);
   left: 0;
   z-index: 60;
-  width: min(296px, calc(100vw - 32px));
-  padding: 16px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(20, 22, 24, 0.98) 0%, rgba(11, 12, 14, 0.98) 100%);
+  width: min(312px, calc(100vw - 32px));
+  padding: 14px;
+  border-radius: 20px;
+  background: #0e0e0e;
   box-shadow:
     0px 20px 44px -8px rgba(0, 0, 0, 0.92),
     0px 0px 24px -6px rgba(16, 185, 129, 0.14),
-    inset 0px 1px 0.75px rgba(255, 255, 255, 0.12);
+    inset 0px 1px 0.75px rgba(255, 255, 255, 0.10);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   text-align: right;
   animation: authSheetIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -6686,8 +6688,9 @@ a:focus:not(:focus-visible),
 .home-notif-popover__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
+  padding: 0 2px;
 }
 
 .home-notif-popover__title {
@@ -9037,6 +9040,7 @@ a:focus:not(:focus-visible),
 }
 
 .notif-mark-all {
+  border: none;
   background: transparent;
   padding: 6px 0;
   color: #6ee7b7;
@@ -9063,6 +9067,7 @@ a:focus:not(:focus-visible),
 
 .notif-chip {
   position: relative;
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -9227,6 +9232,7 @@ a:focus:not(:focus-visible),
 }
 
 .notif-action-btn {
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -9260,6 +9266,7 @@ a:focus:not(:focus-visible),
 }
 
 .notif-decline-icon-btn {
+  border: none;
   width: 30px;
   height: 30px;
   border-radius: 15px;
@@ -9396,7 +9403,9 @@ a:focus:not(:focus-visible),
 
 .home-notif-popover__footer {
   width: 100%;
-  padding: 11px 14px;
+  border: none;
+  padding: 8px 10px 4px;
+  border-radius: 12px;
   background: transparent;
   color: #6ee7b7;
   font-size: 12px;
@@ -9407,4 +9416,177 @@ a:focus:not(:focus-visible),
   justify-content: center;
   gap: 6px;
   cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.home-notif-popover__footer:hover,
+.home-notif-popover__footer:active {
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.home-notif-popover__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.home-notif-popover__divider {
+  height: 1px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+.home-notif-row {
+  padding: 10px 12px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background-color 140ms ease;
+}
+
+.home-notif-row--unread {
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.home-notif-row__main {
+  width: 100%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+}
+
+.home-notif-row__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: #1a1b1f;
+  color: #c9ced6;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.home-notif-row__avatar--unread {
+  background: #163327;
+  color: #ecfdf5;
+}
+
+.home-notif-row__copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+
+.home-notif-row__title {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #d1d5db;
+}
+
+.home-notif-row__title--unread {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.home-notif-row__time {
+  font-size: 10.5px;
+  color: #7d848d;
+}
+
+.home-notif-row--unread .home-notif-row__time {
+  color: #8ab5a2;
+}
+
+.home-notif-row__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+  flex-shrink: 0;
+}
+
+.home-notif-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 44px;
+}
+
+/* Friends Row Action Menu (⋯ popover) */
+.friends-more-anchor {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.friends-action-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 45;
+  min-width: 178px;
+  padding: 6px;
+  border-radius: 16px;
+  background: #121315;
+  box-shadow:
+    0 16px 36px -6px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: authSheetIn 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.friends-action-menu__item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 10px 12px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #e5e7eb;
+  text-align: right;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.friends-action-menu__item:hover,
+.friends-action-menu__item:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.friends-action-menu__item--danger {
+  color: #f87171;
+}
+
+.friends-action-menu__item--danger:hover,
+.friends-action-menu__item--danger:active {
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.friends-action-menu__divider {
+  height: 1px;
+  margin: 2px 6px;
+  background: rgba(255, 255, 255, 0.06);
 }

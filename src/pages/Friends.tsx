@@ -1,16 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   fetchFriendsAndRequests,
   findProfileByFriendCode,
+  removeFriend,
   respondToFriendRequest,
   subscribeToFriendships,
 } from '../lib/social';
 import arrowBackIcon from '../assets/icons/arrow-back-rtl.svg';
 import declineXIcon from '../assets/icons/decline-x.svg';
 import moreIcon from '../assets/icons/more.svg';
+import userIcon from '../assets/icons/user.svg';
+import leaveCoralIcon from '../assets/icons/leave-coral.svg';
 
 type FriendsTab = 'friends' | 'requests';
 
@@ -70,7 +74,52 @@ export function Friends({
   const [friends, setFriends] = useState<FriendItem[]>(isLive ? [] : INITIAL_FRIENDS);
   const [searchingById, setSearchingById] = useState(false);
   const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+  const [openMenuFriendId, setOpenMenuFriendId] = useState<string | null>(null);
+  const [friendToRemove, setFriendToRemove] = useState<FriendItem | null>(null);
+  const [removingFriend, setRemovingFriend] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
   const { toast, showToast } = useToast(2400);
+
+  useEffect(() => {
+    if (!openMenuFriendId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuFriendId(null);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setOpenMenuFriendId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [openMenuFriendId]);
+
+  const handleConfirmRemoveFriend = async () => {
+    if (!friendToRemove || removingFriend) return;
+    const target = friendToRemove;
+    setRemovingFriend(true);
+    try {
+      if (isLive) {
+        const res = await removeFriend(target.id);
+        if (!res.ok) {
+          showToast(res.error || 'تعذر إزالة الصديق', 'error');
+          return;
+        }
+      }
+      setFriends((prev) => prev.filter((f) => f.id !== target.id));
+      setFriendToRemove(null);
+      showToast(`تمت إزالة ${target.name} من الأصدقاء`, 'success');
+    } finally {
+      setRemovingFriend(false);
+    }
+  };
 
   useEffect(() => {
     if (!isLive || !currentUserId) return;
@@ -381,14 +430,58 @@ export function Friends({
                         </span>
                       </button>
 
-                      <button
-                        type="button"
-                        className="friends-more-btn rim-button"
-                        onClick={() => onOpenPublicProfile(friend.userId, 'friend')}
-                        aria-label={`خيارات ${friend.name}`}
+                      <div
+                        className="friends-more-anchor"
+                        ref={openMenuFriendId === friend.id ? menuContainerRef : undefined}
                       >
-                        <img src={moreIcon} alt="" width={14} height={14} aria-hidden="true" />
-                      </button>
+                        <button
+                          type="button"
+                          className="friends-more-btn rim-button"
+                          aria-expanded={openMenuFriendId === friend.id}
+                          aria-haspopup="menu"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenuFriendId((prev) =>
+                              prev === friend.id ? null : friend.id,
+                            );
+                          }}
+                          aria-label={`خيارات ${friend.name}`}
+                        >
+                          <img src={moreIcon} alt="" width={14} height={14} aria-hidden="true" />
+                        </button>
+
+                        {openMenuFriendId === friend.id && (
+                          <div className="friends-action-menu rim-card" role="menu">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="friends-action-menu__item"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenMenuFriendId(null);
+                                onOpenPublicProfile(friend.userId, 'friend');
+                              }}
+                            >
+                              <img src={userIcon} alt="" width={15} height={15} aria-hidden="true" />
+                              <span>عرض الملف الشخصي</span>
+                            </button>
+                            <div className="friends-action-menu__divider" aria-hidden="true" />
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="friends-action-menu__item friends-action-menu__item--danger"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenMenuFriendId(null);
+                                setFriendToRemove(friend);
+                              }}
+                            >
+                              <img src={leaveCoralIcon} alt="" width={15} height={15} aria-hidden="true" />
+                              <span>إزالة صديق</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                     {idx < friends.length - 1 && (
                       <div className="vote-hairline" aria-hidden="true" />
@@ -405,6 +498,24 @@ export function Friends({
           )}
         </main>
       </div>
+
+      <ConfirmExitModal
+        open={Boolean(friendToRemove)}
+        title="إزالة صديق؟"
+        subtitle={
+          friendToRemove
+            ? `هل تريد إزالة ${friendToRemove.name} من قائمة أصدقائك؟`
+            : ''
+        }
+        confirmLabel={removingFriend ? 'جارٍ الإزالة...' : 'إزالة صديق'}
+        cancelLabel="إلغاء"
+        onCancel={() => {
+          if (!removingFriend) setFriendToRemove(null);
+        }}
+        onConfirm={() => {
+          void handleConfirmRemoveFriend();
+        }}
+      />
 
       {toast && (
         <div className="lobby-toast-wrap">
