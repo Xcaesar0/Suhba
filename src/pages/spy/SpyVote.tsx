@@ -17,6 +17,7 @@ export interface VoteCandidate {
   initial: string;
   isSelf?: boolean;
   isTied?: boolean;
+  isEliminated?: boolean;
   liveDots: number;
 }
 
@@ -38,6 +39,7 @@ export interface SpyVoteProps {
   liveTotalVoters?: number;
   hasVotedOverride?: boolean;
   isCurrentPlayerSpy?: boolean;
+  isCurrentPlayerEliminated?: boolean;
   onCastVoteOverride?: (targetId: string) => void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
@@ -68,6 +70,7 @@ export function SpyVote({
   liveTotalVoters,
   hasVotedOverride,
   isCurrentPlayerSpy = false,
+  isCurrentPlayerEliminated = false,
   onCastVoteOverride,
   onLeaveRoom,
   onBackToLobby,
@@ -107,6 +110,8 @@ export function SpyVote({
   const totalVoters = liveTotalVoters ?? displayedCandidates.length;
 
   const isCandidateSelectable = (c: VoteCandidate) => {
+    if (isCurrentPlayerEliminated) return false;
+    if (c.isEliminated) return false;
     if (c.isSelf) return false;
     if (isTie && !c.isTied) return false;
     return true;
@@ -177,11 +182,13 @@ export function SpyVote({
             {displayedCandidates.map((candidate, idx) => {
               const selectable = isCandidateSelectable(candidate);
               const isSelected = selectable && selectedId === candidate.id;
-              const disabledNote = candidate.isSelf
-                ? 'لا يمكنك التصويت لنفسك'
-                : isTie && !candidate.isTied
-                  ? 'خارج التعادل'
-                  : null;
+              const disabledNote = candidate.isEliminated
+                ? 'تم إقصاؤه — مشاهد'
+                : candidate.isSelf
+                  ? 'لا يمكنك التصويت لنفسك'
+                  : isTie && !candidate.isTied
+                    ? 'خارج التعادل'
+                    : null;
               const showHairline =
                 !isSelected &&
                 idx < displayedCandidates.length - 1 &&
@@ -264,11 +271,17 @@ export function SpyVote({
           <div className="spy-footer__inner">
             <PrimaryCTA
               label={
-                isSubmitted
-                  ? `بانتظار بقية الأصوات (${votedCount}/${totalVoters})...`
-                  : 'تأكيد التصويت'
+                isCurrentPlayerEliminated
+                  ? 'تم إقصاؤك — أنت الآن مشاهد'
+                  : isSubmitted
+                    ? `بانتظار بقية الأصوات (${votedCount}/${totalVoters})...`
+                    : 'تأكيد التصويت'
               }
-              variant={isSubmitted || (isLiveVote && !hasValidSelection) ? 'waiting' : 'default'}
+              variant={
+                isCurrentPlayerEliminated || isSubmitted || (isLiveVote && !hasValidSelection)
+                  ? 'waiting'
+                  : 'default'
+              }
               onClick={handleConfirmVote}
             />
           </div>

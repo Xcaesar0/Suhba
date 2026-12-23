@@ -81,7 +81,7 @@ export async function startSpyRound(
     };
   }
 
-  const maxSpies = Math.max(1, Math.floor(players.length / 2));
+  const maxSpies = Math.max(1, Math.floor((players.length - 1) / 2));
   const spiesCount = Math.min(Math.max(1, room.settings?.spiesCount ?? 1), maxSpies);
   const totalQuestionRounds = Math.max(spiesCount, room.settings?.rounds ?? 1);
 
@@ -104,6 +104,8 @@ export async function startSpyRound(
     currentQuestionRound: 1,
     totalQuestionRounds,
     tiedPlayerIds: [],
+    tieCount: 0,
+    eliminatedPlayerIds: [],
     readyForQuestions: [],
     caughtPlayerId: null,
     winner: null,
@@ -336,21 +338,10 @@ export async function judgeSpyGuess(
     return { error: null };
   }
 
-  const updatedRound: ActiveRound = {
-    ...room.active_round,
-    winner: isCorrect ? 'spy' : 'citizens',
-    winReason: isCorrect
-      ? 'نجح الجاسوس في تخمين الكلمة السرية الصحيحة!'
-      : 'تم كشف جميع الجواسيس وفشل التخمين الأخير',
-  };
-
-  const { error } = await supabase
-    .from('rooms')
-    .update({
-      status: 'results',
-      active_round: updatedRound,
-    })
-    .eq('id', room.id);
+  const { error } = await supabase.rpc('judge_spy_guess', {
+    p_room_id: room.id,
+    p_is_correct: isCorrect,
+  });
 
   return { error: error ? new Error(error.message) : null };
 }

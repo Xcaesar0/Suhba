@@ -28,6 +28,8 @@ export interface ActiveRound {
   currentQuestionRound: number;
   totalQuestionRounds: number;
   tiedPlayerIds: string[];
+  tieCount?: number;
+  eliminatedPlayerIds?: string[];
   readyForQuestions?: string[];
   caughtPlayerId: string | null;
   winner: 'citizens' | 'spy' | null;
@@ -561,7 +563,7 @@ export function clampRoomSettings(
   settings: RoomSettings,
   playerCount: number,
 ): RoomSettings {
-  const maxSpies = Math.max(1, Math.floor(Math.max(2, playerCount) / 2));
+  const maxSpies = Math.max(1, Math.floor((Math.max(2, playerCount) - 1) / 2));
   const spiesCount = Math.min(Math.max(1, settings.spiesCount), maxSpies);
   const rounds = Math.max(spiesCount, settings.rounds || 1);
   return {

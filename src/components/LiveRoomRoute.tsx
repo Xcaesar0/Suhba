@@ -252,6 +252,14 @@ export function LiveRoomRoute({
   const formattedCode = room ? formatRoomCode(room.code) : formatRoomCode(roomCode);
   const round = room?.active_round ?? null;
   const isSpy = Boolean(round && user?.id && round.spyIds.includes(user.id));
+  const eliminatedSet = useMemo(
+    () => new Set(round?.eliminatedPlayerIds ?? []),
+    [round?.eliminatedPlayerIds],
+  );
+  const alivePlayers = useMemo(
+    () => players.filter((p) => !eliminatedSet.has(p.user_id)),
+    [players, eliminatedSet],
+  );
 
   const lobbyPlayers: LobbyPlayer[] = useMemo(
     () =>
@@ -271,6 +279,7 @@ export function LiveRoomRoute({
     if (!round) return [];
     const byId = new Map(players.map((p) => [p.user_id, p]));
     return round.turnOrder
+      .filter((id) => !eliminatedSet.has(id))
       .map((id) => byId.get(id))
       .filter((p): p is RoomPlayerRecord => Boolean(p))
       .map((p) => ({
@@ -278,7 +287,7 @@ export function LiveRoomRoute({
         name: p.display_name,
         initial: (p.display_name || 'ل').trim().charAt(0),
       }));
-  }, [round, players]);
+  }, [round, players, eliminatedSet]);
 
   const isTieRevote = room?.status === 'tie_vote';
   const currentRoundVotes = useMemo(() => {
@@ -286,9 +295,10 @@ export function LiveRoomRoute({
     return votes.filter(
       (v) =>
         v.round_number === round.roundNumber &&
-        v.is_tie_revote === isTieRevote,
+        v.is_tie_revote === isTieRevote &&
+        !eliminatedSet.has(v.voter_id),
     );
-  }, [votes, round?.roundNumber, isTieRevote]);
+  }, [votes, round?.roundNumber, isTieRevote, eliminatedSet]);
 
   const voteCandidates: VoteCandidate[] = useMemo(() => {
     const counts = new Map<string, number>();
@@ -302,9 +312,10 @@ export function LiveRoomRoute({
       initial: (p.display_name || 'ل').trim().charAt(0),
       isSelf: p.user_id === user?.id,
       isTied: isTieRevote ? tiedSet.has(p.user_id) : false,
+      isEliminated: eliminatedSet.has(p.user_id),
       liveDots: counts.get(p.user_id) ?? 0,
     }));
-  }, [players, currentRoundVotes, round?.tiedPlayerIds, isTieRevote, user?.id]);
+  }, [players, currentRoundVotes, round?.tiedPlayerIds, isTieRevote, eliminatedSet, user?.id]);
 
   const hasVoted = Boolean(
     user?.id && currentRoundVotes.some((v) => v.voter_id === user.id),
@@ -398,10 +409,10 @@ export function LiveRoomRoute({
 
   if (room.status === 'reveal' && round) {
     const readyList = round.readyForQuestions ?? [];
-    const readyCount = players.filter((p) =>
+    const readyCount = alivePlayers.filter((p) =>
       readyList.includes(p.user_id),
     ).length;
-    const totalCount = players.length;
+    const totalCount = alivePlayers.length;
     const currentPlayerReady = readyList.includes(currentUserId);
 
     return (
@@ -487,9 +498,10 @@ export function LiveRoomRoute({
         onKickPlayer={handleKickLivePlayer}
         liveCandidates={voteCandidates}
         liveVotedCount={currentRoundVotes.length}
-        liveTotalVoters={players.length}
+        liveTotalVoters={alivePlayers.length}
         hasVotedOverride={hasVoted}
         isCurrentPlayerSpy={isSpy}
+        isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
         onCastVoteOverride={(targetId) => {
           void castVote(room.id, round.roundNumber, currentUserId, targetId, isTieRevote);
         }}

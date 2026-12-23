@@ -37,7 +37,7 @@ export function GameSettingsSheet({
   const [questionRounds, setQuestionRounds] = useState(initialSettings.questionRounds);
   const [isClosing, setIsClosing] = useState(false);
 
-  const maxSpies = Math.max(1, Math.floor(playerCount / 2));
+  const maxSpies = Math.max(1, Math.floor((playerCount - 1) / 2));
 
   useEffect(() => {
     if (!open) return;
