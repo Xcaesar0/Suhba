@@ -61,6 +61,8 @@ export interface LiveRoomRouteProps {
   roomCode: string;
   currentPath: string;
   user: AuthUser | null;
+  initialRoom?: RoomRecord | null;
+  initialPlayers?: RoomPlayerRecord[] | null;
   onRequireAuth: (pendingCode: string) => void;
   onNavigate: (to: string) => void;
 }
@@ -92,13 +94,20 @@ export function LiveRoomRoute({
   roomCode,
   currentPath,
   user,
+  initialRoom = null,
+  initialPlayers = null,
   onRequireAuth,
   onNavigate,
 }: LiveRoomRouteProps) {
-  const [room, setRoom] = useState<RoomRecord | null>(null);
-  const [players, setPlayers] = useState<RoomPlayerRecord[]>([]);
+  const hasHandoff = Boolean(initialRoom && initialRoom.code === roomCode);
+  const [room, setRoom] = useState<RoomRecord | null>(() =>
+    hasHandoff ? initialRoom : null,
+  );
+  const [players, setPlayers] = useState<RoomPlayerRecord[]>(() =>
+    hasHandoff && initialPlayers ? initialPlayers : [],
+  );
   const [votes, setVotes] = useState<VoteRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(() => !hasHandoff);
   const [notFound, setNotFound] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
@@ -166,7 +175,10 @@ export function LiveRoomRoute({
     let unsubscribe = () => {};
 
     const bootstrap = async () => {
-      setLoading(true);
+      const canUseHandoff = Boolean(initialRoom && initialRoom.code === roomCode && retryTick === 0);
+      if (!canUseHandoff) {
+        setLoading(true);
+      }
       setNotFound(false);
       setJoinError(null);
 
@@ -174,6 +186,9 @@ export function LiveRoomRoute({
       if (!active) return;
 
       if (!snapshot.room) {
+        if (canUseHandoff && initialRoom) {
+          // Keep optimistic handoff briefly only if room truly disappeared
+        }
         clearStoredActiveRoom();
         setNotFound(true);
         setLoading(false);

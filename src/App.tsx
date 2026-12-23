@@ -32,6 +32,8 @@ import {
   createRoom,
   joinRoomByCode,
   normalizeRoomCode,
+  type RoomPlayerRecord,
+  type RoomRecord,
 } from './lib/rooms';
 
 const LiveRoomRoute = lazy(() =>
@@ -182,6 +184,11 @@ export default function App() {
   const [roomActionState, setRoomActionState] = useState<{
     mode: 'creating' | 'joining';
     code?: string;
+  } | null>(null);
+  const [roomHandoff, setRoomHandoff] = useState<{
+    code: string;
+    room: RoomRecord;
+    players: RoomPlayerRecord[];
   } | null>(null);
   const roomActionSeqRef = useRef(0);
 
@@ -348,6 +355,19 @@ export default function App() {
         );
         if (roomActionSeqRef.current !== seq) return;
         if (room) {
+          const initialHostPlayer: RoomPlayerRecord = {
+            id: `handoff_${room.id}_${activeUser.id}`,
+            room_id: room.id,
+            user_id: activeUser.id,
+            display_name: activeUser.name.trim() || 'لاعب',
+            avatar_url: activeUser.avatarUrl ?? null,
+            is_host: true,
+            is_ready: true,
+            joined_at: new Date().toISOString(),
+          };
+          setRoomHandoff({ code: room.code, room, players: [initialHostPlayer] });
+          setRoomActionPending(false);
+          setRoomActionState(null);
           navigate(`/lobby?code=${room.code}`);
         } else {
           setGlobalToastType('error');
@@ -375,13 +395,16 @@ export default function App() {
       setRoomActionPending(true);
       setRoomActionState({ mode: 'joining', code });
       try {
-        const { room, error } = await joinRoomByCode(code, {
+        const { room, players: joinedPlayers, error } = await joinRoomByCode(code, {
           id: activeUser.id,
           name: activeUser.name,
           avatarUrl: activeUser.avatarUrl,
         });
         if (roomActionSeqRef.current !== seq) return;
         if (room) {
+          setRoomHandoff({ code: room.code, room, players: joinedPlayers });
+          setRoomActionPending(false);
+          setRoomActionState(null);
           navigate(`/lobby?code=${room.code}`);
         } else {
           setGlobalToastType('error');
@@ -502,6 +525,8 @@ export default function App() {
             roomCode={liveCode}
             currentPath={pathname}
             user={user}
+            initialRoom={roomHandoff?.code === liveCode ? roomHandoff.room : null}
+            initialPlayers={roomHandoff?.code === liveCode ? roomHandoff.players : null}
             onRequireAuth={(code) => {
               setPendingAction({ type: 'join', code });
               setAuthOpen(true);
