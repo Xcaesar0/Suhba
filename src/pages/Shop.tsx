@@ -34,7 +34,7 @@ export function Shop({ onBackToPlay }: ShopProps) {
 
             <h2 className="shop-title">المتجر قريباً</h2>
             <p className="shop-subtitle">
-              مظاهر، إطارات، وحزم كلمات مخصصة لجلساتكم قادمة في التحديثات القادمة.
+              مظاهر، إطارات، وحزم كلمات مخصصة لجلساتكم ستتوفر في التحديثات القادمة.
             </p>
 
             <button

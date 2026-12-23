@@ -4,6 +4,7 @@ import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSide
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
+import { formatSpiesCount } from '../../lib/arabic';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
 import shieldWinIcon from '../../assets/icons/shield-win.svg';
@@ -284,7 +285,7 @@ export function SpyResults({
           <InGameSideMenu
             role={isHost ? 'host' : 'player'}
             gameName="الجاسوس"
-            gameSummary={`${category} • ${spiesCount} ${spiesCount === 1 ? 'جاسوس' : 'جواسيس'} • بدون مؤقت`}
+            gameSummary={`${category} • ${formatSpiesCount(spiesCount)} • بدون مؤقت`}
             roomCode={roomCode}
             players={sideMenuPlayers}
             currentUserId={currentUserId}

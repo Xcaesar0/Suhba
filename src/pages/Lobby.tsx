@@ -3,6 +3,7 @@ import { PrimaryCTA } from '../components/PrimaryCTA';
 import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../lib/preferences';
+import { formatRoundsCount, formatSpiesCount } from '../lib/arabic';
 import {
   GameSettingsSheet,
   type SpyGameSettings,
@@ -142,13 +143,9 @@ export function Lobby({
 
   const shortCategory =
     activeSettings.category === 'الكل (عشوائي)' ? 'عشوائي' : activeSettings.category;
-  const spyLabel =
-    activeSettings.spiesCount === 1
-      ? '1 جاسوس'
-      : activeSettings.spiesCount === 2
-        ? 'جاسوسان'
-        : `${activeSettings.spiesCount} جواسيس`;
-  const computedSummary = `${shortCategory} • ${spyLabel} • ${activeSettings.questionRounds} جولات`;
+  const spyLabel = formatSpiesCount(activeSettings.spiesCount);
+  const roundsLabel = formatRoundsCount(activeSettings.questionRounds);
+  const computedSummary = `${shortCategory} • ${spyLabel} • ${roundsLabel}`;
   const displaySummary =
     activeSettings.category === 'الكل (عشوائي)' &&
     activeSettings.spiesCount === 1 &&

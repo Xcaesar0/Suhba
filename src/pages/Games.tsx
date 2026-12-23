@@ -262,7 +262,15 @@ export function Games({ onOpenGuide }: GamesProps) {
                         <div className="games-mini-card__text">
                           <h3 className="games-mini-card__title">{game.title}</h3>
                           <p className="games-mini-card__subtitle">
-                            {game.subtitle}
+                            {(() => {
+                              const match = game.subtitle.match(/^(\d+[–-]\d+)\s+(.*)$/);
+                              if (!match) return game.subtitle;
+                              return (
+                                <>
+                                  <span dir="ltr">{match[1]}</span> {match[2]}
+                                </>
+                              );
+                            })()}
                           </p>
                         </div>
                       </div>

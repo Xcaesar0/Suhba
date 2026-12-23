@@ -4,6 +4,7 @@ import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSide
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
+import { formatSpiesCount } from '../../lib/arabic';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import type { LastElimination } from '../../lib/rooms';
 import menuIcon from '../../assets/icons/menu.svg';
@@ -126,7 +127,7 @@ export function SpyVoteResult({
                 height={13}
                 aria-hidden="true"
               />
-              <span>{isSpyOut ? 'كان جاسوساً!' : 'كان مواطناً بريئاً!'}</span>
+              <span>{isSpyOut ? 'كان جاسوساً!' : 'مواطن بريء'}</span>
             </span>
 
             <div className="guess-avatar-ring">
@@ -144,12 +145,8 @@ export function SpyVoteResult({
             </h3>
             <p className="guess-card__desc">
               {isSpyOut
-                ? `تبقى ${elimination.remainingSpies} ${
-                    elimination.remainingSpies === 1 ? 'جاسوس' : 'جواسيس'
-                  } لم يُكشف بعد. تستمر اللعبة للجولة التالية!`
-                : `تبقى ${elimination.remainingSpies} ${
-                    elimination.remainingSpies === 1 ? 'جاسوس' : 'جواسيس'
-                  } في اللعبة. احذروا في الجولة القادمة!`}
+                ? `تبقى ${formatSpiesCount(elimination.remainingSpies)} لم يُكشف بعد. تستمر اللعبة للجولة التالية!`
+                : `تبقى ${formatSpiesCount(elimination.remainingSpies)} في اللعبة. احذروا في الجولة القادمة!`}
             </p>
             <span className="q-round-pill rim-subtle">
               الجولة التالية: {nextRoundNumber}
@@ -202,7 +199,7 @@ export function SpyVoteResult({
           <InGameSideMenu
             role={isHost ? 'host' : 'player'}
             gameName="الجاسوس"
-            gameSummary={`${category} • ${spiesCount} ${spiesCount === 1 ? 'جاسوس' : 'جواسيس'} • بدون مؤقت`}
+            gameSummary={`${category} • ${formatSpiesCount(spiesCount)} • بدون مؤقت`}
             roomCode={roomCode}
             players={sideMenuPlayers}
             currentUserId={currentUserId}

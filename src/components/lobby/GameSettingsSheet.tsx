@@ -140,7 +140,7 @@ export function GameSettingsSheet({
           <div className="settings-stepper-info">
             <p className="settings-stepper-title">عدد الجواسيس</p>
             <p className="settings-stepper-hint">
-              الحد الأقصى: نصف اللاعبين (الجواسيس ≤ المواطنين)
+              الحد الأقصى: نصف اللاعبين (عدد الجواسيس لا يتجاوز المواطنين)
             </p>
           </div>
           <div className="settings-stepper" dir="ltr">
