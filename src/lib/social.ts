@@ -231,14 +231,17 @@ export async function fetchFriendsAndRequests(userId: string): Promise<{
   return { friends, incomingRequests, outgoingRequests };
 }
 
+let subSeq = 0;
+
 export function subscribeToFriendships(
   userId: string,
   onChange: () => void,
 ): () => void {
   if (!isSupabaseConfigured || !supabase || !userId) return () => {};
 
+  const topic = `suhbav1_friendships_${userId}_${++subSeq}`;
   const channel: RealtimeChannel = supabase
-    .channel(`suhbav1_friendships_${userId}`)
+    .channel(topic)
     .on(
       'postgres_changes',
       {
@@ -364,8 +367,9 @@ export function subscribeToIncomingRoomInvites(
     return () => {};
   }
 
+  const topic = `suhbav1_room_invites_${userId}_${++subSeq}`;
   const channel: RealtimeChannel = supabase
-    .channel(`suhbav1_room_invites_${userId}`)
+    .channel(topic)
     .on(
       'postgres_changes',
       {
