@@ -6,6 +6,7 @@ import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import { formatSpiesCount } from '../../lib/arabic';
+import { playCue } from '../../lib/feedback';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -123,12 +124,14 @@ export function SpyVote({
 
   const handleSelect = (c: VoteCandidate) => {
     if (isSubmitted || !isCandidateSelectable(c)) return;
+    playCue('tap');
     setSelectedId(c.id);
   };
 
   const handleConfirmVote = async () => {
     const selectedCandidate = displayedCandidates.find((c) => c.id === selectedId);
     if (!selectedCandidate || !isCandidateSelectable(selectedCandidate) || isSubmitted || submittingVote) return;
+    playCue('vote-cast');
     if (onCastVoteOverride) {
       setSubmittingVote(true);
       try {
@@ -170,6 +173,7 @@ export function SpyVote({
               setSoundEnabled((prev) => {
                 const next = !prev;
                 setSoundEnabledPref(next);
+                playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
                 return next;
               });
             }}

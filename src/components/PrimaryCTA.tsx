@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { playCue } from '../lib/feedback';
 import checkReadyIcon from '../assets/icons/check-ready.svg';
 
 export type PrimaryCTAVariant = 'default' | 'waiting' | 'ready';
@@ -18,6 +19,7 @@ export function PrimaryCTA({
   disabled,
   className = '',
   type = 'button',
+  onClick,
   ...props
 }: PrimaryCTAProps) {
   const isWaiting = variant === 'waiting';
@@ -34,6 +36,10 @@ export function PrimaryCTA({
       disabled={isDisabled}
       aria-pressed={isReady ? true : undefined}
       className={classes}
+      onClick={(e) => {
+        if (!isDisabled) playCue('tap');
+        onClick?.(e);
+      }}
       {...props}
     >
       {leadingIcon}

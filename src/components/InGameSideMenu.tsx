@@ -3,9 +3,9 @@ import { ConfirmExitModal } from './lobby/ConfirmExitModal';
 import { SpyRulesSheet } from './spy/SpyRulesSheet';
 import {
   isSoundAndHapticsEnabled,
-  playFeedback,
   setSoundAndHapticsEnabled,
 } from '../lib/preferences';
+import { playCue } from '../lib/feedback';
 import closeIcon from '../assets/icons/close.svg';
 import copyIcon from '../assets/icons/copy.svg';
 import checkToastIcon from '../assets/icons/check-toast.svg';
@@ -150,7 +150,7 @@ export function InGameSideMenu({
     setSoundAndHapticsEnabled(next);
     setPersistedSound(next);
     onToggleSound?.(next);
-    if (next) playFeedback('tap');
+    playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
   };
 
   const drawerClasses = [
@@ -193,7 +193,7 @@ export function InGameSideMenu({
               className={`suhba-drawer__room-code ${codeCopied ? 'rim-emerald' : ''}`}
               data-copied={codeCopied ? 'true' : 'false'}
               onClick={() => {
-                playFeedback('success');
+                playCue('copy');
                 setCodeCopied(true);
                 if (copyTimerRef.current !== null) {
                   window.clearTimeout(copyTimerRef.current);
@@ -231,7 +231,7 @@ export function InGameSideMenu({
               type="button"
               className="suhba-drawer__row"
               onClick={() => {
-                playFeedback('tap');
+                playCue('tap');
                 if (onRules) onRules();
                 else setRulesOpen(true);
               }}
@@ -398,7 +398,7 @@ export function InGameSideMenu({
                                   className="lobby-popover__item"
                                   onClick={() => {
                                     setOpenPlayerMenuId(null);
-                                    playFeedback('tap');
+                                    playCue('tap');
                                     void onAddFriend?.(player.id, player.name);
                                   }}
                                 >
@@ -424,7 +424,7 @@ export function InGameSideMenu({
                                   className="lobby-popover__item lobby-popover__item--danger"
                                   onClick={() => {
                                     setOpenPlayerMenuId(null);
-                                    playFeedback('warning');
+                                    playCue('tap');
                                     setPendingKick(player);
                                   }}
                                 >
@@ -460,7 +460,7 @@ export function InGameSideMenu({
                 type="button"
                 className="suhba-drawer__footer-row"
                 onClick={() => {
-                  playFeedback('tap');
+                  playCue('tap');
                   onBackToLobby?.();
                 }}
               >
@@ -482,7 +482,7 @@ export function InGameSideMenu({
             type="button"
             className="suhba-drawer__footer-row suhba-drawer__footer-row--leave"
             onClick={() => {
-              playFeedback('warning');
+              playCue('tap');
               if (embedded) onLeaveRoom?.();
               else setConfirmLeaveOpen(true);
             }}
@@ -510,7 +510,7 @@ export function InGameSideMenu({
             onCancel={() => setConfirmLeaveOpen(false)}
             onConfirm={() => {
               setConfirmLeaveOpen(false);
-              playFeedback('confirm');
+              playCue('leave');
               onLeaveRoom?.();
             }}
           />
@@ -530,7 +530,7 @@ export function InGameSideMenu({
               if (!pendingKick) return;
               const targetId = pendingKick.id;
               setPendingKick(null);
-              playFeedback('confirm');
+              playCue('leave');
               void onKickPlayer?.(targetId);
             }}
           />

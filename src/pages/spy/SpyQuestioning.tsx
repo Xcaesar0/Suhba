@@ -6,6 +6,7 @@ import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import { formatSpiesCount } from '../../lib/arabic';
+import { playCue } from '../../lib/feedback';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -103,6 +104,7 @@ export function SpyQuestioning({
 
   const handleAdvanceTurn = async () => {
     if (actionBusy) return;
+    playCue('turn-advance');
     if (onAdvanceTurnOverride) {
       setActionBusy(true);
       try {
@@ -164,6 +166,7 @@ export function SpyQuestioning({
               setSoundEnabled((prev) => {
                 const next = !prev;
                 setSoundEnabledPref(next);
+                playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
                 return next;
               });
             }}

@@ -1,4 +1,5 @@
 import { useState, type PointerEventHandler } from 'react';
+import { playCue } from '../lib/feedback';
 import eyeOffIcon from '../assets/icons/eye-off.svg';
 import eyeIcon from '../assets/icons/eye.svg';
 
@@ -37,6 +38,7 @@ export function HoldToViewPill({
 
   const handlePointerDown: PointerEventHandler<HTMLButtonElement> = (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    playCue('tap');
     setHolding(true);
   };
 

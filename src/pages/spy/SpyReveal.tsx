@@ -1,10 +1,11 @@
-import { useEffect, useState, type PointerEventHandler } from 'react';
+import { useEffect, useRef, useState, type PointerEventHandler } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import { formatSpiesCount } from '../../lib/arabic';
+import { playCue } from '../../lib/feedback';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -69,6 +70,7 @@ export function SpyReveal({
   const [playerReady, setPlayerReady] = useState(false);
   const [submittingReady, setSubmittingReady] = useState(false);
   const [forcingStart, setForcingStart] = useState(false);
+  const hasPlayedPeekCueRef = useRef(false);
   const { toast, showToast } = useToast(2200);
 
   const isPlayerReady = isReadyOverride ?? playerReady;
@@ -102,10 +104,16 @@ export function SpyReveal({
     setDragOffset(clampedUp);
     if (clampedUp <= -40) {
       setHasPeeked(true);
+      if (!hasPlayedPeekCueRef.current) {
+        hasPlayedPeekCueRef.current = true;
+        playCue('curtain-peek');
+        playCue(isSpy ? 'role-spy' : 'role-citizen');
+      }
     }
   };
 
   const handlePointerRelease = () => {
+    hasPlayedPeekCueRef.current = false;
     if (dragStartY === null && dragOffset === 0) return;
     setDragStartY(null);
     setDragOffset(0);
@@ -138,6 +146,7 @@ export function SpyReveal({
               setSoundEnabled((prev) => {
                 const next = !prev;
                 setSoundEnabledPref(next);
+                playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
                 return next;
               });
             }}
@@ -251,6 +260,7 @@ export function SpyReveal({
               disabled={isPlayerReady || !hasPeeked || submittingReady}
               onClick={() => {
                 if (isPlayerReady || !hasPeeked || submittingReady) return;
+                playCue('ready');
                 if (onPlayerReadyOverride) {
                   setSubmittingReady(true);
                   void (async () => {

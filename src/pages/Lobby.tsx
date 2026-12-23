@@ -4,6 +4,7 @@ import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../lib/preferences';
 import { formatRoundsCount, formatSpiesCount } from '../lib/arabic';
+import { playCue } from '../lib/feedback';
 import {
   GameSettingsSheet,
   type SpyGameSettings,
@@ -207,6 +208,7 @@ export function Lobby({
       setCodeCopied(false);
       copyTimerRef.current = null;
     }, 1800);
+    playCue('copy');
     showToast('تم نسخ الرمز');
   };
 
@@ -235,12 +237,15 @@ export function Lobby({
     } catch {
       // ignore clipboard errors
     }
+    playCue('copy');
     showToast('تم نسخ الرابط');
   };
 
   const handleToggleReady = () => {
+    const next = !isPlayerReady;
+    playCue(next ? 'ready' : 'toggle-off');
     if (onToggleReady) {
-      onToggleReady(!isPlayerReady);
+      onToggleReady(next);
       return;
     }
     setPlayers((prev) =>
@@ -266,10 +271,12 @@ export function Lobby({
           return;
         }
         showToast(`تم طرد ${target.name}`, 'success');
+        playCue('leave');
         return;
       }
       setPendingKick(null);
       setPlayers((prev) => prev.filter((p) => p.id !== target.id));
+      playCue('leave');
       showToast(`تم طرد ${target.name}`, 'success');
     } finally {
       setKickingPlayer(false);
@@ -359,6 +366,7 @@ export function Lobby({
               setSoundEnabled((prev) => {
                 const next = !prev;
                 setSoundEnabledPref(next);
+                playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
                 return next;
               });
             }}
@@ -787,7 +795,8 @@ export function Lobby({
           } catch {
             // ignore clipboard errors
           }
-          showToast('تم نسخ الرابط');
+          playCue('copy');
+    showToast('تم نسخ الرابط');
         }}
         onShare={() => {
           void handleDirectShare();
@@ -810,6 +819,7 @@ export function Lobby({
         onCancel={() => setExitConfirmOpen(false)}
         onConfirm={() => {
           setExitConfirmOpen(false);
+          playCue('leave');
           onLeave();
         }}
       />

@@ -1,3 +1,4 @@
+import { playCue } from '../lib/feedback';
 import playActiveIcon from '../assets/icons/play-active.svg';
 import playInactiveIcon from '../assets/icons/play-inactive.svg';
 import gamesActiveIcon from '../assets/icons/games-active.svg';
@@ -77,7 +78,10 @@ export function BottomNav({
               type="button"
               className="suhba-nav__tab"
               aria-current={isActive ? 'page' : undefined}
-              onClick={() => onTabChange?.(tab.id)}
+              onClick={() => {
+                if (!isActive) playCue('tap');
+                onTabChange?.(tab.id);
+              }}
             >
               <span className="suhba-nav__pill-wrap">
                 <span

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { playCue } from '../lib/feedback';
 
 export type ToastType = 'success' | 'error';
 
@@ -25,6 +26,9 @@ export function useToast(durationMs = 2400) {
         window.clearTimeout(timerRef.current);
       }
       setToast({ type, message });
+      if (type === 'error') {
+        playCue('error');
+      }
       timerRef.current = window.setTimeout(() => {
         setToast(null);
         timerRef.current = null;

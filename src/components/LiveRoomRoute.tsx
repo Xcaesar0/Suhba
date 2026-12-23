@@ -46,6 +46,7 @@ import {
   subscribeToFriendships,
 } from '../lib/social';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { playCue } from '../lib/feedback';
 
 export const KICKED_TOAST_KEY = 'suhbav1_kicked_toast';
 
@@ -121,6 +122,8 @@ export function LiveRoomRoute({
   const [channelEpoch, setChannelEpoch] = useState(0);
   const reconnectAttemptRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
+  const prevStatusRef = useRef<RoomStatus | null>(null);
+  const prevPlayerCountRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!user?.id || user.mode === 'guest') {
@@ -335,7 +338,31 @@ export function LiveRoomRoute({
     };
   }, [roomCode, user?.id]);
 
-  // Keep URL aligned with authoritative room.status
+  // Guarded Realtime transition sound cues (never fire on initial mount/reload)
+  useEffect(() => {
+    if (loading || !room) return;
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = room.status;
+    if (prev === null || prev === room.status) return;
+
+    if (room.status === 'tie_vote') {
+      playCue('tie');
+    } else if (room.status === 'vote_result') {
+      playCue('eliminated');
+    } else if (room.status === 'results') {
+      playCue(room.active_round?.winner === 'spy' ? 'win-spy' : 'win-citizens');
+    }
+  }, [loading, room?.status, room?.active_round?.winner]);
+
+  useEffect(() => {
+    if (loading || players.length === 0) return;
+    const prev = prevPlayerCountRef.current;
+    prevPlayerCountRef.current = players.length;
+    if (prev === null || prev === players.length) return;
+    if (players.length > prev && room?.status === 'lobby') {
+      playCue('join');
+    }
+  }, [loading, players.length, room?.status]);
   useEffect(() => {
     if (!room) return;
     const expected = pathForStatus(room.status, room.code);

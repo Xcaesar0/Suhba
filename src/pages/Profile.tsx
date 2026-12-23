@@ -5,6 +5,7 @@ import { IosInstallSheet } from '../components/IosInstallSheet';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
+import { playCue } from '../lib/feedback';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser } from '../components/AuthModal';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -247,6 +248,11 @@ export function Profile({
       } catch {
         // ignore
       }
+      if (key === SOUND_KEY) {
+        playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
+      } else if (key === HAPTICS_KEY) {
+        playCue(next ? 'toggle-on' : 'toggle-off', { skipHaptics: !next });
+      }
       return next;
     });
   };
@@ -257,6 +263,7 @@ export function Profile({
     } catch {
       // ignore
     }
+    playCue('copy');
     setIdCopied(true);
     if (idCopyTimerRef.current !== null) {
       window.clearTimeout(idCopyTimerRef.current);

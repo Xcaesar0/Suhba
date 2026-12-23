@@ -5,6 +5,7 @@ import { Toast } from '../../components/Toast';
 import { useToast } from '../../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import { formatSpiesCount } from '../../lib/arabic';
+import { playCue } from '../../lib/feedback';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
 import shieldWinIcon from '../../assets/icons/shield-win.svg';
@@ -107,6 +108,7 @@ export function SpyResults({
               setSoundEnabled((prev) => {
                 const next = !prev;
                 setSoundEnabledPref(next);
+                playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
                 return next;
               });
             }}

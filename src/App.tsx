@@ -23,6 +23,7 @@ import type { FriendshipState } from './pages/PublicProfile';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { AUTH_STORAGE_KEY, signOut as supabaseSignOut } from './lib/auth';
 import { initPwaInstallListeners } from './hooks/usePwaInstall';
+import { initFeedbackListeners, playCue } from './lib/feedback';
 import { isNotifInvitesEnabled } from './lib/preferences';
 import {
   showBrowserNotification,
@@ -193,10 +194,15 @@ export default function App() {
   const roomActionSeqRef = useRef(0);
 
   useEffect(() => {
-    return initPwaInstallListeners(() => {
+    const cleanPwa = initPwaInstallListeners(() => {
       setGlobalToastType('success');
       setGlobalToast('تم تثبيت تطبيق صحبة بنجاح');
     });
+    const cleanFeedback = initFeedbackListeners();
+    return () => {
+      cleanPwa();
+      cleanFeedback();
+    };
   }, []);
 
   // Global Realtime listener for incoming friend request browser notifications
@@ -268,9 +274,12 @@ export default function App() {
 
   useEffect(() => {
     if (!globalToast) return;
+    if (globalToastType === 'error') {
+      playCue('error');
+    }
     const t = setTimeout(() => setGlobalToast(null), 3000);
     return () => clearTimeout(t);
-  }, [globalToast]);
+  }, [globalToast, globalToastType]);
 
   useEffect(() => {
     const onPopState = () => {

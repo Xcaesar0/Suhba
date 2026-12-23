@@ -1,0 +1,26 @@
+Suhba (صحبة) — Sound Effects Credits
+
+Source: Kenney — Interface Sounds (CC0 1.0 Universal / Public Domain)
+URL: https://kenney.nl/assets/interface-sounds
+Mirror used for WAV extraction: https://github.com/Calinou/kenney-interface-sounds
+
+All audio cues were converted to lightweight mono 44.1kHz MP3 files for cross-browser and iOS Safari compatibility:
+- tap.mp3          <- tick_001.wav
+- toggle-on.mp3    <- toggle_001.wav
+- toggle-off.mp3   <- toggle_002.wav
+- copy.mp3         <- glass_001.wav
+- join.mp3         <- pluck_001.wav
+- leave.mp3        <- minimize_002.wav
+- ready.mp3        <- confirmation_001.wav
+- curtain-peek.mp3 <- switch_004.wav
+- role-citizen.mp3 <- open_001.wav
+- role-spy.mp3     <- glitch_001.wav
+- turn-advance.mp3 <- select_002.wav
+- vote-cast.mp3    <- drop_002.wav
+- tie.mp3          <- question_002.wav
+- eliminated.mp3   <- bong_001.wav
+- win-citizens.mp3 <- confirmation_004.wav
+- win-spy.mp3      <- error_004.wav
+- error.mp3        <- error_001.wav
+
+License: CC0 1.0 Universal — no attribution required, free for commercial and personal use.
