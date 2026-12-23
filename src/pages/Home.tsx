@@ -13,19 +13,21 @@ import spyIllustration from '../assets/images/spy-illustration.png';
 import footerAmbientGlow from '../assets/images/footer-ambient-glow.svg';
 import footerSheen from '../assets/images/footer-sheen.svg';
 
-export interface HomeNotificationItem {
-  id: string;
-  kind: 'room_invite' | 'friend_request';
-  title: string;
-  subtitle: string;
-  roomCode?: string;
-}
+import chevronLeftIcon from '../assets/icons/chevron-left-rtl.svg';
+import declineXIcon from '../assets/icons/decline-x.svg';
+import type { UnifiedNotificationItem } from '../lib/social';
+
+export type HomeNotificationItem = UnifiedNotificationItem;
 
 export interface HomeProps {
   username?: string;
   avatarUrl?: string | null;
   notifications?: HomeNotificationItem[];
   onSelectNotification?: (item: HomeNotificationItem) => void;
+  onAcceptInvite?: (item: HomeNotificationItem) => void;
+  onDeclineInvite?: (item: HomeNotificationItem) => void;
+  onRespondFriendRequest?: (item: HomeNotificationItem, accept: boolean) => void;
+  onViewAllNotifications?: () => void;
   onOpenAuth?: () => void;
   onOpenNotifications?: () => void;
   onOpenGuide?: (gameId: string) => void;
@@ -65,6 +67,10 @@ export function Home({
   avatarUrl,
   notifications = [],
   onSelectNotification,
+  onAcceptInvite,
+  onDeclineInvite,
+  onRespondFriendRequest,
+  onViewAllNotifications,
   onOpenAuth,
   onOpenNotifications,
   onOpenGuide,
@@ -73,6 +79,8 @@ export function Home({
   onCreateRoom,
   isBusy = false,
 }: HomeProps) {
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const previewNotifications = notifications.slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(1);
   const [roomCode, setRoomCode] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -227,7 +235,7 @@ export function Home({
                 style={{ position: 'relative' }}
               >
                 <img src={bellIcon} alt="" width={20} height={20} aria-hidden="true" />
-                {notifications.length > 0 && (
+                {unreadCount > 0 && (
                   <span
                     aria-hidden="true"
                     style={{
@@ -252,13 +260,13 @@ export function Home({
                 >
                   <div className="home-notif-popover__head">
                     <span className="home-notif-popover__title">الإشعارات</span>
-                    {notifications.length > 0 && (
+                    {unreadCount > 0 && (
                       <span className="home-notif-popover__badge rim-emerald">
-                        {notifications.length}
+                        {unreadCount}
                       </span>
                     )}
                   </div>
-                  {notifications.length === 0 ? (
+                  {previewNotifications.length === 0 ? (
                     <div className="home-notif-popover__body">
                       <span className="home-notif-popover__icon rim-emerald" aria-hidden="true">
                         <img src={bellOffIcon} alt="" width={22} height={22} />
@@ -274,44 +282,143 @@ export function Home({
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 8,
-                        padding: '10px 12px 12px',
-                        maxHeight: 280,
+                        padding: '10px 12px 10px',
+                        maxHeight: 320,
                         overflowY: 'auto',
                       }}
                     >
-                      {notifications.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={item.kind === 'room_invite' ? 'rim-emerald' : 'rim-subtle'}
-                          onClick={() => {
-                            setNotificationsOpen(false);
-                            onSelectNotification?.(item);
-                          }}
-                          style={{
-                            width: '100%',
-                            padding: '10px 12px',
-                            borderRadius: 12,
-                            background:
-                              item.kind === 'room_invite'
-                                ? 'rgba(16, 185, 129, 0.1)'
-                                : 'rgba(255, 255, 255, 0.04)',
-                            textAlign: 'right',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 2,
-                          }}
-                        >
-                          <span style={{ color: '#f5f5f5', fontSize: 12.5, fontWeight: 700 }}>
-                            {item.title}
-                          </span>
-                          <span style={{ color: '#9ca3af', fontSize: 11 }}>
-                            {item.subtitle}
-                          </span>
-                        </button>
-                      ))}
+                      {previewNotifications.map((item) => {
+                        const isPendingInvite =
+                          item.kind === 'room_invite' && item.isActionable;
+                        const isPendingFriend =
+                          item.kind === 'friend_request' && item.isActionable;
+                        return (
+                          <div
+                            key={item.id}
+                            className={!item.isRead ? 'rim-emerald' : 'rim-subtle'}
+                            style={{
+                              width: '100%',
+                              padding: '10px 12px',
+                              borderRadius: 14,
+                              background: !item.isRead
+                                ? 'linear-gradient(180deg, rgba(17, 32, 26, 0.96) 0%, rgba(11, 19, 16, 0.98) 100%)'
+                                : 'rgba(255, 255, 255, 0.03)',
+                              textAlign: 'right',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 8,
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!isPendingInvite && !isPendingFriend) {
+                                  setNotificationsOpen(false);
+                                  onSelectNotification?.(item);
+                                }
+                              }}
+                              style={{
+                                width: '100%',
+                                background: 'transparent',
+                                padding: 0,
+                                textAlign: 'right',
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                justifyContent: 'space-between',
+                                gap: 8,
+                                cursor: isPendingInvite || isPendingFriend ? 'default' : 'pointer',
+                              }}
+                            >
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
+                                <span
+                                  style={{
+                                    color: !item.isRead ? '#ffffff' : '#d1d5db',
+                                    fontSize: 12,
+                                    fontWeight: !item.isRead ? 700 : 500,
+                                    lineHeight: 1.45,
+                                  }}
+                                >
+                                  {item.title}
+                                </span>
+                                <span style={{ color: !item.isRead ? '#8ab5a2' : '#7b828d', fontSize: 10.5 }}>
+                                  {item.subtitle}
+                                </span>
+                              </div>
+                              {!item.isRead && (
+                                <span
+                                  aria-hidden="true"
+                                  style={{
+                                    width: 7,
+                                    height: 7,
+                                    marginTop: 5,
+                                    borderRadius: '50%',
+                                    backgroundColor: '#34d399',
+                                    boxShadow: '0 0 8px rgba(52, 211, 153, 0.85)',
+                                    flexShrink: 0,
+                                  }}
+                                />
+                              )}
+                            </button>
+
+                            {isPendingInvite && (
+                              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-start' }}>
+                                <button
+                                  type="button"
+                                  className="notif-action-btn notif-action-btn--primary"
+                                  onClick={() => {
+                                    setNotificationsOpen(false);
+                                    onAcceptInvite?.(item);
+                                  }}
+                                >
+                                  انضمام
+                                </button>
+                                <button
+                                  type="button"
+                                  className="notif-action-btn notif-action-btn--ghost rim-subtle"
+                                  onClick={() => onDeclineInvite?.(item)}
+                                >
+                                  تجاهل
+                                </button>
+                              </div>
+                            )}
+
+                            {isPendingFriend && (
+                              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-start', alignItems: 'center' }}>
+                                <button
+                                  type="button"
+                                  className="notif-action-btn notif-action-btn--primary"
+                                  onClick={() => onRespondFriendRequest?.(item, true)}
+                                >
+                                  قبول
+                                </button>
+                                <button
+                                  type="button"
+                                  className="notif-decline-icon-btn"
+                                  aria-label="رفض طلب الصداقة"
+                                  onClick={() => onRespondFriendRequest?.(item, false)}
+                                >
+                                  <img src={declineXIcon} alt="" width={10} height={10} aria-hidden="true" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
+
+                  <div className="vote-hairline" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="home-notif-popover__footer"
+                    onClick={() => {
+                      setNotificationsOpen(false);
+                      onViewAllNotifications?.();
+                    }}
+                  >
+                    <span>عرض كل الإشعارات</span>
+                    <img src={chevronLeftIcon} alt="" width={13} height={13} aria-hidden="true" />
+                  </button>
                 </div>
               )}
             </div>

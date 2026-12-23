@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { fetchFriendsAndRequests, sendRoomInvite } from '../../lib/social';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  fetchFriendsAndRequests,
+  fetchFriendsLobbyPresence,
+  sendRoomInvite,
+  subscribeToRoomInviteSheetSync,
+  type FriendLobbyStatus,
+} from '../../lib/social';
 import { playCue } from '../../lib/feedback';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import searchIcon from '../../assets/icons/search.svg';
@@ -7,13 +13,13 @@ import checkMutedIcon from '../../assets/icons/check-muted.svg';
 import linkEmeraldIcon from '../../assets/icons/link-emerald.svg';
 import chevronLeftInviteIcon from '../../assets/icons/chevron-left-invite.svg';
 
-export type FriendStatus = 'online' | 'in_room' | 'offline';
+export type FriendStatus = FriendLobbyStatus | 'in_room';
 
 export interface FriendItem {
   id: string;
   name: string;
   initial: string;
-  status: FriendStatus;
+  status: FriendLobbyStatus;
   invited?: boolean;
 }
 
@@ -35,14 +41,22 @@ export interface InviteFriendsSheetProps {
 const INITIAL_FRIENDS: FriendItem[] = [
   { id: 'fahad', name: 'فهد', initial: 'ف', status: 'online', invited: false },
   { id: 'noura', name: 'نورة', initial: 'ن', status: 'online', invited: true },
-  { id: 'khalid', name: 'خالد', initial: 'خ', status: 'in_room', invited: false },
+  { id: 'khalid', name: 'خالد', initial: 'خ', status: 'in_other_room', invited: false },
   { id: 'reem', name: 'ريم', initial: 'ر', status: 'offline', invited: false },
 ];
 
-const STATUS_LABEL: Record<FriendStatus, string> = {
+const STATUS_LABEL: Record<FriendLobbyStatus, string> = {
+  in_this_room: 'موجود في هذه الغرفة',
+  in_other_room: 'في غرفة أخرى',
   online: 'متصل الآن',
-  in_room: 'في غرفة أخرى',
   offline: 'غير متصل',
+};
+
+const DOT_CLASS: Record<FriendLobbyStatus, string> = {
+  in_this_room: 'online',
+  in_other_room: 'in_room',
+  online: 'online',
+  offline: 'offline',
 };
 
 export function InviteFriendsSheet({
@@ -66,6 +80,28 @@ export function InviteFriendsSheet({
   const [query, setQuery] = useState('');
   const [isClosing, setIsClosing] = useState(false);
 
+  const loadFriendsWithPresence = useCallback(async () => {
+    if (!currentUserId) return;
+    const [{ friends: accepted }, presenceMap] = await Promise.all([
+      fetchFriendsAndRequests(currentUserId),
+      fetchFriendsLobbyPresence(roomId ?? null),
+    ]);
+    setFriends(
+      accepted.map((f) => {
+        const pres = presenceMap.get(f.profile.id);
+        const derivedStatus: FriendLobbyStatus =
+          pres?.lobby_status ?? (f.status === 'in_room' ? 'in_other_room' : f.status);
+        return {
+          id: f.profile.id,
+          name: f.profile.display_name,
+          initial: (f.profile.display_name || 'ل').trim().charAt(0),
+          status: derivedStatus,
+          invited: Boolean(pres?.has_pending_invite),
+        };
+      }),
+    );
+  }, [currentUserId, roomId]);
+
   useEffect(() => {
     if (!open) return;
     setQuery('');
@@ -78,24 +114,21 @@ export function InviteFriendsSheet({
 
     let active = true;
     setLoading(true);
-    void fetchFriendsAndRequests(currentUserId).then(({ friends: accepted }) => {
-      if (!active) return;
-      setFriends(
-        accepted.map((f) => ({
-          id: f.profile.id,
-          name: f.profile.display_name,
-          initial: (f.profile.display_name || 'ل').trim().charAt(0),
-          status: f.status,
-          invited: false,
-        })),
-      );
-      setLoading(false);
+    void loadFriendsWithPresence().finally(() => {
+      if (active) setLoading(false);
     });
+
+    const unsub = roomId
+      ? subscribeToRoomInviteSheetSync(roomId, () => {
+          if (active) void loadFriendsWithPresence();
+        })
+      : () => {};
 
     return () => {
       active = false;
+      unsub();
     };
-  }, [open, currentUserId]);
+  }, [open, currentUserId, roomId, loadFriendsWithPresence]);
 
   useEffect(() => {
     if (!open) return;
@@ -124,10 +157,16 @@ export function InviteFriendsSheet({
   };
 
   const handleInvite = async (friend: FriendItem) => {
-    if (friend.invited || friend.status === 'in_room' || sendingId) return;
+    if (
+      friend.invited ||
+      friend.status === 'in_this_room' ||
+      friend.status === 'in_other_room' ||
+      sendingId
+    ) {
+      return;
+    }
 
     if (!roomId) {
-      // Local preview fallback (no live roomId)
       setFriends((prev) =>
         prev.map((f) => (f.id === friend.id ? { ...f, invited: true } : f)),
       );
@@ -149,6 +188,7 @@ export function InviteFriendsSheet({
 
       if (!res.ok) {
         onInviteError?.(res.error || 'تعذر إرسال الدعوة، حاول مرة أخرى');
+        void loadFriendsWithPresence();
         return;
       }
 
@@ -156,7 +196,11 @@ export function InviteFriendsSheet({
         prev.map((f) => (f.id === friend.id ? { ...f, invited: true } : f)),
       );
       playCue('copy');
-      onInviteSent?.(friend.name);
+      if (res.alreadyInvited) {
+        onInviteSent?.(`${friend.name} (مُرسَلة مسبقاً)`);
+      } else {
+        onInviteSent?.(friend.name);
+      }
     } finally {
       setSendingId(null);
     }
@@ -235,25 +279,27 @@ export function InviteFriendsSheet({
                     <span className="friends-avatar rim-subtle" aria-hidden="true">
                       <span className="friends-avatar__letter">{friend.initial}</span>
                       <span
-                        className={`friends-status-dot friends-status-dot--${friend.status}`}
+                        className={`friends-status-dot friends-status-dot--${DOT_CLASS[friend.status]}`}
                       />
                     </span>
                     <div className="friends-row__text">
                       <span className="friends-name">{friend.name}</span>
                       <span
-                        className={`friends-status friends-status--${friend.status}`}
+                        className={`friends-status friends-status--${DOT_CLASS[friend.status]}`}
                       >
                         {STATUS_LABEL[friend.status]}
                       </span>
                     </div>
                   </div>
 
-                  {friend.invited ? (
+                  {friend.status === 'in_this_room' ? (
+                    <span className="friends-pill friends-pill--busy">في الغرفة</span>
+                  ) : friend.invited ? (
                     <span className="friends-pill friends-pill--sent rim-emerald">
                       <img src={checkMutedIcon} alt="" width={12} height={12} aria-hidden="true" />
                       <span>تم الإرسال</span>
                     </span>
-                  ) : friend.status === 'in_room' ? (
+                  ) : friend.status === 'in_other_room' ? (
                     <span className="friends-pill friends-pill--busy">مشغول</span>
                   ) : friend.status === 'offline' ? (
                     <button

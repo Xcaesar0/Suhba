@@ -1233,3 +1233,242 @@ drop policy if exists room_invites_delete_own on public.room_invites;
 create policy room_invites_delete_own on public.room_invites
   for delete to authenticated
   using (auth.uid() = inviter_id or auth.uid() = invitee_id);
+
+
+-- ----------------------------------------------------------------------------
+-- 13. Smart Lobby Sync, Anti-Duplicate Invites & Presence (read_at + RPCs)
+-- ----------------------------------------------------------------------------
+alter table public.room_invites
+  add column if not exists read_at timestamptz;
+
+create unique index if not exists room_invites_unique_pending
+  on public.room_invites (room_id, invitee_id)
+  where status = 'pending';
+
+drop policy if exists room_invites_insert_friend on public.room_invites;
+create policy room_invites_insert_friend on public.room_invites
+  for insert to authenticated
+  with check (
+    auth.uid() = inviter_id
+    and inviter_id <> invitee_id
+    and status = 'pending'
+    and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false
+    and exists (select 1 from public.profiles p where p.id = inviter_id and p.is_guest = false)
+    and exists (select 1 from public.profiles p where p.id = invitee_id and p.is_guest = false)
+    and exists (
+      select 1 from public.friendships f
+      where f.status = 'accepted'
+        and (
+          (f.requester_id = inviter_id and f.addressee_id = invitee_id)
+          or (f.requester_id = invitee_id and f.addressee_id = inviter_id)
+        )
+    )
+    and exists (
+      select 1 from public.rooms r
+      where r.id = room_id and r.status = 'lobby'
+    )
+    and not exists (
+      select 1 from public.room_players rp
+      where rp.room_id = room_id and rp.user_id = invitee_id
+    )
+  );
+
+drop policy if exists room_invites_update_invitee on public.room_invites;
+create policy room_invites_update_invitee on public.room_invites
+  for update to authenticated
+  using (auth.uid() = invitee_id)
+  with check (auth.uid() = invitee_id and status in ('pending', 'accepted', 'declined', 'expired'));
+
+create or replace function public.trg_accept_invites_on_room_join()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.room_invites
+  set status = 'accepted',
+      read_at = coalesce(read_at, now())
+  where room_id = new.room_id
+    and invitee_id = new.user_id
+    and status = 'pending';
+  return new;
+end;
+$$;
+
+drop trigger if exists on_room_player_join_accept_invites on public.room_players;
+create trigger on_room_player_join_accept_invites
+  after insert on public.room_players
+  for each row execute function public.trg_accept_invites_on_room_join();
+
+create or replace function public.send_room_invite(
+  p_room_id uuid,
+  p_invitee_id uuid,
+  p_game_id text default 'spy',
+  p_category_name text default 'عشوائي',
+  p_player_count integer default 1
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_room record;
+  v_existing record;
+  v_new_id uuid;
+begin
+  if v_uid is null then
+    raise exception 'يجب تسجيل الدخول أولاً';
+  end if;
+  if coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'اربط حسابك بـ Google لإرسال الدعوات';
+  end if;
+  if v_uid = p_invitee_id then
+    raise exception 'لا يمكنك دعوة نفسك';
+  end if;
+
+  if not exists (select 1 from public.profiles where id = v_uid and is_guest = false)
+     or not exists (select 1 from public.profiles where id = p_invitee_id and is_guest = false) then
+    raise exception 'الدعوات متاحة لحسابات Google الموثقة فقط';
+  end if;
+
+  if not exists (
+    select 1 from public.friendships f
+    where f.status = 'accepted'
+      and (
+        (f.requester_id = v_uid and f.addressee_id = p_invitee_id)
+        or (f.requester_id = p_invitee_id and f.addressee_id = v_uid)
+      )
+  ) then
+    raise exception 'يمكنك دعوة الأصدقاء المقبولين فقط';
+  end if;
+
+  select id, code, status into v_room
+  from public.rooms
+  where id = p_room_id;
+
+  if not found or v_room.status <> 'lobby' then
+    raise exception 'الغرفة لم تعد متاحة للانضمام';
+  end if;
+
+  if exists (
+    select 1 from public.room_players rp
+    where rp.room_id = p_room_id and rp.user_id = p_invitee_id
+  ) then
+    raise exception 'اللاعب موجود في الغرفة بالفعل';
+  end if;
+
+  select id, expires_at into v_existing
+  from public.room_invites
+  where room_id = p_room_id
+    and invitee_id = p_invitee_id
+    and status = 'pending'
+  limit 1;
+
+  if found then
+    if v_existing.expires_at > now() then
+      return jsonb_build_object(
+        'ok', true,
+        'already_invited', true,
+        'invite_id', v_existing.id
+      );
+    else
+      update public.room_invites
+      set status = 'expired'
+      where id = v_existing.id;
+    end if;
+  end if;
+
+  insert into public.room_invites (
+    room_id, room_code, inviter_id, invitee_id,
+    game_id, category_name, player_count, status
+  )
+  values (
+    p_room_id,
+    v_room.code,
+    v_uid,
+    p_invitee_id,
+    coalesce(nullif(trim(p_game_id), ''), 'spy'),
+    coalesce(nullif(trim(p_category_name), ''), 'عشوائي'),
+    greatest(1, coalesce(p_player_count, 1)),
+    'pending'
+  )
+  returning id into v_new_id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'already_invited', false,
+    'invite_id', v_new_id
+  );
+end;
+$$;
+
+revoke all on function public.send_room_invite(uuid, uuid, text, text, integer) from public;
+grant execute on function public.send_room_invite(uuid, uuid, text, text, integer) to authenticated;
+
+create or replace function public.get_friends_lobby_presence(
+  p_current_room_id uuid default null
+)
+returns table (
+  friend_id uuid,
+  lobby_status text,
+  has_pending_invite boolean
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then return; end if;
+  if coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return; end if;
+  if not exists (select 1 from public.profiles where id = v_uid and is_guest = false) then return; end if;
+
+  return query
+  with my_friends as (
+    select case when f.requester_id = v_uid then f.addressee_id else f.requester_id end as fid
+    from public.friendships f
+    where f.status = 'accepted'
+      and (f.requester_id = v_uid or f.addressee_id = v_uid)
+  )
+  select
+    mf.fid as friend_id,
+    case
+      when p_current_room_id is not null and exists (
+        select 1 from public.room_players rp
+        where rp.room_id = p_current_room_id and rp.user_id = mf.fid
+      ) then 'in_this_room'
+      when exists (
+        select 1 from public.room_players rp
+        join public.rooms r on r.id = rp.room_id
+        where rp.user_id = mf.fid
+          and (p_current_room_id is null or rp.room_id <> p_current_room_id)
+          and r.status in ('lobby', 'reveal', 'questioning', 'voting', 'tie_vote', 'vote_result', 'guess')
+      ) then 'in_other_room'
+      when exists (
+        select 1 from public.profiles p
+        where p.id = mf.fid
+          and p.last_seen_at is not null
+          and p.last_seen_at > now() - interval '5 minutes'
+      ) then 'online'
+      else 'offline'
+    end as lobby_status,
+    case
+      when p_current_room_id is not null and exists (
+        select 1 from public.room_invites ri
+        where ri.room_id = p_current_room_id
+          and ri.invitee_id = mf.fid
+          and ri.status = 'pending'
+          and ri.expires_at > now()
+      ) then true
+      else false
+    end as has_pending_invite
+  from my_friends mf;
+end;
+$$;
+
+revoke all on function public.get_friends_lobby_presence(uuid) from public;
+grant execute on function public.get_friends_lobby_presence(uuid) to authenticated;

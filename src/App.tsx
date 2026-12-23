@@ -11,11 +11,15 @@ import {
 } from './components/lobby/LobbyStatusScreen';
 import { IncomingRoomInviteModal } from './components/lobby/IncomingRoomInviteModal';
 import {
-  fetchFriendsAndRequests,
+  fetchUnifiedNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  respondToFriendRequest,
   respondToRoomInvite,
   subscribeToFriendships,
   subscribeToIncomingRoomInvites,
   type RoomInviteRecord,
+  type UnifiedNotificationItem,
 } from './lib/social';
 import { Home, type HomeNotificationItem } from './pages/Home';
 import { Games } from './pages/Games';
@@ -80,6 +84,9 @@ const Friends = lazy(() =>
 );
 const PublicProfile = lazy(() =>
   import('./pages/PublicProfile').then((m) => ({ default: m.PublicProfile })),
+);
+const Notifications = lazy(() =>
+  import('./pages/Notifications').then((m) => ({ default: m.Notifications })),
 );
 
 const RouteFallback = (
@@ -206,6 +213,7 @@ export default function App() {
   } | null>(null);
   const [acceptingInvite, setAcceptingInvite] = useState(false);
   const [homeNotifications, setHomeNotifications] = useState<HomeNotificationItem[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
   const roomActionSeqRef = useRef(0);
 
   useEffect(() => {
@@ -255,52 +263,55 @@ export default function App() {
     };
   }, [user?.id, user?.mode]);
 
-  // Load real pending notifications (room invites + friend requests) for Google-verified users
+  // Load persistent unified notifications (all room invites + friendships) for Google-verified users
   const refreshHomeNotifications = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
       setHomeNotifications([]);
       return;
     }
-
-    const userId = user.id;
-    const nowIso = new Date().toISOString();
-    const [invitesRes, socialRes] = await Promise.all([
-      supabase
-        .from('room_invites')
-        .select('id, room_code, category_name, player_count, inviter_id, expires_at')
-        .eq('invitee_id', userId)
-        .eq('status', 'pending')
-        .gt('expires_at', nowIso)
-        .order('created_at', { ascending: false })
-        .limit(10),
-      fetchFriendsAndRequests(userId),
-    ]);
-
-    const items: HomeNotificationItem[] = [];
-    for (const inv of (invitesRes.data ?? []) as Array<{
-      id: string;
-      room_code: string;
-      category_name: string | null;
-      player_count: number;
-    }>) {
-      items.push({
-        id: `inv_${inv.id}`,
-        kind: 'room_invite',
-        title: 'دعوة إلى غرفة الجاسوس',
-        subtitle: `${inv.category_name || 'عشوائي'} • رمز ${inv.room_code}`,
-        roomCode: inv.room_code,
-      });
+    setNotificationsLoading(true);
+    try {
+      const items = await fetchUnifiedNotifications(user.id);
+      setHomeNotifications(items);
+    } finally {
+      setNotificationsLoading(false);
     }
-    for (const req of socialRes.incomingRequests) {
-      items.push({
-        id: `fr_${req.friendshipId}`,
-        kind: 'friend_request',
-        title: `طلب صداقة من ${req.profile.display_name || 'لاعب'}`,
-        subtitle: 'اضغط للعرض والقبول',
-      });
-    }
-    setHomeNotifications(items);
   }, [user?.id, user?.mode]);
+
+  const handleMarkNotificationRead = useCallback((item: UnifiedNotificationItem) => {
+    setHomeNotifications((prev) =>
+      prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
+    );
+    void markNotificationRead(item);
+  }, []);
+
+  const handleMarkAllNotificationsRead = useCallback(() => {
+    if (!user?.id) return;
+    setHomeNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    void markAllNotificationsRead(user.id, homeNotifications);
+  }, [user?.id, homeNotifications]);
+
+  const handleDeclineInviteNotification = useCallback(
+    async (item: UnifiedNotificationItem) => {
+      await respondToRoomInvite(item.rawId, 'declined');
+      void refreshHomeNotifications();
+    },
+    [refreshHomeNotifications],
+  );
+
+  const handleRespondFriendNotification = useCallback(
+    async (item: UnifiedNotificationItem, accept: boolean) => {
+      const res = await respondToFriendRequest(item.rawId, accept);
+      if (!res.ok) {
+        setGlobalToastType('error');
+        setGlobalToast(res.error || 'تعذر تنفيذ الطلب');
+        return;
+      }
+      void markNotificationRead(item);
+      void refreshHomeNotifications();
+    },
+    [refreshHomeNotifications],
+  );
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
@@ -861,6 +872,40 @@ export default function App() {
     );
   }
 
+  if (pathname === '/notifications') {
+    return (
+      <Suspense fallback={RouteFallback}>
+        <Notifications
+          isGoogleVerified={user?.mode === 'google'}
+          items={user?.mode === 'google' ? homeNotifications : []}
+          loading={notificationsLoading && homeNotifications.length === 0}
+          onBack={() => navigate('/')}
+          onMarkRead={handleMarkNotificationRead}
+          onMarkAllRead={handleMarkAllNotificationsRead}
+          onAcceptInvite={async (item) => {
+            if (!user || !item.roomCode) return;
+            await respondToRoomInvite(item.rawId, 'accepted');
+            void refreshHomeNotifications();
+            await executeJoinRoom(user, item.roomCode);
+          }}
+          onDeclineInvite={handleDeclineInviteNotification}
+          onRespondFriendRequest={handleRespondFriendNotification}
+          onOpenAuth={() => setAuthOpen(true)}
+        />
+        <AuthModal
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+          onSignIn={handleSignIn}
+        />
+        {globalToast && (
+          <div className="lobby-toast-wrap">
+            <Toast type={globalToastType} message={globalToast} />
+          </div>
+        )}
+      </Suspense>
+    );
+  }
+
   if (pathname === '/profile/friends') {
     return (
       <Suspense fallback={RouteFallback}>
@@ -955,12 +1000,27 @@ export default function App() {
             avatarUrl={user?.avatarUrl}
             notifications={user?.mode === 'google' ? homeNotifications : []}
             onSelectNotification={(item) => {
-              if (item.kind === 'room_invite' && item.roomCode && user) {
+              handleMarkNotificationRead(item);
+              if (item.kind === 'room_invite' && item.roomCode && item.isActionable && user) {
+                void respondToRoomInvite(item.rawId, 'accepted');
                 void executeJoinRoom(user, item.roomCode);
-              } else if (item.kind === 'friend_request') {
+              } else if (item.kind === 'friend_request' || item.kind === 'friend_accepted') {
                 navigate('/profile/friends');
               }
             }}
+            onAcceptInvite={(item) => {
+              if (!user || !item.roomCode) return;
+              void respondToRoomInvite(item.rawId, 'accepted');
+              void refreshHomeNotifications();
+              void executeJoinRoom(user, item.roomCode);
+            }}
+            onDeclineInvite={(item) => {
+              void handleDeclineInviteNotification(item);
+            }}
+            onRespondFriendRequest={(item, accept) => {
+              void handleRespondFriendNotification(item, accept);
+            }}
+            onViewAllNotifications={() => navigate('/notifications')}
             isBusy={roomActionPending}
             onOpenAuth={() => {
               if (user) {
