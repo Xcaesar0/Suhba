@@ -27,6 +27,15 @@ export interface GameCatalogItem {
   category: Exclude<GameCategoryId, 'all'>;
   status: 'live' | 'coming_soon';
   icon?: string;
+  guideRoute?: string;
+}
+
+export interface CoupRoleRow {
+  role: string;
+  action: string;
+  block: string;
+  actionMuted?: boolean;
+  blockMuted?: boolean;
 }
 
 export interface GuidebookStep {
@@ -65,12 +74,13 @@ export const UPCOMING_GAMES: GameCatalogItem[] = [
   },
   {
     id: 'coup',
-    title: 'كوب (Coup)',
-    subtitle: '3–6 لاعبين',
-    meta: 'خداع وتخفي',
+    title: 'الانقلاب',
+    subtitle: '2–10 لاعبين',
+    meta: 'خداع واستراتيجية',
     category: 'bluff',
     status: 'coming_soon',
     icon: coupIcon,
+    guideRoute: '/games/coup',
   },
   {
     id: 'secret-hitler',
@@ -164,4 +174,47 @@ export const SPY_GUIDEBOOK = {
     },
   ] satisfies GuidebookStep[],
   proTip: 'تلميح: أنت الجاسوس؟ ركّز في أجوبة الباقين لتكتشف الكلمة.',
+};
+
+export const COUP_GUIDEBOOK = {
+  title: 'الانقلاب',
+  headerTitle: 'قواعد الانقلاب',
+  playerRange: '2–10',
+  playerRangeLabel: 'لاعبين',
+  metaTail: 'خداع واستراتيجية  •  آخر صامد يفوز',
+  steps: [
+    {
+      numeral: '1',
+      title: '1. الفكرة',
+      description:
+        'يبدأ كل لاعب بورقتين سريتين وعملتين — آخر لاعب يحتفظ بورقة يفوز.',
+    },
+    {
+      numeral: '2',
+      title: '2. الأفعال',
+      description:
+        'في دورك اختر فعلاً عاماً (دخل +1، مساعدة +2، انقلاب -7) أو ادّعِ أي شخصية حتى لو لم تكن معك.',
+    },
+    {
+      numeral: '3',
+      title: '3. التحدي والصد',
+      description:
+        'يمكن لأي لاعب تحدي ادّعائك — إن كذبت تخسر ورقة، وإن صدقت تستبدل ورقتك ويخسر المتحدي ورقة.',
+    },
+    {
+      numeral: '4',
+      title: '4. الانقلاب الإجباري',
+      description:
+        'إذا بدأت دورك بـ 10 عملات أو أكثر يجب عليك تنفيذ انقلاب (-7).',
+    },
+  ] satisfies GuidebookStep[],
+  rolesTitle: 'الشخصيات الخمس',
+  startingCoinsNote: 'يبدأ الكل بـ 2',
+  roles: [
+    { role: 'الدوق', action: '+3 عملات', block: 'يصد المساعدة' },
+    { role: 'القاتل', action: '-3 لاغتيال خصم', block: '—', blockMuted: true },
+    { role: 'كابتن', action: 'سرقة +2', block: 'يصد السرقة' },
+    { role: 'السفير', action: 'تبادل الأوراق', block: 'يصد السرقة' },
+    { role: 'الكونتيسة', action: '—', block: 'تصد الاغتيال', actionMuted: true },
+  ] satisfies CoupRoleRow[],
 };

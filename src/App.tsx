@@ -58,6 +58,9 @@ const QrScannerModal = lazy(() =>
 const SpyGuidebook = lazy(() =>
   import('./pages/SpyGuidebook').then((m) => ({ default: m.SpyGuidebook })),
 );
+const CoupGuidebook = lazy(() =>
+  import('./pages/CoupGuidebook').then((m) => ({ default: m.CoupGuidebook })),
+);
 const Lobby = lazy(() =>
   import('./pages/Lobby').then((m) => ({ default: m.Lobby })),
 );
@@ -926,6 +929,23 @@ export default function App() {
     return (
       <Suspense fallback={RouteFallback}>
         <SpyGuidebook
+          onBack={() => {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              navigate('/games');
+            }
+          }}
+          onPlayNow={() => navigate('/')}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === '/games/coup') {
+    return (
+      <Suspense fallback={RouteFallback}>
+        <CoupGuidebook
           onBack={() => {
             if (window.history.length > 1) {
               window.history.back();

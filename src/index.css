@@ -9590,3 +9590,543 @@ a:focus:not(:focus-visible),
   margin: 2px 6px;
   background: rgba(255, 255, 255, 0.06);
 }
+
+/* ============================================================================
+   Games / Guidebook (الانقلاب) — Figma nodes 173:289 (Mobile) & 173:407 (Tablet)
+   ============================================================================ */
+.coup-guide-shell {
+  min-height: 100dvh;
+  width: 100%;
+  background-color: #000000;
+}
+
+.coup-guide-page {
+  width: 100%;
+  max-width: 768px;
+  min-height: 100dvh;
+  background-color: #000000;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.coup-guide-hero {
+  position: relative;
+  width: 100%;
+  height: 210px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: radial-gradient(
+    ellipse 100% 100% at 50% 50%,
+    rgba(14, 46, 36, 1) 0%,
+    rgba(11, 32, 25, 1) 27.5%,
+    rgba(7, 18, 14, 1) 55%,
+    rgba(4, 9, 7, 1) 77.5%,
+    #000000 100%
+  );
+}
+
+.coup-guide-hero__cards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.coup-guide-card {
+  position: absolute;
+  left: 50%;
+}
+
+.coup-guide-card--duke {
+  width: 94px;
+  height: 141px;
+  top: 78px;
+  margin-left: -102px;
+  transform: rotate(-12deg);
+  opacity: 0.86;
+  filter: drop-shadow(0px 10px 11px rgba(0, 0, 0, 0.9));
+}
+
+.coup-guide-card--assassin {
+  width: 94px;
+  height: 141px;
+  top: 96px;
+  margin-left: 8px;
+  transform: rotate(12deg);
+  opacity: 0.86;
+  filter: drop-shadow(0px 10px 11px rgba(0, 0, 0, 0.9));
+}
+
+.coup-guide-card--contessa {
+  width: 100px;
+  height: 150px;
+  top: 72px;
+  margin-left: -50px;
+  z-index: 1;
+  box-shadow:
+    0px 12px 24px 0px rgba(0, 0, 0, 0.92),
+    0px 4px 28px 0px rgba(16, 185, 129, 0.22);
+}
+
+.coup-guide-card__frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.coup-guide-card__img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.coup-guide-card__img--duke {
+  width: 132.16%;
+  height: 129.43%;
+  left: -16.08%;
+  top: -14.71%;
+}
+
+.coup-guide-card__img--assassin {
+  width: 124.54%;
+  height: 124.61%;
+  left: -12.27%;
+  top: -12.31%;
+}
+
+.coup-guide-card__img--contessa {
+  width: 123.46%;
+  height: 119.28%;
+  left: -11.24%;
+  top: -9.75%;
+}
+
+.coup-guide-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0.08) 45%,
+    rgba(0, 0, 0, 0.72) 74%,
+    #000000 100%
+  );
+  pointer-events: none;
+}
+
+.coup-guide-topbar {
+  position: relative;
+  z-index: 3;
+  padding: max(18px, env(safe-area-inset-top, 0px)) 20px 6px;
+}
+
+.coup-guide-topbar__title {
+  font-size: 14.5px;
+  color: #f5f5f5;
+}
+
+.coup-guide-hero__info {
+  position: absolute;
+  inset-inline: 20px;
+  bottom: 6px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: right;
+}
+
+.coup-guide-hero__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: normal;
+  color: #f5f5f5;
+}
+
+.coup-guide-hero__meta {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: normal;
+  color: #34d399;
+}
+
+.coup-guide-content {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 6px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.coup-guide-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+}
+
+.coup-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+
+.coup-guide-step__marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.coup-guide-step__badge {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-image:
+    linear-gradient(180deg, #104836 0%, #071e16 100%),
+    linear-gradient(180deg, rgba(52, 211, 153, 0.85) 0%, rgba(16, 185, 129, 0.45) 100%);
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.coup-guide-step__connector {
+  width: 1.5px;
+  height: 26px;
+  background-color: rgba(16, 185, 129, 0.28);
+  margin-top: 2px;
+}
+
+.coup-guide-step__copy {
+  flex: 1 0 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+
+.coup-guide-step__title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: normal;
+  color: #f5f5f5;
+}
+
+.coup-guide-step__desc {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: #9c9c9c;
+}
+
+.coup-guide-divider {
+  width: 100%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.coup-guide-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+
+.coup-guide-roles__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.coup-guide-roles__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f5f5f5;
+  text-align: right;
+}
+
+.coup-guide-coin-ref {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.coup-guide-coin-ref__icon {
+  display: block;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.coup-guide-coin-ref__text {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #fcd34d;
+  white-space: nowrap;
+}
+
+.coup-guide-table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.coup-guide-table__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #707070;
+}
+
+.coup-guide-table__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6.5px 0;
+}
+
+.coup-guide-table__hairline {
+  width: 100%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.coup-guide-col--role {
+  width: 84px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.coup-guide-col--action {
+  flex: 1 0 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.coup-guide-col--block {
+  width: 94px;
+  flex-shrink: 0;
+  text-align: left;
+}
+
+.coup-guide-role-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f5f5f5;
+}
+
+.coup-guide-role-action {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #9c9c9c;
+}
+
+.coup-guide-role-block {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #34d399;
+}
+
+.coup-guide-role-action.is-muted,
+.coup-guide-role-block.is-muted {
+  color: #707070;
+}
+
+.coup-guide-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.92) 35%,
+    #000000 100%
+  );
+  padding: 21px 20px max(13px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+}
+
+.coup-guide-footer__inner {
+  width: 100%;
+  max-width: 560px;
+}
+
+.coup-guide-play-cta {
+  height: 54px;
+  border-radius: 20px;
+  font-size: 15.5px;
+}
+
+/* Tablet breakpoint matching Figma 173:407 (768×1024) */
+@media (min-width: 640px) {
+  .coup-guide-page {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .coup-guide-hero {
+    height: 286px;
+  }
+
+  .coup-guide-card--duke {
+    width: 132px;
+    height: 198px;
+    top: 94px;
+    margin-left: -144px;
+  }
+
+  .coup-guide-card--assassin {
+    width: 132px;
+    height: 198px;
+    top: 120px;
+    margin-left: 12px;
+  }
+
+  .coup-guide-card--contessa {
+    width: 140px;
+    height: 210px;
+    top: 86px;
+    margin-left: -70px;
+  }
+
+  .coup-guide-topbar {
+    padding: max(24px, env(safe-area-inset-top, 0px)) 32px 8px;
+  }
+
+  .coup-guide-back-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+  }
+
+  .coup-guide-topbar__title {
+    font-size: 16px;
+  }
+
+  .coup-guide-hero__info {
+    inset-inline: 84px;
+    bottom: 12px;
+  }
+
+  .coup-guide-hero__title {
+    font-size: 30px;
+  }
+
+  .coup-guide-hero__meta {
+    font-size: 13px;
+  }
+
+  .coup-guide-content {
+    max-width: 600px;
+    padding: 14px 0 28px;
+    gap: 20px;
+  }
+
+  .coup-guide-timeline {
+    gap: 14px;
+  }
+
+  .coup-guide-step {
+    gap: 14px;
+  }
+
+  .coup-guide-step__badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    font-size: 12.5px;
+  }
+
+  .coup-guide-step__connector {
+    height: 34px;
+  }
+
+  .coup-guide-step__copy {
+    gap: 3px;
+  }
+
+  .coup-guide-step__title {
+    font-size: 14.5px;
+  }
+
+  .coup-guide-step__desc {
+    font-size: 12.5px;
+  }
+
+  .coup-guide-roles {
+    gap: 6px;
+  }
+
+  .coup-guide-roles__title {
+    font-size: 15px;
+  }
+
+  .coup-guide-coin-ref__icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .coup-guide-coin-ref__text {
+    font-size: 11.5px;
+  }
+
+  .coup-guide-table__head {
+    padding: 4px 0;
+    font-size: 11.5px;
+  }
+
+  .coup-guide-table__row {
+    padding: 10px 0;
+  }
+
+  .coup-guide-col--role {
+    width: 140px;
+  }
+
+  .coup-guide-col--block {
+    width: 160px;
+  }
+
+  .coup-guide-role-name {
+    font-size: 13.5px;
+  }
+
+  .coup-guide-role-action,
+  .coup-guide-role-block {
+    font-size: 12.5px;
+  }
+
+  .coup-guide-footer {
+    padding: 25px 24px max(21px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .coup-guide-play-cta {
+    height: 58px;
+  }
+}
