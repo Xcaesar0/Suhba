@@ -65,6 +65,41 @@ export async function signInWithGoogle(): Promise<{
   return { error: error ? new Error(error.message) : null };
 }
 
+/**
+ * Links an anonymous Guest session to a Google account to preserve stats/profile.
+ * Falls back cleanly to standard Google OAuth if manual linking isn't supported.
+ */
+export async function linkOrSignInWithGoogle(): Promise<{
+  error: Error | null;
+}> {
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      error: new Error('Supabase is not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'),
+    };
+  }
+
+  const redirectTo =
+    typeof window !== 'undefined' ? window.location.origin : undefined;
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const isAnon = Boolean(sessionData.session?.user?.is_anonymous);
+
+  if (isAnon && typeof supabase.auth.linkIdentity === 'function') {
+    const { error: linkErr } = await supabase.auth.linkIdentity({
+      provider: 'google',
+      options: { redirectTo },
+    });
+    if (!linkErr) return { error: null };
+  }
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo },
+  });
+
+  return { error: error ? new Error(error.message) : null };
+}
+
 export async function signInAsGuest(displayName: string): Promise<{
   user: SuhbaAuthUser;
   error: Error | null;

@@ -21,6 +21,7 @@ export type FriendshipState = 'add' | 'sent' | 'friend';
 export interface PublicProfileProps {
   profileLookupId?: string;
   currentUserId?: string;
+  isGuestViewer?: boolean;
   initialState?: FriendshipState;
   name?: string;
   initial?: string;
@@ -34,6 +35,7 @@ export interface PublicProfileProps {
 export function PublicProfile({
   profileLookupId,
   currentUserId,
+  isGuestViewer = false,
   initialState = 'add',
   name = 'فهد الحربي',
   initial = 'ف',
@@ -74,7 +76,7 @@ export function PublicProfile({
     const load = async () => {
       const { profile } = await findProfileByFriendCode(profileLookupId);
       if (!active) return;
-      if (!profile) {
+      if (!profile || profile.is_guest) {
         setLiveData(null);
         setProfileNotFound(true);
         setLoadingProfile(false);
@@ -318,6 +320,7 @@ export function PublicProfile({
         </main>
 
         {/* Friendship Action Footer (per note 60:439) */}
+        {!isGuestViewer && (
         <footer className="spy-footer">
           <div className="spy-footer__inner">
             {friendshipState === 'add' && (
@@ -354,6 +357,7 @@ export function PublicProfile({
             )}
           </div>
         </footer>
+        )}
       </div>
 
       <ConfirmExitModal

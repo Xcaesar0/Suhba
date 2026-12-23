@@ -9,6 +9,12 @@ import {
   LobbyStatusScreen,
   type LobbyStatusMode,
 } from './components/lobby/LobbyStatusScreen';
+import { IncomingRoomInviteModal } from './components/lobby/IncomingRoomInviteModal';
+import {
+  respondToRoomInvite,
+  subscribeToIncomingRoomInvites,
+  type RoomInviteRecord,
+} from './lib/social';
 import { Home } from './pages/Home';
 import { Games } from './pages/Games';
 import { Shop } from './pages/Shop';
@@ -191,6 +197,12 @@ export default function App() {
     room: RoomRecord;
     players: RoomPlayerRecord[];
   } | null>(null);
+  const [incomingInvite, setIncomingInvite] = useState<{
+    invite: RoomInviteRecord;
+    inviterName: string;
+    inviterAvatarUrl: string | null;
+  } | null>(null);
+  const [acceptingInvite, setAcceptingInvite] = useState(false);
   const roomActionSeqRef = useRef(0);
 
   useEffect(() => {
@@ -238,6 +250,39 @@ export default function App() {
     return () => {
       void supabase?.removeChannel(channel);
     };
+  }, [user?.id, user?.mode]);
+
+  // Global Realtime listener for incoming in-app room invites (Google-verified only)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
+      return;
+    }
+
+    const userId = user.id;
+    const unsub = subscribeToIncomingRoomInvites(userId, (invite) => {
+      const currentCode = new URLSearchParams(window.location.search).get('code');
+      if (currentCode && normalizeRoomCode(currentCode) === normalizeRoomCode(invite.room_code)) {
+        return;
+      }
+
+      void (async () => {
+        let inviterName = 'صديقك';
+        let inviterAvatarUrl: string | null = null;
+        const { data: inviter } = await supabase!
+          .from('profiles')
+          .select('display_name, avatar_url')
+          .eq('id', invite.inviter_id)
+          .maybeSingle();
+        if (inviter) {
+          inviterName = (inviter as { display_name?: string }).display_name || 'صديقك';
+          inviterAvatarUrl = (inviter as { avatar_url?: string | null }).avatar_url ?? null;
+        }
+        playCue('join');
+        setIncomingInvite({ invite, inviterName, inviterAvatarUrl });
+      })();
+    });
+
+    return unsub;
   }, [user?.id, user?.mode]);
   const [pendingAction, setPendingAction] = useState<
     | { type: 'create'; gameId: string }
@@ -492,6 +537,22 @@ export default function App() {
     );
   }
 
+  if (pathname === '/lobby/invite-preview') {
+    return (
+      <div style={{ minHeight: '100dvh', background: '#000000' }}>
+        <IncomingRoomInviteModal
+          open
+          inviterName="سعد"
+          roomCode="482910"
+          categoryName="مشاهير"
+          playerCount={4}
+          onAccept={() => navigate('/lobby?role=player')}
+          onDecline={() => navigate('/')}
+        />
+      </div>
+    );
+  }
+
   if (roomActionState) {
     return (
       <LobbyStatusScreen
@@ -740,6 +801,8 @@ export default function App() {
       <Suspense fallback={RouteFallback}>
         <Friends
           currentUserId={user?.id}
+          isGoogleVerified={user?.mode === 'google'}
+          onOpenAuth={() => setAuthOpen(true)}
           onBack={() => navigate('/profile')}
           onOpenPublicProfile={(targetId, state) =>
             navigate(
@@ -764,6 +827,7 @@ export default function App() {
         <PublicProfile
           profileLookupId={idParam}
           currentUserId={user?.id}
+          isGuestViewer={!user || user.mode !== 'google'}
           initialState={initialState}
           onBack={() => {
             if (window.history.length > 1) {
@@ -896,6 +960,36 @@ export default function App() {
             <Toast type={globalToastType} message={globalToast} />
           </div>
         )}
+
+        <IncomingRoomInviteModal
+          open={Boolean(incomingInvite)}
+          inviterName={incomingInvite?.inviterName ?? 'صديقك'}
+          inviterAvatarUrl={incomingInvite?.inviterAvatarUrl}
+          roomCode={incomingInvite?.invite.room_code ?? ''}
+          categoryName={incomingInvite?.invite.category_name}
+          playerCount={incomingInvite?.invite.player_count ?? 1}
+          joining={acceptingInvite}
+          onAccept={() => {
+            if (!incomingInvite || !user || acceptingInvite) return;
+            const targetInvite = incomingInvite.invite;
+            setAcceptingInvite(true);
+            void (async () => {
+              try {
+                await respondToRoomInvite(targetInvite.id, 'accepted');
+                setIncomingInvite(null);
+                await executeJoinRoom(user, targetInvite.room_code);
+              } finally {
+                setAcceptingInvite(false);
+              }
+            })();
+          }}
+          onDecline={() => {
+            if (!incomingInvite) return;
+            const inviteId = incomingInvite.invite.id;
+            setIncomingInvite(null);
+            void respondToRoomInvite(inviteId, 'declined');
+          }}
+        />
       </>
     );
   }

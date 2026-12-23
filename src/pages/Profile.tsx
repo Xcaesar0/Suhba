@@ -6,6 +6,7 @@ import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { playCue } from '../lib/feedback';
+import { linkOrSignInWithGoogle } from '../lib/auth';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser } from '../components/AuthModal';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -82,6 +83,8 @@ export function Profile({
   onOpenFriends,
 }: ProfileProps) {
   const isSignedIn = Boolean(user);
+  const isGoogleVerified = user?.mode === 'google';
+  const [linkingGoogle, setLinkingGoogle] = useState(false);
   const [profileStats, setProfileStats] = useState<{
     displayName: string | null;
     avatarUrl: string | null;
@@ -342,17 +345,31 @@ export function Profile({
     }
   };
 
+  const handleGoogleUpgrade = async () => {
+    if (linkingGoogle) return;
+    if (!isSupabaseConfigured) {
+      onOpenAuth();
+      return;
+    }
+    setLinkingGoogle(true);
+    const { error } = await linkOrSignInWithGoogle();
+    setLinkingGoogle(false);
+    if (error) {
+      showToast('تعذر ربط حساب Google، يرجى المحاولة مرة أخرى.', 'error');
+    }
+  };
+
   return (
     <div className="tab-shell" dir="rtl">
-      <div className={isSignedIn ? 'profile-ambient-mist' : 'profile-guest-mist'} aria-hidden="true" />
-      {isSignedIn && <div className="profile-core-glow" aria-hidden="true" />}
+      <div className={isGoogleVerified ? 'profile-ambient-mist' : 'profile-guest-mist'} aria-hidden="true" />
+      {isGoogleVerified && <div className="profile-core-glow" aria-hidden="true" />}
 
       <div className="tab-page profile-page">
         {/* Top Bar (56:268 / 56:390) */}
         <header className="tab-header">
           <h1 className="tab-header__title">حسابي</h1>
 
-          {isSignedIn && (
+          {isGoogleVerified && (
             <button
               type="button"
               className="lobby-icon-btn rim-button"
@@ -371,12 +388,12 @@ export function Profile({
               <button
                 type="button"
                 className={`profile-avatar-ring ${
-                  isSignedIn ? 'profile-avatar-ring--signed' : 'rim-subtle'
+                  isGoogleVerified ? 'profile-avatar-ring--signed' : 'rim-subtle'
                 }`}
                 onClick={() => setPhotoSheetOpen(true)}
                 aria-label="تغيير الصورة"
               >
-                <div className={`profile-avatar ${isSignedIn ? 'profile-avatar--signed' : ''}`}>
+                <div className={`profile-avatar ${isGoogleVerified ? 'profile-avatar--signed' : ''}`}>
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -384,7 +401,7 @@ export function Profile({
                       referrerPolicy="no-referrer"
                       style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
                     />
-                  ) : isSignedIn ? (
+                  ) : isGoogleVerified ? (
                     <span className="profile-avatar__letter">{initial}</span>
                   ) : (
                     <img src={userIcon} alt="" width={34} height={34} aria-hidden="true" />
@@ -395,7 +412,7 @@ export function Profile({
               <button
                 type="button"
                 className={`profile-camera-badge ${
-                  isSignedIn ? 'profile-camera-badge--signed' : 'rim-button'
+                  isGoogleVerified ? 'profile-camera-badge--signed' : 'rim-button'
                 }`}
                 onClick={() => setPhotoSheetOpen(true)}
                 aria-label="تعديل الصورة"
@@ -420,7 +437,7 @@ export function Profile({
                 </button>
               </div>
 
-              {isSignedIn ? (
+              {isGoogleVerified ? (
                 <div className="profile-badges">
                   <button
                     type="button"
@@ -438,12 +455,10 @@ export function Profile({
                     />
                   </button>
 
-                  {user?.mode === 'google' && (
-                    <span className="profile-google-pill rim-subtle">
-                      <img src={googleMonoIcon} alt="" width={11} height={11} aria-hidden="true" />
-                      <span>Google</span>
-                    </span>
-                  )}
+                  <span className="profile-google-pill rim-subtle">
+                    <img src={googleMonoIcon} alt="" width={11} height={11} aria-hidden="true" />
+                    <span>Google</span>
+                  </span>
                 </div>
               ) : (
                 <span className="profile-guest-pill rim-subtle">حساب ضيف</span>
@@ -451,7 +466,7 @@ export function Profile({
             </div>
           </section>
 
-          {isSignedIn ? (
+          {isGoogleVerified ? (
             <>
               {/* Stats Bento Card (56:298) */}
               <section className="profile-bento rim-card" aria-label="الإحصائيات">
@@ -541,9 +556,12 @@ export function Profile({
               </div>
 
               <PrimaryCTA
-                label="المتابعة باستخدام Google"
-                variant="default"
-                onClick={onOpenAuth}
+                label={linkingGoogle ? 'جارٍ التحويل...' : 'ربط / المتابعة باستخدام Google'}
+                variant={linkingGoogle ? 'waiting' : 'default'}
+                disabled={linkingGoogle}
+                onClick={() => {
+                  void handleGoogleUpgrade();
+                }}
               />
             </section>
           )}

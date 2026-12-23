@@ -49,7 +49,8 @@ export async function findProfileByFriendCode(
 
   const query = supabase
     .from('profiles')
-    .select('id, display_name, avatar_url, friend_code, is_guest, games_played, wins, last_seen_at');
+    .select('id, display_name, avatar_url, friend_code, is_guest, games_played, wins, last_seen_at')
+    .eq('is_guest', false);
 
   const { data, error } = UUID_REGEX.test(trimmed)
     ? await query.eq('id', trimmed).maybeSingle()
@@ -257,6 +258,129 @@ export function subscribeToFriendships(
         filter: `addressee_id=eq.${userId}`,
       },
       onChange,
+    )
+    .subscribe();
+
+  return () => {
+    void supabase?.removeChannel(channel);
+  };
+}
+
+// ============================================================================
+// In-App Friend Room Invites (public.room_invites)
+// ============================================================================
+export interface RoomInviteRecord {
+  id: string;
+  room_id: string;
+  room_code: string;
+  inviter_id: string;
+  invitee_id: string;
+  game_id: string;
+  category_name: string | null;
+  player_count: number;
+  status: 'pending' | 'accepted' | 'declined' | 'expired';
+  created_at: string;
+  expires_at: string;
+}
+
+export async function sendRoomInvite(params: {
+  roomId: string;
+  roomCode: string;
+  inviteeId: string;
+  gameId?: string;
+  categoryName?: string | null;
+  playerCount?: number;
+}): Promise<{ inviteId: string | null; ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { inviteId: 'preview-invite', ok: true };
+  }
+
+  const { data: authData } = await supabase.auth.getUser();
+  const inviterId = authData.user?.id;
+  if (!inviterId) {
+    return { inviteId: null, ok: false, error: 'يجب تسجيل الدخول أولاً' };
+  }
+  if (authData.user?.is_anonymous) {
+    return { inviteId: null, ok: false, error: 'اربط حسابك بـ Google لإرسال الدعوات' };
+  }
+
+  const { data, error } = await supabase
+    .from('room_invites')
+    .insert({
+      room_id: params.roomId,
+      room_code: params.roomCode.replace(/\D/g, '').slice(0, 6),
+      inviter_id: inviterId,
+      invitee_id: params.inviteeId,
+      game_id: params.gameId ?? 'spy',
+      category_name: params.categoryName ?? 'عشوائي',
+      player_count: Math.max(1, params.playerCount ?? 1),
+      status: 'pending',
+    })
+    .select('id')
+    .single();
+
+  if (error) {
+    return { inviteId: null, ok: false, error: error.message };
+  }
+
+  // Best-effort background push notification (never blocks in-app invite)
+  void supabase.functions
+    .invoke('send-push', {
+      body: {
+        userId: params.inviteeId,
+        title: 'دعوة إلى غرفة',
+        body: 'صديقك يدعوك للعب الجاسوس الآن!',
+        url: `/?join=${params.roomCode.replace(/\D/g, '').slice(0, 6)}`,
+        type: 'invite',
+      },
+    })
+    .catch(() => {
+      // ignore push errors
+    });
+
+  return { inviteId: (data as { id: string }).id, ok: true };
+}
+
+export async function respondToRoomInvite(
+  inviteId: string,
+  status: 'accepted' | 'declined',
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true };
+  if (inviteId === 'preview-invite') return { ok: true };
+
+  const { error } = await supabase
+    .from('room_invites')
+    .update({ status })
+    .eq('id', inviteId);
+
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export function subscribeToIncomingRoomInvites(
+  userId: string,
+  onInvite: (invite: RoomInviteRecord) => void,
+): () => void {
+  if (!isSupabaseConfigured || !supabase || !userId) {
+    return () => {};
+  }
+
+  const channel: RealtimeChannel = supabase
+    .channel(`suhbav1_room_invites_${userId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'room_invites',
+        filter: `invitee_id=eq.${userId}`,
+      },
+      (payload) => {
+        const row = payload.new as RoomInviteRecord | null;
+        if (!row || row.status !== 'pending') return;
+        const expiresAtMs = new Date(row.expires_at).getTime();
+        if (Number.isFinite(expiresAtMs) && expiresAtMs <= Date.now()) return;
+        onInvite(row);
+      },
     )
     .subscribe();
 

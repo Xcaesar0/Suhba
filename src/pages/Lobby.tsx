@@ -47,6 +47,7 @@ export interface LobbyPlayer {
 
 export interface LobbyProps {
   role: LobbyRole;
+  roomId?: string;
   roomCode?: string;
   gameTitle?: string;
   gameSummary?: string;
@@ -91,6 +92,7 @@ const INITIAL_PLAYER_PLAYERS: LobbyPlayer[] = [
 
 export function Lobby({
   role,
+  roomId,
   roomCode = '482 910',
   gameTitle = 'الجاسوس',
   gameSummary = 'عشوائي • 1 جاسوس • بدون مؤقت',
@@ -806,12 +808,16 @@ export function Lobby({
       <InviteFriendsSheet
         open={friendsOpen}
         gameTitle={gameTitle}
+        roomId={roomId}
         roomCode={roomCode}
+        categoryName={shortCategory}
+        playerCount={displayedPlayers.length}
         currentUserId={currentUserId}
         inviterName={inviterName || currentPlayer?.name}
         onClose={() => setFriendsOpen(false)}
         onOpenShareModal={() => setInviteModalOpen(true)}
-        onInviteSent={(name) => showToast(`تمت دعوة ${name}`)}
+        onInviteSent={(name) => showToast(`تم إرسال الدعوة إلى ${name}`, 'success')}
+        onInviteError={(msg) => showToast(msg, 'error')}
       />
 
       <ConfirmExitModal

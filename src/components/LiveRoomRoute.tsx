@@ -839,6 +839,7 @@ export function LiveRoomRoute({
     {reconnectingPill}
     <Lobby
       role={isHost ? 'host' : 'player'}
+      roomId={room.id}
       roomCode={formattedCode}
       showInviteFriends={user.mode === 'google'}
       currentUserId={currentUserId}

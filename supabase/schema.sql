@@ -1116,3 +1116,120 @@ $$;
 
 revoke all on function public.force_tally_votes(uuid) from public;
 grant execute on function public.force_tally_votes(uuid) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 11. Harden public.friendships RLS (Google-verified non-anonymous users only)
+-- ----------------------------------------------------------------------------
+drop policy if exists friendships_insert_requester on public.friendships;
+create policy friendships_insert_requester on public.friendships
+  for insert to authenticated
+  with check (
+    auth.uid() = requester_id
+    and requester_id <> addressee_id
+    and status = 'pending'
+    and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false
+    and exists (select 1 from public.profiles p where p.id = requester_id and p.is_guest = false)
+    and exists (select 1 from public.profiles p where p.id = addressee_id and p.is_guest = false)
+  );
+
+drop policy if exists friendships_select_own on public.friendships;
+create policy friendships_select_own on public.friendships
+  for select to authenticated
+  using (
+    coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_guest = false)
+    and (auth.uid() = requester_id or auth.uid() = addressee_id)
+  );
+
+drop policy if exists friendships_update_addressee_accept on public.friendships;
+create policy friendships_update_addressee_accept on public.friendships
+  for update to authenticated
+  using (
+    coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_guest = false)
+    and auth.uid() = addressee_id
+  )
+  with check (
+    coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_guest = false)
+    and auth.uid() = addressee_id
+    and status = 'accepted'
+  );
+
+drop policy if exists friendships_delete_own on public.friendships;
+create policy friendships_delete_own on public.friendships
+  for delete to authenticated
+  using (
+    coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_guest = false)
+    and (auth.uid() = requester_id or auth.uid() = addressee_id)
+  );
+
+-- ----------------------------------------------------------------------------
+-- 12. Real In-App Friend Room Invites (public.room_invites)
+-- ----------------------------------------------------------------------------
+create table if not exists public.room_invites (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references public.rooms(id) on delete cascade,
+  room_code text not null,
+  inviter_id uuid not null references public.profiles(id) on delete cascade,
+  invitee_id uuid not null references public.profiles(id) on delete cascade,
+  game_id text not null default 'spy',
+  category_name text,
+  player_count integer not null default 1,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'expired')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '5 minutes')
+);
+
+create index if not exists idx_room_invites_invitee on public.room_invites(invitee_id, created_at desc);
+create index if not exists idx_room_invites_room on public.room_invites(room_id);
+
+alter table public.room_invites enable row level security;
+alter table public.room_invites replica identity full;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'room_invites'
+  ) then
+    alter publication supabase_realtime add table public.room_invites;
+  end if;
+end $$;
+
+drop policy if exists room_invites_insert_friend on public.room_invites;
+create policy room_invites_insert_friend on public.room_invites
+  for insert to authenticated
+  with check (
+    auth.uid() = inviter_id
+    and inviter_id <> invitee_id
+    and status = 'pending'
+    and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false
+    and exists (select 1 from public.profiles p where p.id = inviter_id and p.is_guest = false)
+    and exists (select 1 from public.profiles p where p.id = invitee_id and p.is_guest = false)
+    and exists (
+      select 1 from public.friendships f
+      where f.status = 'accepted'
+        and (
+          (f.requester_id = inviter_id and f.addressee_id = invitee_id)
+          or (f.requester_id = invitee_id and f.addressee_id = inviter_id)
+        )
+    )
+  );
+
+drop policy if exists room_invites_select_own on public.room_invites;
+create policy room_invites_select_own on public.room_invites
+  for select to authenticated
+  using (auth.uid() = inviter_id or auth.uid() = invitee_id);
+
+drop policy if exists room_invites_update_invitee on public.room_invites;
+create policy room_invites_update_invitee on public.room_invites
+  for update to authenticated
+  using (auth.uid() = invitee_id)
+  with check (auth.uid() = invitee_id and status in ('accepted', 'declined'));
+
+drop policy if exists room_invites_delete_own on public.room_invites;
+create policy room_invites_delete_own on public.room_invites
+  for delete to authenticated
+  using (auth.uid() = inviter_id or auth.uid() = invitee_id);

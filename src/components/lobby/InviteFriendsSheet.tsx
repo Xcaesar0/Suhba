@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchFriendsAndRequests } from '../../lib/social';
+import { fetchFriendsAndRequests, sendRoomInvite } from '../../lib/social';
+import { playCue } from '../../lib/feedback';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import searchIcon from '../../assets/icons/search.svg';
 import checkMutedIcon from '../../assets/icons/check-muted.svg';
@@ -19,12 +20,16 @@ export interface FriendItem {
 export interface InviteFriendsSheetProps {
   open: boolean;
   gameTitle?: string;
+  roomId?: string;
   roomCode: string;
+  categoryName?: string;
+  playerCount?: number;
   currentUserId?: string;
   inviterName?: string;
   onClose: () => void;
   onOpenShareModal: () => void;
   onInviteSent?: (friendName: string) => void;
+  onInviteError?: (message: string) => void;
 }
 
 const INITIAL_FRIENDS: FriendItem[] = [
@@ -43,17 +48,21 @@ const STATUS_LABEL: Record<FriendStatus, string> = {
 export function InviteFriendsSheet({
   open,
   gameTitle = 'الجاسوس',
+  roomId,
   roomCode,
+  categoryName,
+  playerCount = 1,
   currentUserId,
-  inviterName,
   onClose,
   onOpenShareModal,
   onInviteSent,
+  onInviteError,
 }: InviteFriendsSheetProps) {
   const [friends, setFriends] = useState<FriendItem[]>(() =>
     currentUserId ? [] : INITIAL_FRIENDS,
   );
   const [loading, setLoading] = useState(false);
+  const [sendingId, setSendingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [isClosing, setIsClosing] = useState(false);
 
@@ -115,39 +124,42 @@ export function InviteFriendsSheet({
   };
 
   const handleInvite = async (friend: FriendItem) => {
-    if (friend.invited || friend.status === 'in_room') return;
+    if (friend.invited || friend.status === 'in_room' || sendingId) return;
 
-    const rawCode = roomCode.replace(/\s+/g, '');
-    const inviteUrl = `${window.location.origin}/?join=${rawCode}`;
-    const displayName = inviterName?.trim() || 'صديقك';
-    const shareText = `${displayName} يدعوك للانضمام إلى الغرفة في صحبة! انضم الآن:\n${inviteUrl}`;
-
-    let shared = false;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `صحبة — ${gameTitle}`,
-          text: shareText,
-          url: inviteUrl,
-        });
-        shared = true;
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
-      }
+    if (!roomId) {
+      // Local preview fallback (no live roomId)
+      setFriends((prev) =>
+        prev.map((f) => (f.id === friend.id ? { ...f, invited: true } : f)),
+      );
+      playCue('copy');
+      onInviteSent?.(friend.name);
+      return;
     }
 
-    if (!shared) {
-      try {
-        await navigator.clipboard.writeText(shareText);
-      } catch {
-        // ignore clipboard restrictions
-      }
-    }
+    setSendingId(friend.id);
+    try {
+      const res = await sendRoomInvite({
+        roomId,
+        roomCode,
+        inviteeId: friend.id,
+        gameId: 'spy',
+        categoryName: categoryName || 'عشوائي',
+        playerCount,
+      });
 
-    setFriends((prev) =>
-      prev.map((f) => (f.id === friend.id ? { ...f, invited: true } : f)),
-    );
-    onInviteSent?.(friend.name);
+      if (!res.ok) {
+        onInviteError?.(res.error || 'تعذر إرسال الدعوة، حاول مرة أخرى');
+        return;
+      }
+
+      setFriends((prev) =>
+        prev.map((f) => (f.id === friend.id ? { ...f, invited: true } : f)),
+      );
+      playCue('copy');
+      onInviteSent?.(friend.name);
+    } finally {
+      setSendingId(null);
+    }
   };
 
   return (
@@ -247,17 +259,23 @@ export function InviteFriendsSheet({
                     <button
                       type="button"
                       className="friends-pill friends-pill--offline rim-subtle"
-                      onClick={() => handleInvite(friend)}
+                      disabled={sendingId === friend.id}
+                      onClick={() => {
+                        void handleInvite(friend);
+                      }}
                     >
-                      دعوة
+                      {sendingId === friend.id ? 'جارٍ...' : 'دعوة'}
                     </button>
                   ) : (
                     <button
                       type="button"
                       className="friends-pill friends-pill--invite"
-                      onClick={() => handleInvite(friend)}
+                      disabled={sendingId === friend.id}
+                      onClick={() => {
+                        void handleInvite(friend);
+                      }}
                     >
-                      دعوة
+                      {sendingId === friend.id ? 'جارٍ...' : 'دعوة'}
                     </button>
                   )}
                 </div>

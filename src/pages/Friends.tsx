@@ -50,11 +50,19 @@ const STATUS_LABEL: Record<FriendItem['status'], string> = {
 
 export interface FriendsProps {
   currentUserId?: string;
+  isGoogleVerified?: boolean;
+  onOpenAuth?: () => void;
   onBack: () => void;
   onOpenPublicProfile: (userId: string, state: 'add' | 'sent' | 'friend') => void;
 }
 
-export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsProps) {
+export function Friends({
+  currentUserId,
+  isGoogleVerified = true,
+  onOpenAuth,
+  onBack,
+  onOpenPublicProfile,
+}: FriendsProps) {
   const isLive = isSupabaseConfigured && Boolean(currentUserId);
   const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
   const [idQuery, setIdQuery] = useState('');
@@ -169,6 +177,47 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
       setBusyRequestId(null);
     }
   };
+
+  if (!isGoogleVerified) {
+    return (
+      <div className="tab-shell" dir="rtl">
+        <div className="tab-page friends-page">
+          <header className="friends-topbar">
+            <button
+              type="button"
+              className="lobby-icon-btn rim-button"
+              onClick={onBack}
+              aria-label="رجوع"
+            >
+              <img src={arrowBackIcon} alt="" width={17} height={17} aria-hidden="true" />
+            </button>
+            <h1 className="friends-topbar__title">الأصدقاء</h1>
+            <span className="friends-topbar__spacer" aria-hidden="true" />
+          </header>
+
+          <main
+            className="friends-page-content"
+            style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 14, padding: 24 }}
+          >
+            <h2 className="profile-upgrade-title">ميزة الأصدقاء لحسابات Google</h2>
+            <p className="profile-upgrade-desc" style={{ maxWidth: 290 }}>
+              اربط حسابك بـ Google لإضافة الأصدقاء، إرسال الدعوات، وحفظ بياناتك وإحصائياتك.
+            </p>
+            {onOpenAuth && (
+              <button
+                type="button"
+                className="suhba-cta suhba-cta--default"
+                style={{ maxWidth: 280, marginTop: 8 }}
+                onClick={onOpenAuth}
+              >
+                المتابعة باستخدام Google
+              </button>
+            )}
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   const showRequestsSection = activeTab === 'requests' || requests.length > 0;
   const showFriendsSection = activeTab === 'friends';
