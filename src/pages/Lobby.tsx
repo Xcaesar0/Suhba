@@ -8,8 +8,17 @@ import { formatRoundsCount, formatSpiesCount } from '../lib/arabic';
 import { playCue } from '../lib/feedback';
 import {
   GameSettingsSheet,
+  type CoupGameSettings,
   type SpyGameSettings,
 } from '../components/lobby/GameSettingsSheet';
+import {
+  SwitchGameSheet,
+  type PlayableGameId,
+} from '../components/lobby/SwitchGameSheet';
+import {
+  COUP_HERO_IMAGE,
+  formatCoupTimeoutLabel,
+} from '../lib/coupAssets';
 import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
@@ -49,6 +58,7 @@ export interface LobbyPlayer {
 
 export interface LobbyProps {
   role: LobbyRole;
+  gameId?: PlayableGameId;
   roomId?: string;
   roomCode?: string;
   gameTitle?: string;
@@ -64,11 +74,14 @@ export interface LobbyProps {
   livePlayers?: LobbyPlayer[];
   /** Optional live Supabase settings override. */
   liveSettings?: SpyGameSettings;
+  liveCoupSettings?: CoupGameSettings;
   onToggleReady?: (nextReady: boolean) => void;
   onAddFriend?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onTransferHost?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onSaveSettings?: (settings: SpyGameSettings) => Promise<{ ok: boolean; error?: string }> | void;
+  onSaveCoupSettings?: (settings: CoupGameSettings) => Promise<{ ok: boolean; error?: string }> | void;
+  onSelectGame?: (gameId: PlayableGameId) => Promise<{ ok: boolean; error?: string }> | void;
   onLeave: () => void;
   onOpenSettings?: () => void;
   onChangeGame?: () => void;
@@ -94,6 +107,7 @@ const INITIAL_PLAYER_PLAYERS: LobbyPlayer[] = [
 
 export function Lobby({
   role,
+  gameId = 'spy',
   roomId,
   roomCode = '482 910',
   gameTitle = 'الجاسوس',
@@ -105,11 +119,14 @@ export function Lobby({
   friendIds = [],
   livePlayers,
   liveSettings,
+  liveCoupSettings,
   onToggleReady,
   onAddFriend,
   onKickPlayer,
   onTransferHost,
   onSaveSettings,
+  onSaveCoupSettings,
+  onSelectGame,
   onLeave,
   onOpenSettings,
   onChangeGame,
@@ -122,10 +139,12 @@ export function Lobby({
   const [players, setPlayers] = useState<LobbyPlayer[]>(() =>
     livePlayers ?? (isHost ? INITIAL_HOST_PLAYERS : INITIAL_PLAYER_PLAYERS),
   );
+  const [localGameId, setLocalGameId] = useState<PlayableGameId>(gameId);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isSoundEnabled());
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const { toast, showToast } = useToast(2400);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [switchGameOpen, setSwitchGameOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
@@ -143,9 +162,19 @@ export function Lobby({
         questionRounds: 2,
       },
   );
+  const [coupSettings, setCoupSettings] = useState<CoupGameSettings>(
+    () => liveCoupSettings ?? { responseTimeoutSec: null },
+  );
 
+  useEffect(() => {
+    setLocalGameId(gameId);
+  }, [gameId]);
+
+  const selectedGame: PlayableGameId = localGameId;
+  const isCoup = selectedGame === 'coup';
   const displayedPlayers = livePlayers ?? players;
   const activeSettings = liveSettings ?? settings;
+  const activeCoupSettings = liveCoupSettings ?? coupSettings;
 
   const shortCategory =
     activeSettings.category === 'الكل (عشوائي)' ? 'عشوائي' : activeSettings.category;
@@ -158,6 +187,9 @@ export function Lobby({
     activeSettings.questionRounds === 2
       ? gameSummary
       : computedSummary;
+
+  const activeGameTitle = isCoup ? 'الانقلاب' : gameTitle;
+  const coupTimeoutLabel = formatCoupTimeoutLabel(activeCoupSettings.responseTimeoutSec);
 
   useEffect(() => {
     if (livePlayers) return;
@@ -183,7 +215,8 @@ export function Lobby({
   const readyCount = nonHostPlayers.filter((p) => p.ready).length;
   const totalNonHost = nonHostPlayers.length;
   const allReady = totalNonHost > 0 && readyCount === totalNonHost;
-  const hasMinPlayers = displayedPlayers.length >= 3;
+  const minPlayers = isCoup ? 2 : 3;
+  const hasMinPlayers = displayedPlayers.length >= minPlayers;
   const canStartGame = hasMinPlayers && allReady;
 
   const currentPlayer = displayedPlayers.find((p) => p.isYou);
@@ -390,10 +423,10 @@ export function Lobby({
         {/* Scrollable Content */}
         <main className="lobby-content">
           {/* Selected Game Hero Banner */}
-          <section className="lobby-hero" aria-label={`اللعبة الحالية: ${gameTitle}`}>
+          <section className="lobby-hero" aria-label={`اللعبة الحالية: ${activeGameTitle}`}>
             <img
-              src={spyIllustration}
-              alt={`شخصيات لعبة ${gameTitle}`}
+              src={isCoup ? COUP_HERO_IMAGE : spyIllustration}
+              alt={`شخصيات لعبة ${activeGameTitle}`}
               className="lobby-hero__art"
             />
             <span className="lobby-hero__scrim" aria-hidden="true" />
@@ -405,8 +438,16 @@ export function Lobby({
 
             <div className="lobby-hero__bottom">
               <div className="lobby-hero__title-group">
-                <h2 className="lobby-hero__title">{gameTitle}</h2>
-                <p className="lobby-hero__meta">{displaySummary}</p>
+                <h2 className="lobby-hero__title">{activeGameTitle}</h2>
+                <p className="lobby-hero__meta">
+                  {isCoup ? (
+                    <>
+                      <span dir="ltr">2–10</span> لاعبين • {coupTimeoutLabel}
+                    </>
+                  ) : (
+                    displaySummary
+                  )}
+                </p>
               </div>
 
               {isHost && (
@@ -432,7 +473,7 @@ export function Lobby({
                     type="button"
                     className="lobby-change-btn"
                     onClick={() => {
-                      setSettingsOpen(true);
+                      setSwitchGameOpen(true);
                       onChangeGame?.();
                     }}
                   >
@@ -749,7 +790,7 @@ export function Lobby({
                   startingGame
                     ? 'جارٍ البدء...'
                     : !hasMinPlayers
-                      ? 'يلزم 3 لاعبين على الأقل للبدء'
+                      ? `يلزم ${minPlayers} لاعبين على الأقل للبدء`
                       : allReady
                         ? 'ابدأ اللعبة'
                         : `في انتظار جاهزية الجميع (${readyCount}/${totalNonHost})`
@@ -772,28 +813,66 @@ export function Lobby({
       </div>
 
       {/* Lobby Overlays */}
-      <GameSettingsSheet
-        open={settingsOpen}
-        playerCount={displayedPlayers.length}
-        initialSettings={activeSettings}
-        onClose={() => setSettingsOpen(false)}
-        onSave={(next) => {
-          void (async () => {
-            const res = await onSaveSettings?.(next);
-            if (res && !res.ok) {
-              showToast(res.error || 'تعذر حفظ الإعدادات، حاول مرة أخرى', 'error');
-              return;
-            }
-            setSettings(next);
-            showToast('تم حفظ الإعدادات', 'success');
-          })();
-        }}
-      />
+      {isHost && (
+        <GameSettingsSheet
+          open={settingsOpen}
+          gameId={selectedGame}
+          playerCount={displayedPlayers.length}
+          initialSettings={activeSettings}
+          initialCoupSettings={activeCoupSettings}
+          onClose={() => setSettingsOpen(false)}
+          onSave={(next) => {
+            void (async () => {
+              const res = await onSaveSettings?.(next);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر حفظ الإعدادات، حاول مرة أخرى', 'error');
+                return;
+              }
+              setSettings(next);
+              showToast('تم حفظ الإعدادات', 'success');
+            })();
+          }}
+          onSaveCoup={(next) => {
+            void (async () => {
+              const res = await onSaveCoupSettings?.(next);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر حفظ الإعدادات، حاول مرة أخرى', 'error');
+                return;
+              }
+              setCoupSettings(next);
+              showToast('تم حفظ الإعدادات', 'success');
+            })();
+          }}
+        />
+      )}
+
+      {isHost && (
+        <SwitchGameSheet
+          open={switchGameOpen}
+          currentGameId={selectedGame}
+          playerCount={displayedPlayers.length}
+          onClose={() => setSwitchGameOpen(false)}
+          onSelectGame={(nextGame) => {
+            void (async () => {
+              const res = await onSelectGame?.(nextGame);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر تغيير اللعبة، حاول مرة أخرى', 'error');
+                return;
+              }
+              setLocalGameId(nextGame);
+              showToast(
+                nextGame === 'coup' ? 'تم التبديل إلى الانقلاب' : 'تم التبديل إلى الجاسوس',
+                'success',
+              );
+            })();
+          }}
+        />
+      )}
 
       <RoomInviteModal
         open={inviteModalOpen}
         roomCode={roomCode}
-        gameTitle={gameTitle}
+        gameTitle={activeGameTitle}
         onClose={() => setInviteModalOpen(false)}
         onCopyCode={handleCopyCode}
         onCopyLink={async () => {
@@ -813,7 +892,7 @@ export function Lobby({
 
       <InviteFriendsSheet
         open={friendsOpen}
-        gameTitle={gameTitle}
+        gameTitle={activeGameTitle}
         roomId={roomId}
         roomCode={roomCode}
         categoryName={shortCategory}

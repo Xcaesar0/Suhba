@@ -910,10 +910,13 @@ export default function App() {
     const params = new URLSearchParams(search);
     const roleParam = params.get('role');
     const role: LobbyRole = roleParam === 'player' ? 'player' : 'host';
+    const gameParam = params.get('game');
+    const gameId = gameParam === 'coup' ? 'coup' : 'spy';
     return (
       <Suspense fallback={RouteFallback}>
         <Lobby
           role={role}
+          gameId={gameId}
           onLeave={() => navigate('/')}
           onStartGame={() => navigate('/game/spy/reveal?role=citizen&host=true')}
           onOpenSettings={() => {

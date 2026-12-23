@@ -820,3 +820,301 @@
   line-height: 1.55;
   color: #a3a3a3;
 }
+
+/* --- SwitchGameSheet (Figma 182:410 / 182:639) --- */
+.switch-game-backdrop {
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.switch-game-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: #0b0b0b;
+  border-radius: 28px 28px 0 0;
+  padding: 12px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0px -6px 34px 0px rgba(0, 0, 0, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .switch-game-backdrop {
+    align-items: center;
+  }
+
+  .switch-game-sheet {
+    max-width: 460px;
+    border-radius: 28px;
+    padding: 16px 22px 24px;
+    box-shadow: 0px 24px 60px rgba(0, 0, 0, 0.92);
+  }
+}
+
+.switch-game__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.switch-game__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: right;
+}
+
+.switch-game__title {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 700;
+  color: #f5f5f5;
+}
+
+.switch-game__subtitle {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 400;
+  color: #989898;
+}
+
+.switch-game__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.switch-game__section-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #707070;
+  text-align: right;
+}
+
+.switch-game__section-label--live {
+  font-size: 11.5px;
+  color: #34d399;
+}
+
+.switch-game__row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  text-align: right;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.switch-game__row:active {
+  transform: scale(0.985);
+}
+
+.switch-game__row--active {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 185, 129, 0.16) 0%,
+    rgba(6, 78, 59, 0.08) 100%
+  );
+  box-shadow: 0px 4px 14px -2px rgba(16, 185, 129, 0.18);
+}
+
+.switch-game__row--idle {
+  background: linear-gradient(180deg, #1c1c1c 0%, #111111 100%);
+}
+
+.switch-game__row-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.switch-game__thumb {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #141414;
+}
+
+.switch-game__thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.switch-game__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.switch-game__name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f5f5f5;
+  line-height: 1.2;
+}
+
+.switch-game__meta {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #989898;
+  white-space: nowrap;
+}
+
+.switch-game__meta--active {
+  color: #c7e0d6;
+}
+
+.switch-game__current-badge {
+  position: relative;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.switch-game__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #989898;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.switch-game__hairline {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.switch-game__upcoming-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.switch-game__upcoming-thumb {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #1c1c1c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.switch-game__upcoming-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5f5f5;
+}
+
+.switch-game__soon-pill {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #292929;
+  color: #989898;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.switch-game__footer-hint {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: #989898;
+  text-align: center;
+}
+
+/* --- Coup GameSettingsSheet additions (Figma 181:76) --- */
+.coup-settings-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.coup-settings-chip {
+  position: relative;
+  padding: 9px 14px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #212121 0%, #131313 100%);
+  color: #f5f5f5;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+.coup-settings-chip:active {
+  transform: scale(0.96);
+}
+
+.coup-settings-chip--active {
+  background: linear-gradient(180deg, #34d399 0%, #0c9e6c 100%);
+  color: #021a12;
+  font-weight: 700;
+  box-shadow:
+    0px 4px 10px -1px rgba(16, 185, 129, 0.25),
+    inset 0px 1px 1px 0px rgba(255, 255, 255, 0.45);
+}
+
+.coup-settings-deck-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.coup-settings-deck-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5f5f5;
+}
+
+.coup-settings-deck-value {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #989898;
+  text-align: left;
+}

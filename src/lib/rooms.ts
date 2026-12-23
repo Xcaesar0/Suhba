@@ -28,6 +28,7 @@ export interface RoomSettings {
   category: string;
   spiesCount: number;
   rounds: number;
+  responseTimeoutSec?: null | 15 | 20 | 30;
 }
 
 export interface ActiveRound {
@@ -620,21 +621,90 @@ export async function updateRoomSettings(
   roomId: string,
   settings: RoomSettings,
   playerCount: number,
+  existingSettings?: RoomSettings | null,
 ): Promise<{ settings: RoomSettings; error: Error | null }> {
   const clamped = clampRoomSettings(settings, playerCount);
+  const merged: RoomSettings = {
+    ...(existingSettings ?? {}),
+    ...clamped,
+    ...(existingSettings && 'responseTimeoutSec' in existingSettings
+      ? { responseTimeoutSec: existingSettings.responseTimeoutSec }
+      : {}),
+  };
   if (!isSupabaseConfigured || !supabase) {
-    return { settings: clamped, error: null };
+    return { settings: merged, error: null };
   }
 
   const { error } = await supabase
     .from('rooms')
-    .update({ settings: clamped })
+    .update({ settings: merged })
     .eq('id', roomId);
 
   return {
-    settings: clamped,
+    settings: merged,
     error: error ? new Error(error.message) : null,
   };
+}
+
+export async function updateCoupRoomSettings(
+  roomId: string,
+  responseTimeoutSec: null | 15 | 20 | 30,
+  existingSettings?: RoomSettings | null,
+): Promise<{ settings: RoomSettings; error: Error | null }> {
+  const base: RoomSettings = existingSettings ?? {
+    category: 'الكل (عشوائي)',
+    spiesCount: 1,
+    rounds: 1,
+  };
+  const merged: RoomSettings = {
+    ...base,
+    responseTimeoutSec,
+  };
+  if (!isSupabaseConfigured || !supabase) {
+    return { settings: merged, error: null };
+  }
+
+  const { error } = await supabase
+    .from('rooms')
+    .update({ settings: merged })
+    .eq('id', roomId);
+
+  return {
+    settings: merged,
+    error: error ? new Error(error.message) : null,
+  };
+}
+
+export async function switchRoomGame(
+  roomId: string,
+  gameId: 'spy' | 'coup',
+  existingSettings?: RoomSettings | null,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: true };
+  }
+
+  const base: RoomSettings = existingSettings ?? {
+    category: 'الكل (عشوائي)',
+    spiesCount: 1,
+    rounds: 1,
+  };
+  const merged: RoomSettings = {
+    ...base,
+    ...(gameId === 'coup' && !('responseTimeoutSec' in base)
+      ? { responseTimeoutSec: null }
+      : {}),
+  };
+
+  const { error } = await supabase
+    .from('rooms')
+    .update({ game_id: gameId, settings: merged })
+    .eq('id', roomId);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
 }
 
 export async function returnRoomToLobby(

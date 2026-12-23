@@ -21,8 +21,10 @@ import {
   returnRoomToLobby,
   setStoredActiveRoom,
   subscribeToRoom,
+  switchRoomGame,
   togglePlayerReady,
   transferHost,
+  updateCoupRoomSettings,
   updateRoomSettings,
   type RoomPlayerRecord,
   type RoomRecord,
@@ -909,6 +911,7 @@ export function LiveRoomRoute({
     {reconnectingPill}
     <Lobby
       role={isHost ? 'host' : 'player'}
+      gameId={room.game_id === 'coup' ? 'coup' : 'spy'}
       roomId={room.id}
       roomCode={formattedCode}
       showInviteFriends={user.mode === 'google'}
@@ -921,6 +924,9 @@ export function LiveRoomRoute({
         category: room.settings?.category ?? 'الكل (عشوائي)',
         spiesCount: room.settings?.spiesCount ?? 1,
         questionRounds: room.settings?.rounds ?? 1,
+      }}
+      liveCoupSettings={{
+        responseTimeoutSec: room.settings?.responseTimeoutSec ?? null,
       }}
       onAddFriend={(targetId) => sendFriendRequest(targetId)}
       onToggleReady={(nextReady) => {
@@ -937,10 +943,25 @@ export function LiveRoomRoute({
             rounds: nextSettings.questionRounds,
           },
           players.length,
+          room.settings,
         );
         return res.error ? { ok: false, error: res.error.message } : { ok: true };
       }}
+      onSaveCoupSettings={async (nextCoup) => {
+        const res = await updateCoupRoomSettings(
+          room.id,
+          nextCoup.responseTimeoutSec,
+          room.settings,
+        );
+        return res.error ? { ok: false, error: res.error.message } : { ok: true };
+      }}
+      onSelectGame={(nextGame) =>
+        switchRoomGame(room.id, nextGame, room.settings)
+      }
       onStartGame={async () => {
+        if (room.game_id === 'coup') {
+          return { ok: false, error: 'لعبة الانقلاب قيد الإعداد (Slice 3)' };
+        }
         const res = await startSpyRound(room, players);
         return res.error ? { ok: false, error: res.error.message } : { ok: true };
       }}

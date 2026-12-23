@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../PrimaryCTA';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import {
+  formatCoupTimeoutLabel,
+  getCoupDeckSize,
+  type CoupResponseTimeoutSec,
+} from '../../lib/coupAssets';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
+import '../../styles/coup.css';
 
 export interface SpyGameSettings {
   category: string;
@@ -9,12 +15,19 @@ export interface SpyGameSettings {
   questionRounds: number;
 }
 
+export interface CoupGameSettings {
+  responseTimeoutSec: CoupResponseTimeoutSec;
+}
+
 export interface GameSettingsSheetProps {
   open: boolean;
+  gameId?: 'spy' | 'coup';
   playerCount: number;
   initialSettings: SpyGameSettings;
+  initialCoupSettings?: CoupGameSettings;
   onClose: () => void;
   onSave: (settings: SpyGameSettings) => void;
+  onSaveCoup?: (settings: CoupGameSettings) => void;
 }
 
 const SPY_CATEGORIES = [
@@ -26,23 +39,33 @@ const SPY_CATEGORIES = [
   'مشاهير',
 ];
 
+const COUP_TIMEOUT_OPTIONS: CoupResponseTimeoutSec[] = [null, 15, 20, 30];
+
 export function GameSettingsSheet({
   open,
+  gameId = 'spy',
   playerCount,
   initialSettings,
+  initialCoupSettings,
   onClose,
   onSave,
+  onSaveCoup,
 }: GameSettingsSheetProps) {
+  const isCoup = gameId === 'coup';
   const [category, setCategory] = useState(initialSettings.category);
   const [categories, setCategories] = useState<string[]>(SPY_CATEGORIES);
   const [spiesCount, setSpiesCount] = useState(initialSettings.spiesCount);
   const [questionRounds, setQuestionRounds] = useState(initialSettings.questionRounds);
+  const [responseTimeoutSec, setResponseTimeoutSec] = useState<CoupResponseTimeoutSec>(
+    initialCoupSettings?.responseTimeoutSec ?? null,
+  );
   const [isClosing, setIsClosing] = useState(false);
 
   const maxSpies = Math.max(1, Math.floor((playerCount - 1) / 2));
+  const previewDeckSize = getCoupDeckSize(playerCount);
 
   useEffect(() => {
-    if (!open || !isSupabaseConfigured || !supabase) return;
+    if (!open || isCoup || !isSupabaseConfigured || !supabase) return;
     let active = true;
     void supabase
       .from('categories')
@@ -60,7 +83,7 @@ export function GameSettingsSheet({
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, isCoup]);
 
   useEffect(() => {
     if (!open) return;
@@ -68,8 +91,9 @@ export function GameSettingsSheet({
     const clampedSpies = Math.min(Math.max(1, initialSettings.spiesCount), maxSpies);
     setSpiesCount(clampedSpies);
     setQuestionRounds(Math.max(clampedSpies, initialSettings.questionRounds));
+    setResponseTimeoutSec(initialCoupSettings?.responseTimeoutSec ?? null);
     setIsClosing(false);
-  }, [open, initialSettings, maxSpies]);
+  }, [open, initialSettings, initialCoupSettings, maxSpies]);
 
   useEffect(() => {
     if (!open) return;
@@ -104,7 +128,11 @@ export function GameSettingsSheet({
   };
 
   const handleSave = () => {
-    onSave({ category, spiesCount, questionRounds });
+    if (isCoup) {
+      onSaveCoup?.({ responseTimeoutSec });
+    } else {
+      onSave({ category, spiesCount, questionRounds });
+    }
     requestClose();
   };
 
@@ -116,7 +144,7 @@ export function GameSettingsSheet({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="إعدادات الجاسوس"
+      aria-label={isCoup ? 'إعدادات الانقلاب' : 'إعدادات الجاسوس'}
       dir="rtl"
     >
       <div className={`auth-sheet rim-card ${isClosing ? 'auth-sheet--closing' : ''}`}>
@@ -125,7 +153,7 @@ export function GameSettingsSheet({
         </div>
 
         <header className="overlay-header">
-          <h2 className="overlay-title">إعدادات الجاسوس</h2>
+          <h2 className="overlay-title">{isCoup ? 'إعدادات الانقلاب' : 'إعدادات الجاسوس'}</h2>
           <button
             type="button"
             className="auth-icon-btn rim-button"
@@ -136,89 +164,134 @@ export function GameSettingsSheet({
           </button>
         </header>
 
-        <div className="settings-section">
-          <p className="settings-label">التصنيف</p>
-          <div className="settings-chips" role="radiogroup" aria-label="اختر التصنيف">
-            {categories.map((cat) => {
-              const isSelected = cat === category;
-              return (
+        {isCoup ? (
+          <>
+            <div className="settings-section">
+              <p className="settings-label">مدة الرد (التحدي والصد)</p>
+              <p className="settings-stepper-hint" style={{ marginTop: -4 }}>
+                عند انتهاء الوقت يُمرَّر القرار تلقائياً حتى لا تتوقف الجولة
+              </p>
+              <div
+                className="coup-settings-chips"
+                role="radiogroup"
+                aria-label="مدة الرد"
+              >
+                {COUP_TIMEOUT_OPTIONS.map((opt) => {
+                  const isSelected = opt === responseTimeoutSec;
+                  return (
+                    <button
+                      key={opt === null ? 'none' : String(opt)}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      className={`coup-settings-chip ${
+                        isSelected ? 'coup-settings-chip--active rim-emerald' : 'rim-button'
+                      }`}
+                      onClick={() => setResponseTimeoutSec(opt)}
+                    >
+                      {formatCoupTimeoutLabel(opt)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="overlay-hairline" aria-hidden="true" />
+
+            <div className="coup-settings-deck-row">
+              <p className="coup-settings-deck-label">عدد الأوراق في الكومة</p>
+              <p className="coup-settings-deck-value">
+                تلقائي حسب عدد اللاعبين (<span dir="ltr">{previewDeckSize}</span>)
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="settings-section">
+              <p className="settings-label">التصنيف</p>
+              <div className="settings-chips" role="radiogroup" aria-label="اختر التصنيف">
+                {categories.map((cat) => {
+                  const isSelected = cat === category;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      className={`settings-chip ${isSelected ? 'settings-chip--active' : 'rim-subtle'}`}
+                      onClick={() => setCategory(cat)}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="overlay-hairline" aria-hidden="true" />
+
+            <div className="settings-stepper-row">
+              <div className="settings-stepper-info">
+                <p className="settings-stepper-title">عدد الجواسيس</p>
+                <p className="settings-stepper-hint">
+                  الحد الأقصى: نصف اللاعبين (عدد الجواسيس لا يتجاوز المواطنين)
+                </p>
+              </div>
+              <div className="settings-stepper" dir="ltr">
                 <button
-                  key={cat}
                   type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  className={`settings-chip ${isSelected ? 'settings-chip--active' : 'rim-subtle'}`}
-                  onClick={() => setCategory(cat)}
+                  className="settings-step-btn rim-button"
+                  onClick={() => handleSpiesChange(-1)}
+                  disabled={spiesCount <= 1}
+                  aria-label="تقليل عدد الجواسيس"
                 >
-                  {cat}
+                  −
                 </button>
-              );
-            })}
-          </div>
-        </div>
+                <span className="settings-step-value">{spiesCount}</span>
+                <button
+                  type="button"
+                  className={`settings-step-btn ${spiesCount < maxSpies ? 'settings-step-btn--emerald rim-emerald' : 'rim-button'}`}
+                  onClick={() => handleSpiesChange(1)}
+                  disabled={spiesCount >= maxSpies}
+                  aria-label="زيادة عدد الجواسيس"
+                >
+                  +
+                </button>
+              </div>
+            </div>
 
-        <div className="overlay-hairline" aria-hidden="true" />
+            <div className="overlay-hairline" aria-hidden="true" />
 
-        <div className="settings-stepper-row">
-          <div className="settings-stepper-info">
-            <p className="settings-stepper-title">عدد الجواسيس</p>
-            <p className="settings-stepper-hint">
-              الحد الأقصى: نصف اللاعبين (عدد الجواسيس لا يتجاوز المواطنين)
-            </p>
-          </div>
-          <div className="settings-stepper" dir="ltr">
-            <button
-              type="button"
-              className="settings-step-btn rim-button"
-              onClick={() => handleSpiesChange(-1)}
-              disabled={spiesCount <= 1}
-              aria-label="تقليل عدد الجواسيس"
-            >
-              −
-            </button>
-            <span className="settings-step-value">{spiesCount}</span>
-            <button
-              type="button"
-              className={`settings-step-btn ${spiesCount < maxSpies ? 'settings-step-btn--emerald rim-emerald' : 'rim-button'}`}
-              onClick={() => handleSpiesChange(1)}
-              disabled={spiesCount >= maxSpies}
-              aria-label="زيادة عدد الجواسيس"
-            >
-              +
-            </button>
-          </div>
-        </div>
-
-        <div className="overlay-hairline" aria-hidden="true" />
-
-        <div className="settings-stepper-row">
-          <div className="settings-stepper-info">
-            <p className="settings-stepper-title">عدد جولات الأسئلة</p>
-            <p className="settings-stepper-hint">
-              الحد الأدنى = عدد الجواسيس (يمكنك الزيادة)
-            </p>
-          </div>
-          <div className="settings-stepper" dir="ltr">
-            <button
-              type="button"
-              className="settings-step-btn rim-button"
-              onClick={() => handleRoundsChange(-1)}
-              disabled={questionRounds <= spiesCount}
-              aria-label="تقليل عدد جولات الأسئلة"
-            >
-              −
-            </button>
-            <span className="settings-step-value">{questionRounds}</span>
-            <button
-              type="button"
-              className="settings-step-btn settings-step-btn--emerald rim-emerald"
-              onClick={() => handleRoundsChange(1)}
-              aria-label="زيادة عدد جولات الأسئلة"
-            >
-              +
-            </button>
-          </div>
-        </div>
+            <div className="settings-stepper-row">
+              <div className="settings-stepper-info">
+                <p className="settings-stepper-title">عدد جولات الأسئلة</p>
+                <p className="settings-stepper-hint">
+                  الحد الأدنى = عدد الجواسيس (يمكنك الزيادة)
+                </p>
+              </div>
+              <div className="settings-stepper" dir="ltr">
+                <button
+                  type="button"
+                  className="settings-step-btn rim-button"
+                  onClick={() => handleRoundsChange(-1)}
+                  disabled={questionRounds <= spiesCount}
+                  aria-label="تقليل عدد جولات الأسئلة"
+                >
+                  −
+                </button>
+                <span className="settings-step-value">{questionRounds}</span>
+                <button
+                  type="button"
+                  className="settings-step-btn settings-step-btn--emerald rim-emerald"
+                  onClick={() => handleRoundsChange(1)}
+                  aria-label="زيادة عدد جولات الأسئلة"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </>
+        )}
 
         <PrimaryCTA
           label="حفظ التغييرات"

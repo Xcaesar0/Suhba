@@ -5,10 +5,12 @@ import captainCardImg from '../assets/images/coup-captain.png';
 import ambassadorCardImg from '../assets/images/coup-ambassador.png';
 import contessaCardImg from '../assets/images/coup-contessa.png';
 import deckStackImg from '../assets/images/coup-deck-stack.png';
+import heroBannerImg from '../assets/images/coup-hero.png';
 import coinIconSvg from '../assets/icons/coup-coin.svg';
 
 export type CoupRole = 'duke' | 'assassin' | 'captain' | 'ambassador' | 'contessa';
 export type CoupCardFace = CoupRole | 'back';
+export type CoupResponseTimeoutSec = null | 15 | 20 | 30;
 
 export const COUP_ROLE_LABELS: Record<CoupRole, string> = {
   duke: 'الدوق',
@@ -28,7 +30,22 @@ export const COUP_CARD_IMAGES: Record<CoupCardFace, string> = {
 };
 
 export const COUP_DECK_STACK_IMAGE = deckStackImg;
+export const COUP_HERO_IMAGE = heroBannerImg;
 export const COUP_COIN_ICON = coinIconSvg;
+
+export function getCoupDeckSize(playerCount: number): number {
+  const safe = Math.max(2, playerCount);
+  if (safe <= 6) return 15;
+  if (safe <= 8) return 20;
+  return 25;
+}
+
+export function formatCoupTimeoutLabel(timeoutSec: CoupResponseTimeoutSec | undefined): string {
+  if (timeoutSec === 15 || timeoutSec === 20 || timeoutSec === 30) {
+    return `${timeoutSec} ثانية`;
+  }
+  return 'بدون مؤقت';
+}
 
 /**
  * Exact Figma 142:8 (Coup / Card) framing offsets so each 1664×2496 PNG
