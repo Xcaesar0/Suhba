@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Toast } from '../components/Toast';
+import { PlayerAvatarImg } from '../components/PlayerAvatarImg';
 import { useToast } from '../hooks/useToast';
 import { playCue } from '../lib/feedback';
 import {
@@ -116,16 +117,12 @@ export function Notifications({
                 item.kind === 'room_invite' ? 'notif-avatar--invite' : 'notif-avatar--friend'
               } rim-emerald`}
             >
-              {item.avatarUrl ? (
-                <img
-                  src={item.avatarUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="notif-avatar__img"
-                />
-              ) : (
-                <span className="notif-avatar__letter">{item.initial}</span>
-              )}
+              <PlayerAvatarImg
+                src={item.avatarUrl}
+                alt=""
+                className="notif-avatar__img"
+                fallback={<span className="notif-avatar__letter">{item.initial}</span>}
+              />
               {item.kind === 'room_invite' && (
                 <span className="notif-mini-badge" aria-hidden="true">
                   <img src={gamepadMiniIcon} alt="" width={10} height={10} />
@@ -209,16 +206,12 @@ export function Notifications({
             </span>
           ) : (
             <span className="notif-row__avatar rim-subtle" aria-hidden="true">
-              {item.avatarUrl ? (
-                <img
-                  src={item.avatarUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="notif-avatar__img"
-                />
-              ) : (
-                <span>{item.initial}</span>
-              )}
+              <PlayerAvatarImg
+                src={item.avatarUrl}
+                alt=""
+                className="notif-avatar__img"
+                fallback={<span>{item.initial}</span>}
+              />
             </span>
           )}
 

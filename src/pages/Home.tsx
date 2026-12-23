@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
+import { PlayerAvatarImg } from '../components/PlayerAvatarImg';
 import bellIcon from '../assets/icons/bell.svg';
 import bellOffIcon from '../assets/icons/bell-off.svg';
 import coinIcon from '../assets/icons/coin.svg';
@@ -197,16 +198,11 @@ export function Home({
             aria-label="تسجيل الدخول أو عرض الحساب"
           >
             <span className="home-avatar" aria-hidden="true">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                />
-              ) : (
-                <img src={userIcon} alt="" width={24} height={24} />
-              )}
+              <PlayerAvatarImg
+                src={avatarUrl}
+                alt=""
+                fallback={<img src={userIcon} alt="" width={24} height={24} />}
+              />
             </span>
             <span className="home-user-info">
               <span className="home-username">{username}</span>
@@ -306,16 +302,12 @@ export function Home({
                                   className={`home-notif-row__avatar ${!item.isRead ? 'home-notif-row__avatar--unread' : ''}`}
                                   aria-hidden="true"
                                 >
-                                  {item.avatarUrl ? (
-                                    <img
-                                      src={item.avatarUrl}
-                                      alt=""
-                                      referrerPolicy="no-referrer"
-                                      className="notif-avatar__img"
-                                    />
-                                  ) : (
-                                    <span>{item.initial}</span>
-                                  )}
+                                  <PlayerAvatarImg
+                                    src={item.avatarUrl}
+                                    alt=""
+                                    className="notif-avatar__img"
+                                    fallback={<span>{item.initial}</span>}
+                                  />
                                 </span>
 
                                 <span className="home-notif-row__copy">

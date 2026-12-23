@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { PlayerAvatarImg } from '../PlayerAvatarImg';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import chevronLeftIcon from '../../assets/icons/chevron-left-rtl.svg';
 import uploadImageIcon from '../../assets/icons/upload-image.svg';
@@ -80,18 +81,17 @@ export function EditPhotoSheet({
           className={`photo-sheet__avatar-ring ${isGuest ? 'rim-subtle' : 'photo-sheet__avatar-ring--emerald'}`}
         >
           <div className={`photo-sheet__avatar ${isGuest ? 'photo-sheet__avatar--guest' : ''}`}>
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt=""
-                referrerPolicy="no-referrer"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-              />
-            ) : isGuest ? (
-              <img src={userIcon} alt="" width={30} height={30} aria-hidden="true" />
-            ) : (
-              <span className="photo-sheet__avatar-letter">{initial}</span>
-            )}
+            <PlayerAvatarImg
+              src={avatarUrl}
+              alt=""
+              fallback={
+                isGuest ? (
+                  <img src={userIcon} alt="" width={30} height={30} aria-hidden="true" />
+                ) : (
+                  <span className="photo-sheet__avatar-letter">{initial}</span>
+                )
+              }
+            />
           </div>
         </div>
 

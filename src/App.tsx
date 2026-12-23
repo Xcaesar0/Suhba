@@ -413,11 +413,15 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Sync Supabase auth session into React state & suhbav1_auth_user
+  // Sync Supabase auth session into React state & suhbav1_auth_user,
+  // hydrating avatarUrl (including null) and display_name from public.profiles
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
-    const mapSupabaseUser = (u: {
+    let active = true;
+    let hydrationSeq = 0;
+
+    const mapBaseSupabaseUser = (u: {
       id: string;
       is_anonymous?: boolean;
       email?: string | null;
@@ -430,7 +434,9 @@ export default function App() {
         (typeof meta.name === 'string' && meta.name) ||
         (u.email ? u.email.split('@')[0] : 'لاعب');
       const avatarUrl =
-        typeof meta.avatar_url === 'string' ? meta.avatar_url : null;
+        (typeof meta.avatar_url === 'string' && meta.avatar_url) ||
+        (typeof meta.picture === 'string' && meta.picture) ||
+        null;
       return {
         id: u.id,
         name,
@@ -439,31 +445,72 @@ export default function App() {
       };
     };
 
+    const persistUser = (nextUser: AuthUser) => {
+      setUser(nextUser);
+      try {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
+      } catch {
+        // ignore
+      }
+    };
+
+    const hydrateSupabaseUser = async (u: {
+      id: string;
+      is_anonymous?: boolean;
+      email?: string | null;
+      user_metadata?: Record<string, unknown>;
+    }) => {
+      const seq = ++hydrationSeq;
+      const base = mapBaseSupabaseUser(u);
+
+      try {
+        const { data: profile, error } = await supabase!
+          .from('profiles')
+          .select('display_name, avatar_url')
+          .eq('id', u.id)
+          .maybeSingle();
+
+        if (!active || seq !== hydrationSeq) return;
+
+        if (!error && profile) {
+          const profileName =
+            typeof profile.display_name === 'string' && profile.display_name.trim()
+              ? profile.display_name.trim()
+              : base.name;
+          persistUser({
+            ...base,
+            name: profileName,
+            // Treat profiles.avatar_url (including explicit null) as single source of truth
+            avatarUrl: profile.avatar_url ?? null,
+          });
+          return;
+        }
+      } catch {
+        // fall through to base metadata fallback
+      }
+
+      if (!active || seq !== hydrationSeq) return;
+      persistUser(base);
+    };
+
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session?.user) {
-        const mapped = mapSupabaseUser(data.session.user);
-        setUser(mapped);
-        try {
-          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mapped));
-        } catch {
-          // ignore
-        }
+        void hydrateSupabaseUser(data.session.user);
       }
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        hydrationSeq += 1;
+        return;
+      }
       if (session?.user) {
-        const mapped = mapSupabaseUser(session.user);
-        setUser(mapped);
-        try {
-          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mapped));
-        } catch {
-          // ignore
-        }
+        void hydrateSupabaseUser(session.user);
       }
     });
 
     return () => {
+      active = false;
       sub.subscription.unsubscribe();
     };
   }, []);
@@ -485,12 +532,28 @@ export default function App() {
         );
         if (roomActionSeqRef.current !== seq) return;
         if (room) {
+          let handoffAvatarUrl: string | null = activeUser.avatarUrl ?? null;
+          if (supabase) {
+            try {
+              const { data: profileRow, error: profileErr } = await supabase
+                .from('profiles')
+                .select('avatar_url')
+                .eq('id', activeUser.id)
+                .maybeSingle();
+              if (!profileErr && profileRow && 'avatar_url' in profileRow) {
+                handoffAvatarUrl = (profileRow.avatar_url as string | null) ?? null;
+              }
+            } catch {
+              // keep hydrated activeUser.avatarUrl
+            }
+          }
+          if (roomActionSeqRef.current !== seq) return;
           const initialHostPlayer: RoomPlayerRecord = {
             id: `handoff_${room.id}_${activeUser.id}`,
             room_id: room.id,
             user_id: activeUser.id,
             display_name: activeUser.name.trim() || 'لاعب',
-            avatar_url: activeUser.avatarUrl ?? null,
+            avatar_url: handoffAvatarUrl,
             is_host: true,
             is_ready: true,
             joined_at: new Date().toISOString(),
@@ -650,10 +713,14 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    void unsubscribeFromWebPush().finally(() => {
-      setUser(null);
-      void supabaseSignOut();
-    });
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setUser(null);
+    void unsubscribeFromWebPush();
+    void supabaseSignOut();
   };
 
   // Live Supabase room routing whenever ?code=XXXXXX is present on lobby/spy routes

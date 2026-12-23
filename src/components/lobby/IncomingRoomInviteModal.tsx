@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { PrimaryCTA } from '../PrimaryCTA';
+import { PlayerAvatarImg } from '../PlayerAvatarImg';
 import { formatRoomCode } from '../../lib/rooms';
 import spyIllustration from '../../assets/images/spy-illustration.png';
 
@@ -71,16 +72,12 @@ export function IncomingRoomInviteModal({
         <div className="incoming-invite__header">
           <div className="incoming-invite__avatar-ring rim-emerald">
             <div className="incoming-invite__avatar">
-              {inviterAvatarUrl ? (
-                <img
-                  src={inviterAvatarUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="incoming-invite__avatar-img"
-                />
-              ) : (
-                <span className="incoming-invite__avatar-initial">{initial}</span>
-              )}
+              <PlayerAvatarImg
+                src={inviterAvatarUrl}
+                alt=""
+                className="incoming-invite__avatar-img"
+                fallback={<span className="incoming-invite__avatar-initial">{initial}</span>}
+              />
             </div>
             <span className="incoming-invite__online-dot" aria-hidden="true" />
           </div>

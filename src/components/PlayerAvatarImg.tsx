@@ -4,6 +4,7 @@ export interface PlayerAvatarImgProps {
   src?: string | null;
   alt: string;
   fallback: ReactNode;
+  className?: string;
   style?: CSSProperties;
 }
 
@@ -11,6 +12,7 @@ export function PlayerAvatarImg({
   src,
   alt,
   fallback,
+  className,
   style,
 }: PlayerAvatarImgProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -26,14 +28,19 @@ export function PlayerAvatarImg({
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailedSrc(cleanSrc)}
-      style={{
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-        borderRadius: '50%',
-        display: 'block',
-        ...style,
-      }}
+      className={className}
+      style={
+        className
+          ? style
+          : {
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              borderRadius: '50%',
+              display: 'block',
+              ...style,
+            }
+      }
     />
   );
 }

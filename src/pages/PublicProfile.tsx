@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
+import { PlayerAvatarImg } from '../components/PlayerAvatarImg';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
@@ -258,16 +259,11 @@ export function PublicProfile({
           <section className="profile-hero">
             <div className="profile-avatar-ring profile-avatar-ring--signed">
               <div className="profile-avatar profile-avatar--signed">
-                {liveData?.avatarUrl ? (
-                  <img
-                    src={liveData.avatarUrl}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                  />
-                ) : (
-                  <span className="profile-avatar__letter">{displayInitial}</span>
-                )}
+                <PlayerAvatarImg
+                  src={liveData?.avatarUrl}
+                  alt=""
+                  fallback={<span className="profile-avatar__letter">{displayInitial}</span>}
+                />
               </div>
               {displayOnline && (
                 <span className="public-online-ring-dot" aria-hidden="true" />

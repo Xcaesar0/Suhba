@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
+import { PlayerAvatarImg } from '../components/PlayerAvatarImg';
 import { EditPhotoSheet } from '../components/profile/EditPhotoSheet';
 import { IosInstallSheet } from '../components/IosInstallSheet';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
@@ -141,7 +142,7 @@ export function Profile({
 
   const isLiveProfile = isSupabaseConfigured && Boolean(user?.id);
   const displayName = profileStats?.displayName?.trim() || user?.name?.trim() || 'زائر';
-  const avatarUrl = profileStats?.avatarUrl ?? user?.avatarUrl ?? null;
+  const avatarUrl = profileStats ? profileStats.avatarUrl : (user?.avatarUrl ?? null);
   const initial = displayName.charAt(0);
   const userId = profileStats?.friendCode || (user?.id ? user.id.replace(/-/g, '').slice(0, 6).toUpperCase() : '492081');
   const gamesPlayedValue = profileStats ? profileStats.gamesPlayed : isLiveProfile ? 0 : 24;
@@ -393,18 +394,17 @@ export function Profile({
                 aria-label="تغيير الصورة"
               >
                 <div className={`profile-avatar ${isGoogleVerified ? 'profile-avatar--signed' : ''}`}>
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                    />
-                  ) : isGoogleVerified ? (
-                    <span className="profile-avatar__letter">{initial}</span>
-                  ) : (
-                    <img src={userIcon} alt="" width={34} height={34} aria-hidden="true" />
-                  )}
+                  <PlayerAvatarImg
+                    src={avatarUrl}
+                    alt=""
+                    fallback={
+                      isGoogleVerified ? (
+                        <span className="profile-avatar__letter">{initial}</span>
+                      ) : (
+                        <img src={userIcon} alt="" width={34} height={34} aria-hidden="true" />
+                      )
+                    }
+                  />
                 </div>
               </button>
 
