@@ -33,10 +33,14 @@ async function pickRandomSecretWord(selectedCategory: string): Promise<{
     selectedCategory === 'الكل (عشوائي)' ||
     selectedCategory === 'عشوائي';
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('words')
     .select('word_ar, categories(name_ar)')
     .eq('is_active', true);
+
+  if (error) {
+    throw new Error('تعذر جلب كلمات اللعبة، حاول مرة أخرى');
+  }
 
   const rows = ((data as WordWithCategory[]) ?? [])
     .map((row) => {
@@ -53,10 +57,7 @@ async function pickRandomSecretWord(selectedCategory: string): Promise<{
     );
 
   if (rows.length === 0) {
-    return {
-      categoryName: isRandomAll ? 'مشاهير' : selectedCategory,
-      secretWord: 'محمد صلاح',
-    };
+    throw new Error('لا توجد كلمات متاحة في هذا التصنيف حالياً');
   }
 
   const chosen = rows[Math.floor(Math.random() * rows.length)];
@@ -85,9 +86,20 @@ export async function startSpyRound(
   const spiesCount = Math.min(Math.max(1, room.settings?.spiesCount ?? 1), maxSpies);
   const totalQuestionRounds = Math.max(spiesCount, room.settings?.rounds ?? 1);
 
-  const { categoryName, secretWord } = await pickRandomSecretWord(
-    room.settings?.category ?? 'الكل (عشوائي)',
-  );
+  let categoryName: string;
+  let secretWord: string;
+  try {
+    const picked = await pickRandomSecretWord(
+      room.settings?.category ?? 'الكل (عشوائي)',
+    );
+    categoryName = picked.categoryName;
+    secretWord = picked.secretWord;
+  } catch (err) {
+    return {
+      round: null,
+      error: err instanceof Error ? err : new Error('لا توجد كلمات متاحة في هذا التصنيف حالياً'),
+    };
+  }
 
   const shuffledPlayers = shuffle(players);
   const spyIds = shuffledPlayers.slice(0, spiesCount).map((p) => p.user_id);

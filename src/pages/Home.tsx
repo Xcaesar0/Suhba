@@ -13,9 +13,19 @@ import spyIllustration from '../assets/images/spy-illustration.png';
 import footerAmbientGlow from '../assets/images/footer-ambient-glow.svg';
 import footerSheen from '../assets/images/footer-sheen.svg';
 
+export interface HomeNotificationItem {
+  id: string;
+  kind: 'room_invite' | 'friend_request';
+  title: string;
+  subtitle: string;
+  roomCode?: string;
+}
+
 export interface HomeProps {
   username?: string;
   avatarUrl?: string | null;
+  notifications?: HomeNotificationItem[];
+  onSelectNotification?: (item: HomeNotificationItem) => void;
   onOpenAuth?: () => void;
   onOpenNotifications?: () => void;
   onOpenGuide?: (gameId: string) => void;
@@ -53,6 +63,8 @@ const GAMES: GameSlide[] = [
 export function Home({
   username = 'زائر',
   avatarUrl,
+  notifications = [],
+  onSelectNotification,
   onOpenAuth,
   onOpenNotifications,
   onOpenGuide,
@@ -212,8 +224,24 @@ export function Home({
                 }}
                 aria-expanded={notificationsOpen}
                 aria-label="الإشعارات"
+                style={{ position: 'relative' }}
               >
                 <img src={bellIcon} alt="" width={20} height={20} aria-hidden="true" />
+                {notifications.length > 0 && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: 7,
+                      right: 7,
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: '#34d399',
+                      boxShadow: '0 0 8px rgba(52, 211, 153, 0.85)',
+                    }}
+                  />
+                )}
               </button>
 
               {notificationsOpen && (
@@ -224,17 +252,66 @@ export function Home({
                 >
                   <div className="home-notif-popover__head">
                     <span className="home-notif-popover__title">الإشعارات</span>
-                    <span className="home-notif-popover__badge rim-emerald">قريباً</span>
+                    {notifications.length > 0 && (
+                      <span className="home-notif-popover__badge rim-emerald">
+                        {notifications.length}
+                      </span>
+                    )}
                   </div>
-                  <div className="home-notif-popover__body">
-                    <span className="home-notif-popover__icon rim-emerald" aria-hidden="true">
-                      <img src={bellOffIcon} alt="" width={22} height={22} />
-                    </span>
-                    <p className="home-notif-popover__empty">لا توجد إشعارات حالياً</p>
-                    <p className="home-notif-popover__hint">
-                      ستظهر هنا دعوات الغرف وطلبات الصداقة وآخر تحديثات صحبة.
-                    </p>
-                  </div>
+                  {notifications.length === 0 ? (
+                    <div className="home-notif-popover__body">
+                      <span className="home-notif-popover__icon rim-emerald" aria-hidden="true">
+                        <img src={bellOffIcon} alt="" width={22} height={22} />
+                      </span>
+                      <p className="home-notif-popover__empty">لا توجد إشعارات حالياً</p>
+                      <p className="home-notif-popover__hint">
+                        ستظهر هنا دعوات الغرف وطلبات الصداقة الجديدة.
+                      </p>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        padding: '10px 12px 12px',
+                        maxHeight: 280,
+                        overflowY: 'auto',
+                      }}
+                    >
+                      {notifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={item.kind === 'room_invite' ? 'rim-emerald' : 'rim-subtle'}
+                          onClick={() => {
+                            setNotificationsOpen(false);
+                            onSelectNotification?.(item);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '10px 12px',
+                            borderRadius: 12,
+                            background:
+                              item.kind === 'room_invite'
+                                ? 'rgba(16, 185, 129, 0.1)'
+                                : 'rgba(255, 255, 255, 0.04)',
+                            textAlign: 'right',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 2,
+                          }}
+                        >
+                          <span style={{ color: '#f5f5f5', fontSize: 12.5, fontWeight: 700 }}>
+                            {item.title}
+                          </span>
+                          <span style={{ color: '#9ca3af', fontSize: 11 }}>
+                            {item.subtitle}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

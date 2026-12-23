@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../PrimaryCTA';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 
 export interface SpyGameSettings {
@@ -33,11 +34,33 @@ export function GameSettingsSheet({
   onSave,
 }: GameSettingsSheetProps) {
   const [category, setCategory] = useState(initialSettings.category);
+  const [categories, setCategories] = useState<string[]>(SPY_CATEGORIES);
   const [spiesCount, setSpiesCount] = useState(initialSettings.spiesCount);
   const [questionRounds, setQuestionRounds] = useState(initialSettings.questionRounds);
   const [isClosing, setIsClosing] = useState(false);
 
   const maxSpies = Math.max(1, Math.floor((playerCount - 1) / 2));
+
+  useEffect(() => {
+    if (!open || !isSupabaseConfigured || !supabase) return;
+    let active = true;
+    void supabase
+      .from('categories')
+      .select('name_ar')
+      .eq('is_active', true)
+      .then(({ data }) => {
+        if (!active || !data || data.length === 0) return;
+        const dbNames = data
+          .map((row: { name_ar?: string | null }) => (row.name_ar ?? '').trim())
+          .filter(Boolean);
+        if (dbNames.length === 0) return;
+        const unique = Array.from(new Set(dbNames));
+        setCategories(['الكل (عشوائي)', ...unique]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,7 +139,7 @@ export function GameSettingsSheet({
         <div className="settings-section">
           <p className="settings-label">التصنيف</p>
           <div className="settings-chips" role="radiogroup" aria-label="اختر التصنيف">
-            {SPY_CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const isSelected = cat === category;
               return (
                 <button

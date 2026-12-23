@@ -21,6 +21,8 @@ import {
   subscribeToFriendships,
 } from '../lib/social';
 import {
+  HAPTICS_KEY,
+  SOUND_KEY,
   isNotifInvitesEnabled,
   isNotifUpdatesEnabled,
   setNotifInvitesEnabled,
@@ -52,9 +54,6 @@ import perkStatsIcon from '../assets/icons/perk-stats.svg';
 import perkFriendsIcon from '../assets/icons/perk-friends.svg';
 import perkIdIcon from '../assets/icons/perk-id.svg';
 import logoutRtlIcon from '../assets/icons/logout-rtl.svg';
-
-const SOUND_KEY = 'suhbav1_sound_enabled';
-const HAPTICS_KEY = 'suhbav1_haptics_enabled';
 
 function readBoolPref(key: string, fallback: boolean): boolean {
   try {

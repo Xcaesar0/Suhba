@@ -11,11 +11,13 @@ import {
 } from './components/lobby/LobbyStatusScreen';
 import { IncomingRoomInviteModal } from './components/lobby/IncomingRoomInviteModal';
 import {
+  fetchFriendsAndRequests,
   respondToRoomInvite,
+  subscribeToFriendships,
   subscribeToIncomingRoomInvites,
   type RoomInviteRecord,
 } from './lib/social';
-import { Home } from './pages/Home';
+import { Home, type HomeNotificationItem } from './pages/Home';
 import { Games } from './pages/Games';
 import { Shop } from './pages/Shop';
 import { Profile } from './pages/Profile';
@@ -203,6 +205,7 @@ export default function App() {
     inviterAvatarUrl: string | null;
   } | null>(null);
   const [acceptingInvite, setAcceptingInvite] = useState(false);
+  const [homeNotifications, setHomeNotifications] = useState<HomeNotificationItem[]>([]);
   const roomActionSeqRef = useRef(0);
 
   useEffect(() => {
@@ -252,6 +255,67 @@ export default function App() {
     };
   }, [user?.id, user?.mode]);
 
+  // Load real pending notifications (room invites + friend requests) for Google-verified users
+  const refreshHomeNotifications = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
+      setHomeNotifications([]);
+      return;
+    }
+
+    const userId = user.id;
+    const nowIso = new Date().toISOString();
+    const [invitesRes, socialRes] = await Promise.all([
+      supabase
+        .from('room_invites')
+        .select('id, room_code, category_name, player_count, inviter_id, expires_at')
+        .eq('invitee_id', userId)
+        .eq('status', 'pending')
+        .gt('expires_at', nowIso)
+        .order('created_at', { ascending: false })
+        .limit(10),
+      fetchFriendsAndRequests(userId),
+    ]);
+
+    const items: HomeNotificationItem[] = [];
+    for (const inv of (invitesRes.data ?? []) as Array<{
+      id: string;
+      room_code: string;
+      category_name: string | null;
+      player_count: number;
+    }>) {
+      items.push({
+        id: `inv_${inv.id}`,
+        kind: 'room_invite',
+        title: 'دعوة إلى غرفة الجاسوس',
+        subtitle: `${inv.category_name || 'عشوائي'} • رمز ${inv.room_code}`,
+        roomCode: inv.room_code,
+      });
+    }
+    for (const req of socialRes.incomingRequests) {
+      items.push({
+        id: `fr_${req.friendshipId}`,
+        kind: 'friend_request',
+        title: `طلب صداقة من ${req.profile.display_name || 'لاعب'}`,
+        subtitle: 'اضغط للعرض والقبول',
+      });
+    }
+    setHomeNotifications(items);
+  }, [user?.id, user?.mode]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
+      setHomeNotifications([]);
+      return;
+    }
+    void refreshHomeNotifications();
+    const unsubFriends = subscribeToFriendships(user.id, () => {
+      void refreshHomeNotifications();
+    });
+    return () => {
+      unsubFriends();
+    };
+  }, [user?.id, user?.mode, refreshHomeNotifications]);
+
   // Global Realtime listener for incoming in-app room invites (Google-verified only)
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
@@ -260,6 +324,7 @@ export default function App() {
 
     const userId = user.id;
     const unsub = subscribeToIncomingRoomInvites(userId, (invite) => {
+      void refreshHomeNotifications();
       const currentCode = new URLSearchParams(window.location.search).get('code');
       if (currentCode && normalizeRoomCode(currentCode) === normalizeRoomCode(invite.room_code)) {
         return;
@@ -283,7 +348,7 @@ export default function App() {
     });
 
     return unsub;
-  }, [user?.id, user?.mode]);
+  }, [user?.id, user?.mode, refreshHomeNotifications]);
   const [pendingAction, setPendingAction] = useState<
     | { type: 'create'; gameId: string }
     | { type: 'join'; code: string }
@@ -516,11 +581,11 @@ export default function App() {
     if (tab === 'profile') navigate('/profile');
   };
 
-  if (pathname === '/__dev/components') {
+  if (import.meta.env.DEV && pathname === '/__dev/components') {
     return <ComponentsPreview />;
   }
 
-  if (pathname === '/lobby/status') {
+  if (import.meta.env.DEV && pathname === '/lobby/status') {
     const params = new URLSearchParams(search);
     const rawMode = params.get('mode');
     const mode: LobbyStatusMode =
@@ -537,7 +602,7 @@ export default function App() {
     );
   }
 
-  if (pathname === '/lobby/invite-preview') {
+  if (import.meta.env.DEV && pathname === '/lobby/invite-preview') {
     return (
       <div style={{ minHeight: '100dvh', background: '#000000' }}>
         <IncomingRoomInviteModal
@@ -888,6 +953,14 @@ export default function App() {
           <Home
             username={user?.name ?? 'زائر'}
             avatarUrl={user?.avatarUrl}
+            notifications={user?.mode === 'google' ? homeNotifications : []}
+            onSelectNotification={(item) => {
+              if (item.kind === 'room_invite' && item.roomCode && user) {
+                void executeJoinRoom(user, item.roomCode);
+              } else if (item.kind === 'friend_request') {
+                navigate('/profile/friends');
+              }
+            }}
             isBusy={roomActionPending}
             onOpenAuth={() => {
               if (user) {
@@ -897,7 +970,7 @@ export default function App() {
               }
             }}
             onOpenNotifications={() => {
-              // Notifications trigger stub
+              void refreshHomeNotifications();
             }}
             onOpenGuide={(gameId) => {
               if (gameId === 'spy') navigate('/games/spy');
