@@ -91,6 +91,9 @@ const PublicProfile = lazy(() =>
 const Notifications = lazy(() =>
   import('./pages/Notifications').then((m) => ({ default: m.Notifications })),
 );
+const CoupDevPreview = lazy(() =>
+  import('./pages/coup/CoupDevPreview').then((m) => ({ default: m.CoupDevPreview })),
+);
 
 const RouteFallback = (
   <div style={{ minHeight: '100dvh', backgroundColor: '#000000' }} />
@@ -660,6 +663,14 @@ export default function App() {
 
   if (import.meta.env.DEV && pathname === '/__dev/components') {
     return <ComponentsPreview />;
+  }
+
+  if (import.meta.env.DEV && pathname === '/__dev/coup') {
+    return (
+      <Suspense fallback={RouteFallback}>
+        <CoupDevPreview />
+      </Suspense>
+    );
   }
 
   if (import.meta.env.DEV && pathname === '/lobby/status') {

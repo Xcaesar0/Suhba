@@ -1,0 +1,822 @@
+/* ==========================================================================
+   Coup (الانقلاب) Slice 1 — Pure Reusable Primitives & Parametric Table
+   Pure #000000 OLED dark, Alexandria RTL, directional .rim-* rims only.
+   ========================================================================== */
+
+/* --- CoupCard --- */
+.coup-card {
+  position: relative;
+  display: inline-flex;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  background: #0b0d0c;
+  box-shadow:
+    0px 2px 12px 0px rgba(16, 185, 129, 0.1),
+    0px 10px 20px 0px rgba(0, 0, 0, 0.9);
+  padding: 0;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
+}
+
+.coup-card--sm {
+  width: 70px;
+  border-radius: 8px;
+}
+
+.coup-card--md {
+  width: 96px;
+  border-radius: 10px;
+}
+
+.coup-card--lg {
+  width: 120px;
+  border-radius: 12px;
+}
+
+.coup-card--interactive {
+  cursor: pointer;
+}
+
+.coup-card--interactive:active {
+  transform: scale(0.97);
+}
+
+.coup-card--selected {
+  transform: translateY(-4px);
+  box-shadow:
+    0px 0px 0px 1.5px rgba(52, 211, 153, 0.85),
+    0px 6px 20px 0px rgba(16, 185, 129, 0.35),
+    0px 12px 24px 0px rgba(0, 0, 0, 0.92);
+}
+
+.coup-card--revealed {
+  box-shadow:
+    0px 4px 16px 0px rgba(16, 185, 129, 0.22),
+    0px 10px 22px 0px rgba(0, 0, 0, 0.9);
+}
+
+.coup-card--dimmed {
+  opacity: 0.42;
+  filter: grayscale(0.65);
+}
+
+.coup-card__frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.coup-card__img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.coup-card__badge {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0px 3px 8px rgba(0, 0, 0, 0.85);
+}
+
+.coup-card__badge--emerald {
+  background: linear-gradient(180deg, #123c2c 0%, #091f17 100%);
+  color: #34d399;
+}
+
+.coup-card__badge--muted {
+  background: linear-gradient(180deg, #242424 0%, #121212 100%);
+  color: #c7ccc9;
+}
+
+/* --- CoupCoinBadge --- */
+.coup-coin-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  background: rgba(13, 13, 13, 0.92);
+  color: #fcd34d;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.coup-coin-badge--sm {
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.coup-coin-badge--md {
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.coup-coin-badge--lg {
+  gap: 8px;
+  padding: 9px 14px 9px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #212121 0%, #111111 100%);
+  box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.65);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.coup-coin-badge__text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1.1;
+}
+
+.coup-coin-badge__num {
+  font-variant-numeric: tabular-nums;
+}
+
+.coup-coin-badge__icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* --- CoupTable (Parametric 2-10 Player Oval Tabletop) --- */
+.coup-table {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  height: 368px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.coup-table__ambient {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 100%;
+  height: 300px;
+  transform: translate(-50%, -40%);
+  background: radial-gradient(
+    ellipse 62% 52% at 50% 50%,
+    rgba(16, 185, 129, 0.22) 0%,
+    rgba(6, 78, 59, 0.09) 48%,
+    rgba(0, 0, 0, 0) 78%
+  );
+  pointer-events: none;
+}
+
+.coup-table__oval-wrap {
+  position: absolute;
+  left: 50%;
+  top: 122px;
+  width: 336px;
+  height: 214px;
+  transform: translateX(-50%);
+}
+
+.coup-table__ground-shadow {
+  position: absolute;
+  inset: -6px -8px -14px -8px;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(0, 0, 0, 0.95) 55%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+.coup-table__rail {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  padding: 15px;
+  background: linear-gradient(180deg, #212523 0%, #111312 52%, #070808 100%);
+  box-shadow:
+    0px 18px 34px rgba(0, 0, 0, 0.92),
+    0px 4px 12px rgba(0, 0, 0, 0.8),
+    inset 0px 1.5px 1px rgba(255, 255, 255, 0.14),
+    inset 0px -3px 6px rgba(0, 0, 0, 0.9);
+}
+
+.coup-table__rail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.coup-table__felt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse 68% 64% at 50% 42%, #0b3324 0%, #051c13 58%, #020c08 100%);
+  box-shadow:
+    inset 0px 4px 14px rgba(0, 0, 0, 0.85),
+    inset 0px -2px 8px rgba(0, 0, 0, 0.7),
+    0px 0px 0px 1px rgba(52, 211, 153, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.coup-table__pinstripe {
+  position: absolute;
+  inset: 14px;
+  border-radius: 999px;
+  border: 1px dashed rgba(52, 211, 153, 0.16);
+  pointer-events: none;
+}
+
+.coup-table__watermark {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.coup-table__deck-cluster {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: -14px;
+}
+
+.coup-table__deck-btn {
+  position: relative;
+  width: 102px;
+  height: 98px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  filter: drop-shadow(2px 6px 5px rgba(0, 0, 0, 0.75));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.coup-table__deck-btn--interactive {
+  cursor: pointer;
+}
+
+.coup-table__deck-btn--interactive::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.42) 0%, rgba(16, 185, 129, 0) 70%);
+  z-index: -1;
+  animation: coupDeckPulse 1.8s ease-in-out infinite;
+}
+
+.coup-table__deck-btn--interactive:active {
+  transform: scale(0.96);
+}
+
+@keyframes coupDeckPulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.coup-table__deck-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.coup-table__deck-img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.coup-table__deck-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #242424 0%, #121212 100%);
+  box-shadow: 0px 3px 6px rgba(0, 0, 0, 0.75);
+  font-size: 11px;
+  font-weight: 700;
+  color: #f5f5f5;
+  line-height: 1;
+}
+
+.coup-table__log-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: rgba(4, 10, 8, 0.88);
+  color: #c7ccc9;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: 82%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Opponent Seats around the outer rail --- */
+.coup-seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.coup-seat--targetable {
+  cursor: pointer;
+}
+
+.coup-seat--targetable:active {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+.coup-seat--eliminated {
+  opacity: 0.42;
+}
+
+.coup-seat__avatar {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #292929 0%, #1a1a1a 52%, #0f0f0f 100%);
+  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f5f5f5;
+  font-size: 16px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.coup-seat--active .coup-seat__avatar {
+  background: linear-gradient(180deg, #24302b 0%, #141a17 100%);
+  box-shadow:
+    0px 0px 0px 1.5px rgba(52, 211, 153, 0.8),
+    0px 2px 10px rgba(16, 185, 129, 0.35);
+}
+
+.coup-seat--challenged .coup-seat__avatar {
+  background: linear-gradient(180deg, #3a1a1e 0%, #1c0c0e 100%);
+  box-shadow:
+    0px 0px 0px 1.5px rgba(248, 113, 113, 0.85),
+    0px 2px 10px rgba(248, 113, 113, 0.3);
+}
+
+.coup-seat--targetable .coup-seat__avatar {
+  box-shadow:
+    0px 0px 0px 1.5px rgba(52, 211, 153, 0.9),
+    0px 0px 14px rgba(16, 185, 129, 0.45);
+}
+
+.coup-seat--selected .coup-seat__avatar {
+  box-shadow:
+    0px 0px 0px 2px #34d399,
+    0px 0px 18px rgba(52, 211, 153, 0.65);
+}
+
+.coup-seat__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coup-seat__name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f5f5f5;
+  line-height: 1.15;
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.coup-seat__disconnect {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(60, 14, 18, 0.94);
+  color: #fca5a5;
+  font-size: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.coup-seat__pips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.coup-pip {
+  width: 13px;
+  height: 18px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.coup-pip--alive {
+  background: linear-gradient(180deg, #1c211f 0%, #0d0f0e 100%);
+}
+
+.coup-pip--lost {
+  background: linear-gradient(180deg, #4e181c 0%, #2a0c0e 100%);
+  color: #e06c75;
+  box-shadow: inset 0 0 0 1px rgba(248, 138, 146, 0.72);
+}
+
+/* Compact seat scaling for 7-10 total players (opponents.length >= 6) */
+.coup-table--compact {
+  height: 404px;
+}
+
+.coup-table--compact .coup-table__oval-wrap {
+  top: 192px;
+  width: 296px;
+  height: 184px;
+}
+
+.coup-table--compact .coup-seat {
+  gap: 2px;
+}
+
+.coup-table--compact .coup-seat__avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+
+.coup-table--compact .coup-seat__name {
+  font-size: 9.5px;
+  max-width: 50px;
+}
+
+.coup-table--compact .coup-coin-badge--sm {
+  padding: 1.5px 5px;
+  font-size: 9.5px;
+  gap: 3px;
+}
+
+.coup-table--compact .coup-coin-badge--sm .coup-coin-badge__icon {
+  width: 10px;
+  height: 10px;
+}
+
+.coup-table--compact .coup-pip {
+  width: 10px;
+  height: 14px;
+  font-size: 8.5px;
+  border-radius: 2.5px;
+}
+
+.coup-table--compact .coup-seat__pips {
+  gap: 3px;
+}
+
+/* Tablet scaling (768x1024) */
+@media (min-width: 640px) {
+  .coup-table {
+    max-width: 720px;
+    height: 496px;
+  }
+
+  .coup-table--compact {
+    height: 528px;
+  }
+
+  .coup-table__ambient {
+    height: 440px;
+  }
+
+  .coup-table__oval-wrap {
+    top: 158px;
+    width: 590px;
+    height: 310px;
+  }
+
+  .coup-table--compact .coup-table__oval-wrap {
+    top: 214px;
+    width: 556px;
+    height: 290px;
+  }
+
+  .coup-table__rail {
+    padding: 21px;
+  }
+
+  .coup-table__pinstripe {
+    inset: 18px;
+  }
+
+  .coup-table__deck-btn {
+    width: 146px;
+    height: 140px;
+  }
+
+  .coup-table__deck-badge {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+
+  .coup-table__log-pill {
+    bottom: 18px;
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+
+  .coup-seat__avatar {
+    width: 50px;
+    height: 50px;
+    font-size: 18px;
+  }
+
+  .coup-seat__name {
+    font-size: 12.5px;
+    max-width: 92px;
+  }
+
+  .coup-pip {
+    width: 16px;
+    height: 22px;
+    font-size: 11px;
+  }
+
+  .coup-table--compact .coup-seat__avatar {
+    width: 42px;
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .coup-table--compact .coup-seat__name {
+    font-size: 11px;
+    max-width: 76px;
+  }
+
+  .coup-table--compact .coup-pip {
+    width: 13px;
+    height: 18px;
+  }
+}
+
+/* --- CoupQuickCheatSheet & CoupRulesSheet (Bottom Sheets) --- */
+.coup-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.coup-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: #0d0d0d;
+  border-radius: 28px 28px 0 0;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  box-shadow:
+    0px -2px 22px 0px rgba(16, 185, 129, 0.14),
+    0px -6px 34px 0px rgba(0, 0, 0, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.coup-sheet__handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.24);
+  flex-shrink: 0;
+}
+
+.coup-sheet__header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coup-sheet__title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f5f5f5;
+  text-align: right;
+}
+
+.coup-sheet__close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #292929 0%, #141414 100%);
+  color: #e5e5e5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.coup-cheat__rows {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.coup-cheat__row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+}
+
+.coup-cheat__hairline {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.coup-cheat__role {
+  width: 96px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.coup-cheat__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.coup-cheat__role-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f5f5f5;
+}
+
+.coup-cheat__action {
+  flex: 1 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: #9c9c9c;
+  text-align: center;
+}
+
+.coup-cheat__block {
+  width: 96px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #34d399;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.coup-cheat__action.is-muted,
+.coup-cheat__block.is-muted {
+  color: #6c6c6c;
+}
+
+.coup-cheat__basic-strip {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #9c9c9c;
+  font-size: 10px;
+  font-weight: 500;
+  text-align: center;
+  white-space: normal;
+}
+
+.coup-rules-sheet__meta {
+  width: 100%;
+  margin: -4px 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #9c9c9c;
+  text-align: right;
+}
+
+.coup-rules-sheet__steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.coup-rules-sheet__step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.coup-rules-sheet__num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.coup-rules-sheet__step-title {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f5f5f5;
+}
+
+.coup-rules-sheet__step-desc {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: #a3a3a3;
+}
