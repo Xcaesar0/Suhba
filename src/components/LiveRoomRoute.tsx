@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AuthUser } from './AuthModal';
 import { Lobby, type LobbyPlayer } from '../pages/Lobby';
+import { LobbyStatusScreen } from './lobby/LobbyStatusScreen';
 import type { SideMenuPlayer } from './InGameSideMenu';
 import { SpyReveal } from '../pages/spy/SpyReveal';
 import { SpyQuestioning, type TurnPlayer } from '../pages/spy/SpyQuestioning';
@@ -100,6 +101,7 @@ export function LiveRoomRoute({
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [guestIds, setGuestIds] = useState<string[]>([]);
 
@@ -238,7 +240,7 @@ export function LiveRoomRoute({
       active = false;
       unsubscribe();
     };
-  }, [roomCode, user?.id]);
+  }, [roomCode, user?.id, retryTick]);
 
   // Keep URL aligned with authoritative room.status
   useEffect(() => {
@@ -391,39 +393,27 @@ export function LiveRoomRoute({
 
   if (loading) {
     return (
-      <div className="lobby-shell" dir="rtl">
-        <div
-          className="lobby-page"
-          style={{ alignItems: 'center', justifyContent: 'center', color: '#a1a1aa' }}
-        >
-          جارٍ الاتصال بالغرفة...
-        </div>
-      </div>
+      <LobbyStatusScreen
+        mode="joining"
+        roomCode={roomCode}
+        onCancel={() => onNavigate('/')}
+        onBackHome={() => onNavigate('/')}
+      />
     );
   }
 
   if (joinError || notFound || !room) {
     return (
-      <div className="lobby-shell" dir="rtl">
-        <div
-          className="lobby-page"
-          style={{ alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}
-        >
-          <p style={{ color: '#f4f4f5', fontSize: 18, fontWeight: 700 }}>
-            {joinError ? 'تعذر الانضمام إلى الغرفة' : 'لم يتم العثور على الغرفة'}
-          </p>
-          <p style={{ color: '#a1a1aa', fontSize: 14 }}>
-            {joinError || 'تأكد من صحة رمز الغرفة أو أنشئ غرفة جديدة.'}
-          </p>
-          <button
-            type="button"
-            className="results-secondary-btn rim-button"
-            onClick={() => onNavigate('/')}
-          >
-            العودة للرئيسية
-          </button>
-        </div>
-      </div>
+      <LobbyStatusScreen
+        mode="error"
+        roomCode={roomCode}
+        errorMessage={
+          joinError || 'تحقق من صحة رمز الغرفة أو من اتصالك بالإنترنت ثم حاول مجدداً.'
+        }
+        onRetry={() => setRetryTick((t) => t + 1)}
+        onBackHome={() => onNavigate('/')}
+        onCancel={() => onNavigate('/')}
+      />
     );
   }
 

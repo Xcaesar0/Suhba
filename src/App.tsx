@@ -1,10 +1,14 @@
-import { Suspense, lazy, startTransition, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { PrimaryCTA } from './components/PrimaryCTA';
 import { BottomNav, type BottomNavTab } from './components/BottomNav';
 import { InGameSideMenu } from './components/InGameSideMenu';
 import { HoldToViewPill } from './components/HoldToViewPill';
 import { Toast } from './components/Toast';
 import { AuthModal, type AuthUser } from './components/AuthModal';
+import {
+  LobbyStatusScreen,
+  type LobbyStatusMode,
+} from './components/lobby/LobbyStatusScreen';
 import { Home } from './pages/Home';
 import { Games } from './pages/Games';
 import { Shop } from './pages/Shop';
@@ -175,6 +179,11 @@ export default function App() {
   const [globalToast, setGlobalToast] = useState<string | null>(null);
   const [globalToastType, setGlobalToastType] = useState<'error' | 'success'>('error');
   const [roomActionPending, setRoomActionPending] = useState(false);
+  const [roomActionState, setRoomActionState] = useState<{
+    mode: 'creating' | 'joining';
+    code?: string;
+  } | null>(null);
+  const roomActionSeqRef = useRef(0);
 
   useEffect(() => {
     return initPwaInstallListeners(() => {
@@ -329,12 +338,15 @@ export default function App() {
         navigate('/lobby?role=host');
         return;
       }
+      const seq = ++roomActionSeqRef.current;
       setRoomActionPending(true);
+      setRoomActionState({ mode: 'creating' });
       try {
         const { room, error } = await createRoom(
           { id: activeUser.id, name: activeUser.name, avatarUrl: activeUser.avatarUrl },
           gameId,
         );
+        if (roomActionSeqRef.current !== seq) return;
         if (room) {
           navigate(`/lobby?code=${room.code}`);
         } else {
@@ -342,7 +354,10 @@ export default function App() {
           setGlobalToast(error?.message || 'تعذر إنشاء الغرفة، حاول مرة أخرى');
         }
       } finally {
-        setRoomActionPending(false);
+        if (roomActionSeqRef.current === seq) {
+          setRoomActionPending(false);
+          setRoomActionState(null);
+        }
       }
     },
     [navigate, roomActionPending],
@@ -356,13 +371,16 @@ export default function App() {
         navigate('/lobby?role=player');
         return;
       }
+      const seq = ++roomActionSeqRef.current;
       setRoomActionPending(true);
+      setRoomActionState({ mode: 'joining', code });
       try {
         const { room, error } = await joinRoomByCode(code, {
           id: activeUser.id,
           name: activeUser.name,
           avatarUrl: activeUser.avatarUrl,
         });
+        if (roomActionSeqRef.current !== seq) return;
         if (room) {
           navigate(`/lobby?code=${room.code}`);
         } else {
@@ -370,11 +388,21 @@ export default function App() {
           setGlobalToast(error?.message || 'تعذر الانضمام إلى الغرفة، حاول مرة أخرى');
         }
       } finally {
-        setRoomActionPending(false);
+        if (roomActionSeqRef.current === seq) {
+          setRoomActionPending(false);
+          setRoomActionState(null);
+        }
       }
     },
     [navigate, roomActionPending],
   );
+
+  const cancelPendingRoomAction = useCallback(() => {
+    roomActionSeqRef.current += 1;
+    setRoomActionPending(false);
+    setRoomActionState(null);
+    navigate('/');
+  }, [navigate]);
 
   // Support ?join=XXXXXX invite links (QR & shared links)
   useEffect(() => {
@@ -413,6 +441,34 @@ export default function App() {
 
   if (pathname === '/__dev/components') {
     return <ComponentsPreview />;
+  }
+
+  if (pathname === '/lobby/status') {
+    const params = new URLSearchParams(search);
+    const rawMode = params.get('mode');
+    const mode: LobbyStatusMode =
+      rawMode === 'joining' || rawMode === 'error' ? rawMode : 'creating';
+    const codeParam = params.get('code') ?? '482910';
+    return (
+      <LobbyStatusScreen
+        mode={mode}
+        roomCode={codeParam}
+        onCancel={() => navigate('/')}
+        onRetry={() => navigate(`/lobby/status?mode=joining&code=${codeParam}`)}
+        onBackHome={() => navigate('/')}
+      />
+    );
+  }
+
+  if (roomActionState) {
+    return (
+      <LobbyStatusScreen
+        mode={roomActionState.mode}
+        roomCode={roomActionState.code}
+        onCancel={cancelPendingRoomAction}
+        onBackHome={cancelPendingRoomAction}
+      />
+    );
   }
 
   const handleSignIn = (nextUser: AuthUser) => {
