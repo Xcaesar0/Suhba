@@ -29,6 +29,7 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
   const [guestName, setGuestName] = useState('');
   const [isClosing, setIsClosing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submittingKind, setSubmittingKind] = useState<'google' | 'guest' | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -40,6 +41,8 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
     setStep('choices');
     setIsClosing(false);
     setGuestName('');
+    setSubmitting(false);
+    setSubmittingKind(null);
     setAuthError(null);
   }, [open]);
 
@@ -78,8 +81,10 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
     if (submitting) return;
     setAuthError(null);
     setSubmitting(true);
+    setSubmittingKind('google');
     const { error } = await signInWithGoogle();
     setSubmitting(false);
+    setSubmittingKind(null);
     if (error) {
       if (!isSupabaseConfigured) {
         // Fallback gracefully when Supabase isn't configured (local preview)
@@ -95,9 +100,16 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
   const handleGuestSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isNameValid || submitting) return;
+    setAuthError(null);
     setSubmitting(true);
-    const { user } = await signInAsGuest(trimmedName);
+    setSubmittingKind('guest');
+    const { user, error } = await signInAsGuest(trimmedName);
     setSubmitting(false);
+    setSubmittingKind(null);
+    if (error && isSupabaseConfigured) {
+      setAuthError('تعذر الدخول كضيف حالياً، يرجى المحاولة مرة أخرى.');
+      return;
+    }
     onSignIn({
       id: user.id,
       name: user.name,
@@ -154,8 +166,13 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
               <div className="auth-google-group">
                 <span className="auth-recommended-badge">مُوصى به</span>
                 <PrimaryCTA
-                  label="المتابعة باستخدام Google"
-                  variant="default"
+                  label={
+                    submittingKind === 'google'
+                      ? 'جارٍ التحويل...'
+                      : 'المتابعة باستخدام Google'
+                  }
+                  variant={submitting ? 'waiting' : 'default'}
+                  disabled={submitting}
                   className="auth-google-btn"
                   leadingIcon={
                     <img
@@ -281,10 +298,21 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
 
               <PrimaryCTA
                 type="submit"
-                label="دخول"
-                variant={isNameValid ? 'default' : 'waiting'}
+                label={submittingKind === 'guest' ? 'جارٍ الدخول...' : 'دخول'}
+                variant={isNameValid && !submitting ? 'default' : 'waiting'}
+                disabled={!isNameValid || submitting}
                 className="auth-submit-cta"
               />
+
+              {authError && (
+                <p
+                  className="auth-warning-note"
+                  role="alert"
+                  style={{ color: '#f87171' }}
+                >
+                  <span>{authError}</span>
+                </p>
+              )}
 
               <p className="auth-warning-note">
                 <img

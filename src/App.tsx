@@ -174,6 +174,7 @@ export default function App() {
   const [qrOpen, setQrOpen] = useState(false);
   const [globalToast, setGlobalToast] = useState<string | null>(null);
   const [globalToastType, setGlobalToastType] = useState<'error' | 'success'>('error');
+  const [roomActionPending, setRoomActionPending] = useState(false);
 
   useEffect(() => {
     return initPwaInstallListeners(() => {
@@ -323,45 +324,56 @@ export default function App() {
 
   const executeCreateRoom = useCallback(
     async (activeUser: AuthUser, gameId = 'spy') => {
+      if (roomActionPending) return;
       if (!isSupabaseConfigured || !activeUser.id) {
         navigate('/lobby?role=host');
         return;
       }
-      const { room, error } = await createRoom(
-        { id: activeUser.id, name: activeUser.name, avatarUrl: activeUser.avatarUrl },
-        gameId,
-      );
-      if (room) {
-        navigate(`/lobby?code=${room.code}`);
-      } else {
-        setGlobalToastType('error');
-        setGlobalToast(error?.message || 'تعذر إنشاء الغرفة، حاول مرة أخرى');
+      setRoomActionPending(true);
+      try {
+        const { room, error } = await createRoom(
+          { id: activeUser.id, name: activeUser.name, avatarUrl: activeUser.avatarUrl },
+          gameId,
+        );
+        if (room) {
+          navigate(`/lobby?code=${room.code}`);
+        } else {
+          setGlobalToastType('error');
+          setGlobalToast(error?.message || 'تعذر إنشاء الغرفة، حاول مرة أخرى');
+        }
+      } finally {
+        setRoomActionPending(false);
       }
     },
-    [navigate],
+    [navigate, roomActionPending],
   );
 
   const executeJoinRoom = useCallback(
     async (activeUser: AuthUser, rawCode: string) => {
       const code = normalizeRoomCode(rawCode);
-      if (code.length !== 6) return;
+      if (code.length !== 6 || roomActionPending) return;
       if (!isSupabaseConfigured || !activeUser.id) {
         navigate('/lobby?role=player');
         return;
       }
-      const { room, error } = await joinRoomByCode(code, {
-        id: activeUser.id,
-        name: activeUser.name,
-        avatarUrl: activeUser.avatarUrl,
-      });
-      if (room) {
-        navigate(`/lobby?code=${room.code}`);
-      } else {
-        setGlobalToastType('error');
-        setGlobalToast(error?.message || 'تعذر الانضمام إلى الغرفة، حاول مرة أخرى');
+      setRoomActionPending(true);
+      try {
+        const { room, error } = await joinRoomByCode(code, {
+          id: activeUser.id,
+          name: activeUser.name,
+          avatarUrl: activeUser.avatarUrl,
+        });
+        if (room) {
+          navigate(`/lobby?code=${room.code}`);
+        } else {
+          setGlobalToastType('error');
+          setGlobalToast(error?.message || 'تعذر الانضمام إلى الغرفة، حاول مرة أخرى');
+        }
+      } finally {
+        setRoomActionPending(false);
       }
     },
-    [navigate],
+    [navigate, roomActionPending],
   );
 
   // Support ?join=XXXXXX invite links (QR & shared links)
@@ -722,6 +734,7 @@ export default function App() {
           <Home
             username={user?.name ?? 'زائر'}
             avatarUrl={user?.avatarUrl}
+            isBusy={roomActionPending}
             onOpenAuth={() => {
               if (user) {
                 navigate('/profile');

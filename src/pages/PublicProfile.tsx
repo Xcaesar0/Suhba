@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
+import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { Toast } from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   findProfileByFriendCode,
@@ -53,15 +55,31 @@ export function PublicProfile({
   } | null>(null);
   const [friendshipId, setFriendshipId] = useState<string | null>(null);
   const [friendshipState, setFriendshipState] = useState<FriendshipState>(initialState);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState<boolean>(isLiveLookup);
+  const [profileNotFound, setProfileNotFound] = useState<boolean>(false);
+  const [actionBusy, setActionBusy] = useState<boolean>(false);
+  const [removeConfirmOpen, setRemoveConfirmOpen] = useState<boolean>(false);
+  const { toast, showToast } = useToast(2400);
 
   useEffect(() => {
-    if (!isLiveLookup || !profileLookupId) return;
+    if (!isLiveLookup || !profileLookupId) {
+      setLoadingProfile(false);
+      setProfileNotFound(false);
+      return;
+    }
     let active = true;
+    setLoadingProfile(true);
+    setProfileNotFound(false);
 
     const load = async () => {
       const { profile } = await findProfileByFriendCode(profileLookupId);
-      if (!active || !profile) return;
+      if (!active) return;
+      if (!profile) {
+        setLiveData(null);
+        setProfileNotFound(true);
+        setLoadingProfile(false);
+        return;
+      }
       const lastSeenMs = profile.last_seen_at ? new Date(profile.last_seen_at).getTime() : 0;
       setLiveData({
         id: profile.id,
@@ -79,6 +97,7 @@ export function PublicProfile({
         setFriendshipId(rel.friendshipId);
         setFriendshipState(rel.state === 'incoming' ? 'add' : rel.state);
       }
+      setLoadingProfile(false);
     };
 
     void load();
@@ -94,18 +113,13 @@ export function PublicProfile({
   const displayRounds = liveData ? liveData.roundsPlayed : isLiveLookup ? 0 : roundsPlayed;
   const displayOnline = liveData ? liveData.isOnline : isLiveLookup ? false : isOnline;
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
-  };
-
   const handleCopyId = async () => {
     try {
       await navigator.clipboard.writeText(displayCode);
     } catch {
       // ignore
     }
-    showToast('تم نسخ المعرّف');
+    showToast('تم نسخ المعرّف', 'success');
   };
 
   const handleShare = async () => {
@@ -115,47 +129,101 @@ export function PublicProfile({
     } catch {
       // ignore
     }
-    showToast('تم نسخ رابط الملف الشخصي');
+    showToast('تم نسخ رابط الملف الشخصي', 'success');
   };
 
   const handleFriendshipAction = async () => {
-    if (friendshipState === 'add') {
-      if (isLiveLookup && liveData) {
-        const res = await sendFriendRequest(liveData.id);
-        if (!res.ok) {
-          showToast(res.error || 'تعذر إرسال الطلب');
-          return;
+    if (actionBusy) return;
+    setActionBusy(true);
+    try {
+      if (friendshipState === 'add') {
+        if (isLiveLookup && liveData) {
+          const res = await sendFriendRequest(liveData.id);
+          if (!res.ok) {
+            showToast(res.error || 'تعذر إرسال الطلب', 'error');
+            return;
+          }
+          setFriendshipId(res.friendshipId);
         }
-        setFriendshipId(res.friendshipId);
-      }
-      setFriendshipState('sent');
-      showToast('تم إرسال طلب الصداقة');
-      return;
-    }
-    if (friendshipState === 'sent' && isLiveLookup && friendshipId) {
-      const res = await removeFriend(friendshipId);
-      if (!res.ok) {
-        showToast(res.error || 'تعذر إلغاء الطلب');
+        setFriendshipState('sent');
+        showToast('تم إرسال طلب الصداقة', 'success');
         return;
       }
-      setFriendshipId(null);
-      setFriendshipState('add');
-      showToast('تم إلغاء الطلب');
-      return;
-    }
-    if (friendshipState === 'friend') {
-      if (isLiveLookup && friendshipId) {
-        const res = await removeFriend(friendshipId);
-        if (!res.ok) {
-          showToast(res.error || 'تعذرت إزالة الصديق');
-          return;
+      if (friendshipState === 'sent') {
+        if (isLiveLookup && friendshipId) {
+          const res = await removeFriend(friendshipId);
+          if (!res.ok) {
+            showToast(res.error || 'تعذر إلغاء الطلب', 'error');
+            return;
+          }
+          setFriendshipId(null);
         }
-        setFriendshipId(null);
+        setFriendshipState('add');
+        showToast('تم إلغاء الطلب', 'success');
+        return;
       }
-      setFriendshipState('add');
-      showToast('تمت إزالة الصديق');
+      if (friendshipState === 'friend') {
+        if (isLiveLookup && friendshipId) {
+          const res = await removeFriend(friendshipId);
+          if (!res.ok) {
+            showToast(res.error || 'تعذرت إزالة الصديق', 'error');
+            return;
+          }
+          setFriendshipId(null);
+        }
+        setFriendshipState('add');
+        showToast('تمت إزالة الصديق', 'success');
+      }
+    } finally {
+      setActionBusy(false);
     }
   };
+
+  if (loadingProfile) {
+    return (
+      <div className="tab-shell" dir="rtl">
+        <div className="tab-page public-profile-page" style={{ alignItems: 'center', justifyContent: 'center', color: '#a1a1aa' }}>
+          جارٍ تحميل الملف الشخصي...
+        </div>
+      </div>
+    );
+  }
+
+  if (profileNotFound) {
+    return (
+      <div className="tab-shell" dir="rtl">
+        <div className="tab-page public-profile-page">
+          <header className="public-topbar">
+            <button
+              type="button"
+              className="lobby-icon-btn rim-button"
+              onClick={onBack}
+              aria-label="رجوع"
+            >
+              <img src={arrowBackIcon} alt="" width={17} height={17} aria-hidden="true" />
+            </button>
+          </header>
+          <main
+            className="public-content"
+            style={{ alignItems: 'center', justifyContent: 'center', gap: 12, textAlign: 'center', padding: 24 }}
+          >
+            <h1 className="profile-name">لم يتم العثور على اللاعب</h1>
+            <p style={{ color: '#a1a1aa', fontSize: 14, margin: 0 }}>
+              تأكد من صحة المعرّف أو الرابط وحاول مرة أخرى.
+            </p>
+            <button
+              type="button"
+              className="results-secondary-btn rim-button"
+              style={{ marginTop: 8 }}
+              onClick={onBack}
+            >
+              رجوع
+            </button>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="tab-shell" dir="rtl">
@@ -254,23 +322,32 @@ export function PublicProfile({
           <div className="spy-footer__inner">
             {friendshipState === 'add' && (
               <PrimaryCTA
-                label="إضافة صديق"
-                variant="default"
-                onClick={handleFriendshipAction}
+                label={actionBusy ? 'جارٍ الإرسال...' : 'إضافة صديق'}
+                variant={actionBusy ? 'waiting' : 'default'}
+                disabled={actionBusy}
+                onClick={() => {
+                  void handleFriendshipAction();
+                }}
               />
             )}
             {friendshipState === 'sent' && (
-              <PrimaryCTA
-                label="تم إرسال الطلب"
-                variant="waiting"
-                onClick={() => {}}
-              />
+              <button
+                type="button"
+                className="results-secondary-btn rim-button"
+                disabled={actionBusy}
+                onClick={() => {
+                  void handleFriendshipAction();
+                }}
+              >
+                {actionBusy ? 'جارٍ الإلغاء...' : 'إلغاء الطلب'}
+              </button>
             )}
             {friendshipState === 'friend' && (
               <button
                 type="button"
                 className="profile-logout-btn"
-                onClick={handleFriendshipAction}
+                disabled={actionBusy}
+                onClick={() => setRemoveConfirmOpen(true)}
               >
                 إزالة صديق
               </button>
@@ -279,9 +356,24 @@ export function PublicProfile({
         </footer>
       </div>
 
-      {toastMessage && (
+      <ConfirmExitModal
+        open={removeConfirmOpen}
+        title="إزالة الصديق؟"
+        subtitle={`هل أنت متأكد من إزالة ${displayName} من قائمة الأصدقاء؟`}
+        confirmLabel={actionBusy ? 'جارٍ الإزالة...' : 'إزالة'}
+        cancelLabel="إلغاء"
+        onCancel={() => {
+          if (!actionBusy) setRemoveConfirmOpen(false);
+        }}
+        onConfirm={() => {
+          setRemoveConfirmOpen(false);
+          void handleFriendshipAction();
+        }}
+      />
+
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

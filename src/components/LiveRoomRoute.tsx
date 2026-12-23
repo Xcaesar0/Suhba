@@ -478,11 +478,13 @@ export function LiveRoomRoute({
         liveActiveIndex={round.currentAskerIndex}
         isCurrentPlayerSpy={isSpy}
         isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
-        onAdvanceTurnOverride={() => {
-          void advanceQuestioningTurn(room);
+        onAdvanceTurnOverride={async () => {
+          const res = await advanceQuestioningTurn(room);
+          return res;
         }}
-        onStartVoting={() => {
-          void moveToVoting(room, false, []);
+        onStartVoting={async () => {
+          const res = await moveToVoting(room, false, []);
+          return res.error ? { ok: false, error: res.error.message } : { ok: true };
         }}
         onBackToLobby={() => {
           void handleBackToLobby();
@@ -515,8 +517,9 @@ export function LiveRoomRoute({
         hasVotedOverride={hasVoted}
         isCurrentPlayerSpy={isSpy}
         isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
-        onCastVoteOverride={(targetId) => {
-          void castVote(room.id, round.roundNumber, currentUserId, targetId, isTieRevote);
+        onCastVoteOverride={async (targetId) => {
+          const res = await castVote(room.id, round.roundNumber, currentUserId, targetId, isTieRevote);
+          return res.error ? { ok: false, error: res.error.message } : { ok: true };
         }}
         onBackToLobby={() => {
           void handleBackToLobby();
@@ -556,11 +559,13 @@ export function LiveRoomRoute({
         isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
         onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
-        onJudgeCorrect={() => {
-          void judgeSpyGuess(room, true);
+        onJudgeCorrect={async () => {
+          const res = await judgeSpyGuess(room, true);
+          return res.error ? { ok: false, error: res.error.message } : { ok: true };
         }}
-        onJudgeWrong={() => {
-          void judgeSpyGuess(room, false);
+        onJudgeWrong={async () => {
+          const res = await judgeSpyGuess(room, false);
+          return res.error ? { ok: false, error: res.error.message } : { ok: true };
         }}
         onBackToLobby={() => {
           void handleBackToLobby();
@@ -587,8 +592,9 @@ export function LiveRoomRoute({
         isGuest={user.mode === 'guest'}
         onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
-        onContinue={() => {
-          void continueAfterVoteResult(room);
+        onContinue={async () => {
+          const res = await continueAfterVoteResult(room);
+          return res.error ? { ok: false, error: res.error.message } : { ok: true };
         }}
         onBackToLobby={() => {
           void handleBackToLobby();
@@ -623,8 +629,9 @@ export function LiveRoomRoute({
         isGuest={user.mode === 'guest'}
         onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
-        onNewRound={() => {
-          void startSpyRound(room, players);
+        onNewRound={async () => {
+          const res = await startSpyRound(room, players);
+          return res.error ? { ok: false, error: res.error.message } : { ok: true };
         }}
         onBackToLobby={() => {
           void handleBackToLobby();
@@ -657,8 +664,8 @@ export function LiveRoomRoute({
       }}
       onKickPlayer={(targetId) => kickPlayer(room.id, targetId)}
       onTransferHost={(newHostId) => transferHost(room.id, newHostId)}
-      onSaveSettings={(nextSettings) => {
-        void updateRoomSettings(
+      onSaveSettings={async (nextSettings) => {
+        const res = await updateRoomSettings(
           room.id,
           {
             category: nextSettings.category,
@@ -667,9 +674,11 @@ export function LiveRoomRoute({
           },
           players.length,
         );
+        return res.error ? { ok: false, error: res.error.message } : { ok: true };
       }}
-      onStartGame={() => {
-        void startSpyRound(room, players);
+      onStartGame={async () => {
+        const res = await startSpyRound(room, players);
+        return res.error ? { ok: false, error: res.error.message } : { ok: true };
       }}
       onLeave={() => {
         void handleLeave();

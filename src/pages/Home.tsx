@@ -22,6 +22,7 @@ export interface HomeProps {
   onScanQR?: () => void;
   onJoinRoom?: (code: string) => void;
   onCreateRoom?: (gameId: string) => void;
+  isBusy?: boolean;
 }
 
 interface GameSlide {
@@ -58,6 +59,7 @@ export function Home({
   onScanQR,
   onJoinRoom,
   onCreateRoom,
+  isBusy = false,
 }: HomeProps) {
   const [activeIndex, setActiveIndex] = useState(1);
   const [roomCode, setRoomCode] = useState('');
@@ -159,7 +161,7 @@ export function Home({
 
   const handleJoinSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!isCodeComplete) return;
+    if (!isCodeComplete || isBusy) return;
     onJoinRoom?.(roomCode);
   };
 
@@ -398,9 +400,10 @@ export function Home({
 
               <button
                 type="submit"
-                disabled={!isCodeComplete}
+                disabled={!isCodeComplete || isBusy}
+                aria-busy={isBusy || undefined}
                 aria-label="الانضمام للغرفة"
-                className={`home-submit-btn ${isCodeComplete ? 'home-submit-btn--active' : ''}`}
+                className={`home-submit-btn ${isCodeComplete && !isBusy ? 'home-submit-btn--active' : ''}`}
               >
                 <img
                   src={arrowLeftIcon}
@@ -414,11 +417,19 @@ export function Home({
             </form>
 
             <PrimaryCTA
-              label={isComingSoonSelected ? 'قريباً' : 'إنشاء غرفة'}
-              variant={isComingSoonSelected ? 'waiting' : 'default'}
+              label={
+                isComingSoonSelected
+                  ? 'قريباً'
+                  : isBusy
+                    ? 'جارٍ...'
+                    : 'إنشاء غرفة'
+              }
+              variant={isComingSoonSelected || isBusy ? 'waiting' : 'default'}
+              disabled={isComingSoonSelected || isBusy}
+              aria-busy={isBusy || undefined}
               className="suhba-cta--home"
               leadingIcon={
-                !isComingSoonSelected ? (
+                !isComingSoonSelected && !isBusy ? (
                   <img
                     src={plusIcon}
                     alt=""
@@ -430,7 +441,7 @@ export function Home({
                 ) : undefined
               }
               onClick={() => {
-                if (isComingSoonSelected) return;
+                if (isComingSoonSelected || isBusy) return;
                 onCreateRoom?.(activeGame.id);
               }}
             />

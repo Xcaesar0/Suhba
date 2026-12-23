@@ -3,6 +3,8 @@ import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { HoldToViewPill } from '../../components/HoldToViewPill';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
+import { ConfirmExitModal } from '../../components/lobby/ConfirmExitModal';
+import { useToast } from '../../hooks/useToast';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -25,8 +27,8 @@ export interface SpyGuessProps {
   isCurrentPlayerEliminated?: boolean;
   onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
-  onJudgeCorrect: () => void;
-  onJudgeWrong: () => void;
+  onJudgeCorrect: () => Promise<{ ok: boolean; error?: string }> | void;
+  onJudgeWrong: () => Promise<{ ok: boolean; error?: string }> | void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
 }
@@ -57,7 +59,9 @@ export function SpyGuess({
   const isSpy = role === 'spy' || isCurrentPlayerSpy;
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [pendingVerdict, setPendingVerdict] = useState<'correct' | 'wrong' | null>(null);
+  const [judging, setJudging] = useState(false);
+  const { toast, showToast } = useToast(2200);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -68,9 +72,19 @@ export function SpyGuess({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
+  const confirmVerdict = async () => {
+    if (!pendingVerdict || judging) return;
+    const verdict = pendingVerdict;
+    setJudging(true);
+    try {
+      const res = verdict === 'correct' ? await onJudgeCorrect() : await onJudgeWrong();
+      setPendingVerdict(null);
+      if (res && !res.ok) {
+        showToast(res.error || 'تعذر تسجيل الحكم، حاول مرة أخرى', 'error');
+      }
+    } finally {
+      setJudging(false);
+    }
   };
 
   return (
@@ -176,7 +190,8 @@ export function SpyGuess({
                 <button
                   type="button"
                   className="guess-judge-btn guess-judge-btn--correct"
-                  onClick={onJudgeCorrect}
+                  disabled={judging}
+                  onClick={() => setPendingVerdict('correct')}
                 >
                   <span className="guess-judge-btn__title">إجابة صحيحة</span>
                   <span className="guess-judge-btn__sub">فوز الجاسوس</span>
@@ -185,7 +200,8 @@ export function SpyGuess({
                 <button
                   type="button"
                   className="guess-judge-btn guess-judge-btn--wrong"
-                  onClick={onJudgeWrong}
+                  disabled={judging}
+                  onClick={() => setPendingVerdict('wrong')}
                 >
                   <span className="guess-judge-btn__title">إجابة خاطئة</span>
                   <span className="guess-judge-btn__sub">فوز المواطنين</span>
@@ -222,18 +238,18 @@ export function SpyGuess({
             onAddFriend={async (playerId, playerName) => {
               const res = await onAddFriend?.(playerId, playerName);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                showToast(res.error || 'تعذر إرسال طلب الصداقة', 'error');
                 return;
               }
-              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`, 'success');
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى', 'error');
                 return;
               }
-              showToast('تم طرد اللاعب');
+              showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
             onToggleSound={setSoundEnabled}
@@ -258,9 +274,27 @@ export function SpyGuess({
         </div>
       )}
 
-      {toastMessage && (
+      <ConfirmExitModal
+        open={Boolean(pendingVerdict)}
+        title={pendingVerdict === 'correct' ? 'تأكيد فوز الجاسوس؟' : 'تأكيد فوز المواطنين؟'}
+        subtitle={
+          pendingVerdict === 'correct'
+            ? 'سيتم إنهاء الجولة واحتساب إجابة الجاسوس صحيحة.'
+            : 'سيتم إنهاء الجولة واحتساب إجابة الجاسوس خاطئة.'
+        }
+        confirmLabel={judging ? 'جارٍ التأكيد...' : 'تأكيد'}
+        cancelLabel="إلغاء"
+        onCancel={() => {
+          if (!judging) setPendingVerdict(null);
+        }}
+        onConfirm={() => {
+          void confirmVerdict();
+        }}
+      />
+
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

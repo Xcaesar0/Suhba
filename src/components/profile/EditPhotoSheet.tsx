@@ -12,6 +12,7 @@ export interface EditPhotoSheetProps {
   initial: string;
   avatarUrl?: string | null;
   hasPhoto?: boolean;
+  uploading?: boolean;
   onClose: () => void;
   onUploadDevice: () => void;
   onFileSelected?: (file: File) => void;
@@ -24,6 +25,7 @@ export function EditPhotoSheet({
   isGuest,
   initial,
   avatarUrl,
+  uploading = false,
   onClose,
   onUploadDevice,
   onFileSelected,
@@ -110,7 +112,9 @@ export function EditPhotoSheet({
           <button
             type="button"
             className="photo-sheet__option"
+            disabled={uploading}
             onClick={() => {
+              if (uploading) return;
               if (onFileSelected) fileInputRef.current?.click();
               else onUploadDevice();
             }}
@@ -119,7 +123,9 @@ export function EditPhotoSheet({
               <span className="photo-sheet__option-badge rim-emerald" aria-hidden="true">
                 <img src={uploadImageIcon} alt="" width={16} height={16} />
               </span>
-              <span className="photo-sheet__option-label">رفع صورة من الجهاز</span>
+              <span className="photo-sheet__option-label">
+                {uploading ? 'جارٍ رفع الصورة...' : 'رفع صورة من الجهاز'}
+              </span>
             </span>
             <img
               src={chevronLeftIcon}
@@ -137,7 +143,10 @@ export function EditPhotoSheet({
               <button
                 type="button"
                 className="photo-sheet__option"
-                onClick={onSyncGoogle}
+                disabled={uploading}
+                onClick={() => {
+                  if (!uploading) onSyncGoogle?.();
+                }}
               >
                 <span className="photo-sheet__option-main">
                   <span className="photo-sheet__option-badge photo-sheet__option-badge--google rim-subtle" aria-hidden="true">
@@ -164,7 +173,10 @@ export function EditPhotoSheet({
         <button
           type="button"
           className="photo-sheet__remove"
-          onClick={onRemovePhoto}
+          disabled={uploading}
+          onClick={() => {
+            if (!uploading) onRemovePhoto();
+          }}
         >
           <img src={trashPhotoIcon} alt="" width={15} height={15} aria-hidden="true" />
           <span>حذف الصورة الحالية</span>

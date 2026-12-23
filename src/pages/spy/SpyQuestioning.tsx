@@ -3,6 +3,7 @@ import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { HoldToViewPill } from '../../components/HoldToViewPill';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -37,8 +38,8 @@ export interface SpyQuestioningProps {
   liveActiveIndex?: number;
   isCurrentPlayerSpy?: boolean;
   isCurrentPlayerEliminated?: boolean;
-  onAdvanceTurnOverride?: () => void;
-  onStartVoting: () => void;
+  onAdvanceTurnOverride?: () => Promise<{ ok: boolean; error?: string }> | void;
+  onStartVoting: () => Promise<{ ok: boolean; error?: string }> | void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
 }
@@ -79,7 +80,8 @@ export function SpyQuestioning({
   const [activeIndex, setActiveIndex] = useState(1); // فهد active initially matching Figma
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const { toast, showToast } = useToast(2200);
 
   const displayedOrder = liveTurnOrder && liveTurnOrder.length > 0 ? liveTurnOrder : TURN_ORDER;
   const displayedRound = liveCurrentRound ?? currentRound;
@@ -97,14 +99,18 @@ export function SpyQuestioning({
   const isAskerView = view === 'asker';
   const activePlayer = displayedOrder[displayedActiveIndex] ?? displayedOrder[0];
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
-  };
-
-  const handleAdvanceTurn = () => {
+  const handleAdvanceTurn = async () => {
+    if (actionBusy) return;
     if (onAdvanceTurnOverride) {
-      onAdvanceTurnOverride();
+      setActionBusy(true);
+      try {
+        const res = await onAdvanceTurnOverride();
+        if (res && !res.ok) {
+          showToast(res.error || 'تعذر الانتقال للدور التالي', 'error');
+        }
+      } finally {
+        setActionBusy(false);
+      }
       return;
     }
     if (activeIndex < displayedOrder.length - 1) {
@@ -114,10 +120,23 @@ export function SpyQuestioning({
     if (currentRound < totalRounds) {
       setCurrentRound((r) => r + 1);
       setActiveIndex(0);
-      showToast(`بدأت الجولة ${currentRound + 1}`);
+      showToast(`بدأت الجولة ${currentRound + 1}`, 'success');
       return;
     }
-    showToast('انتهت جولات الأسئلة');
+    showToast('انتهت جولات الأسئلة', 'success');
+  };
+
+  const handleStartVotingClick = async () => {
+    if (actionBusy) return;
+    setActionBusy(true);
+    try {
+      const res = await onStartVoting();
+      if (res && !res.ok) {
+        showToast(res.error || 'تعذر الانتقال للتصويت', 'error');
+      }
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   return (
@@ -270,12 +289,17 @@ export function SpyQuestioning({
                 isCurrentPlayerEliminated
                   ? 'أنت مشاهد — بانتظار انتهاء الجولة'
                   : isAskerView
-                    ? 'انتهيت'
+                    ? actionBusy
+                      ? 'جارٍ...'
+                      : 'انتهيت'
                     : `بانتظار انتهاء دور ${activePlayer.name}...`
               }
-              variant={!isCurrentPlayerEliminated && isAskerView ? 'default' : 'waiting'}
+              variant={!isCurrentPlayerEliminated && isAskerView && !actionBusy ? 'default' : 'waiting'}
+              disabled={isCurrentPlayerEliminated || !isAskerView || actionBusy}
               onClick={() => {
-                if (!isCurrentPlayerEliminated && isAskerView) handleAdvanceTurn();
+                if (!isCurrentPlayerEliminated && isAskerView) {
+                  void handleAdvanceTurn();
+                }
               }}
             />
 
@@ -284,7 +308,10 @@ export function SpyQuestioning({
                 <button
                   type="button"
                   className="q-host-next rim-button"
-                  onClick={handleAdvanceTurn}
+                  disabled={actionBusy}
+                  onClick={() => {
+                    void handleAdvanceTurn();
+                  }}
                 >
                   <span>التالي</span>
                   <img
@@ -299,7 +326,10 @@ export function SpyQuestioning({
                 <button
                   type="button"
                   className="q-host-vote"
-                  onClick={onStartVoting}
+                  disabled={actionBusy}
+                  onClick={() => {
+                    void handleStartVotingClick();
+                  }}
                 >
                   <span className="q-host-vote__dot" aria-hidden="true" />
                   <span>الانتقال للتصويت</span>
@@ -330,18 +360,18 @@ export function SpyQuestioning({
             onAddFriend={async (playerId, playerName) => {
               const res = await onAddFriend?.(playerId, playerName);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                showToast(res.error || 'تعذر إرسال طلب الصداقة', 'error');
                 return;
               }
-              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`, 'success');
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى', 'error');
                 return;
               }
-              showToast('تم طرد اللاعب');
+              showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
             onToggleSound={setSoundEnabled}
@@ -366,9 +396,9 @@ export function SpyQuestioning({
         </div>
       )}
 
-      {toastMessage && (
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

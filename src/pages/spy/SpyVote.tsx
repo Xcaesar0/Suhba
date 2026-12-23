@@ -3,6 +3,7 @@ import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { HoldToViewPill } from '../../components/HoldToViewPill';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -40,7 +41,7 @@ export interface SpyVoteProps {
   hasVotedOverride?: boolean;
   isCurrentPlayerSpy?: boolean;
   isCurrentPlayerEliminated?: boolean;
-  onCastVoteOverride?: (targetId: string) => void;
+  onCastVoteOverride?: (targetId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onLeaveRoom: () => void;
   onBackToLobby: () => void;
 }
@@ -90,7 +91,8 @@ export function SpyVote({
   );
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [submittingVote, setSubmittingVote] = useState(false);
+  const { toast, showToast } = useToast(2200);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -100,11 +102,6 @@ export function SpyVote({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
-  };
 
   const votedCount = liveVotedCount ?? (isSubmitted ? 4 : 3);
   const totalVoters = liveTotalVoters ?? displayedCandidates.length;
@@ -122,16 +119,25 @@ export function SpyVote({
     setSelectedId(c.id);
   };
 
-  const handleConfirmVote = () => {
+  const handleConfirmVote = async () => {
     const selectedCandidate = displayedCandidates.find((c) => c.id === selectedId);
-    if (!selectedCandidate || !isCandidateSelectable(selectedCandidate) || isSubmitted) return;
+    if (!selectedCandidate || !isCandidateSelectable(selectedCandidate) || isSubmitted || submittingVote) return;
     if (onCastVoteOverride) {
-      onCastVoteOverride(selectedCandidate.id);
-      showToast('تم تسجيل صوتك');
+      setSubmittingVote(true);
+      try {
+        const res = await onCastVoteOverride(selectedCandidate.id);
+        if (res && !res.ok) {
+          showToast(res.error || 'تعذر تسجيل صوتك، حاول مرة أخرى', 'error');
+          return;
+        }
+        showToast('تم تسجيل صوتك', 'success');
+      } finally {
+        setSubmittingVote(false);
+      }
       return;
     }
     setSubmitted(true);
-    showToast('تم تسجيل صوتك');
+    showToast('تم تسجيل صوتك', 'success');
   };
 
   return (
@@ -278,16 +284,21 @@ export function SpyVote({
               label={
                 isCurrentPlayerEliminated
                   ? 'تم إقصاؤك — أنت الآن مشاهد'
-                  : isSubmitted
-                    ? `بانتظار بقية الأصوات (${votedCount}/${totalVoters})...`
-                    : 'تأكيد التصويت'
+                  : submittingVote
+                    ? 'جارٍ تسجيل الصوت...'
+                    : isSubmitted
+                      ? `بانتظار بقية الأصوات (${votedCount}/${totalVoters})...`
+                      : 'تأكيد التصويت'
               }
               variant={
-                isCurrentPlayerEliminated || isSubmitted || (isLiveVote && !hasValidSelection)
+                isCurrentPlayerEliminated || isSubmitted || submittingVote || (isLiveVote && !hasValidSelection)
                   ? 'waiting'
                   : 'default'
               }
-              onClick={handleConfirmVote}
+              disabled={isCurrentPlayerEliminated || isSubmitted || submittingVote || (isLiveVote && !hasValidSelection)}
+              onClick={() => {
+                void handleConfirmVote();
+              }}
             />
           </div>
         </footer>
@@ -313,18 +324,18 @@ export function SpyVote({
             onAddFriend={async (playerId, playerName) => {
               const res = await onAddFriend?.(playerId, playerName);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                showToast(res.error || 'تعذر إرسال طلب الصداقة', 'error');
                 return;
               }
-              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`, 'success');
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى', 'error');
                 return;
               }
-              showToast('تم طرد اللاعب');
+              showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
             onToggleSound={setSoundEnabled}
@@ -349,9 +360,9 @@ export function SpyVote({
         </div>
       )}
 
-      {toastMessage && (
+      {toast && (
         <div className="vote-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

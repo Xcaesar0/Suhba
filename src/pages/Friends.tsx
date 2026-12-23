@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Toast } from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   fetchFriendsAndRequests,
@@ -59,7 +60,9 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
   const [idQuery, setIdQuery] = useState('');
   const [requests, setRequests] = useState<FriendRequest[]>(isLive ? [] : INITIAL_REQUESTS);
   const [friends, setFriends] = useState<FriendItem[]>(isLive ? [] : INITIAL_FRIENDS);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [searchingById, setSearchingById] = useState(false);
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+  const { toast, showToast } = useToast(2400);
 
   useEffect(() => {
     if (!isLive || !currentUserId) return;
@@ -98,60 +101,73 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
     };
   }, [isLive, currentUserId]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
-  };
-
   const handleAddById = async (e: FormEvent) => {
     e.preventDefault();
+    if (searchingById) return;
     const cleaned = idQuery.replace(/\D/g, '').trim();
     if (!cleaned) {
-      showToast('أدخل رقم المعرّف أولاً');
+      showToast('أدخل رقم المعرّف أولاً', 'error');
       return;
     }
 
     if (isLive) {
-      const { profile, error } = await findProfileByFriendCode(cleaned);
-      if (error || !profile) {
-        showToast(error || 'لم يتم العثور على لاعب بهذا المعرّف');
-        return;
+      setSearchingById(true);
+      try {
+        const { profile, error } = await findProfileByFriendCode(cleaned);
+        if (error || !profile) {
+          showToast(error || 'لم يتم العثور على لاعب بهذا المعرّف', 'error');
+          return;
+        }
+        setIdQuery('');
+        onOpenPublicProfile(profile.friend_code || profile.id, 'add');
+      } finally {
+        setSearchingById(false);
       }
-      setIdQuery('');
-      onOpenPublicProfile(profile.friend_code || profile.id, 'add');
       return;
     }
 
     setIdQuery('');
-    showToast(`تم إرسال طلب صداقة إلى ${cleaned}`);
+    showToast(`تم إرسال طلب صداقة إلى ${cleaned}`, 'success');
   };
 
   const handleAccept = async (req: FriendRequest) => {
-    if (isLive) {
-      const res = await respondToFriendRequest(req.id, true);
-      if (!res.ok) {
-        showToast(res.error || 'تعذر قبول الطلب');
-        return;
+    if (busyRequestId) return;
+    setBusyRequestId(req.id);
+    try {
+      if (isLive) {
+        const res = await respondToFriendRequest(req.id, true);
+        if (!res.ok) {
+          showToast(res.error || 'تعذر قبول الطلب', 'error');
+          return;
+        }
       }
+      setRequests((prev) => prev.filter((r) => r.id !== req.id));
+      setFriends((prev) => [
+        { id: req.id, name: req.name, initial: req.initial, userId: req.userId, status: 'online' },
+        ...prev,
+      ]);
+      showToast(`تم قبول صداقة ${req.name}`, 'success');
+    } finally {
+      setBusyRequestId(null);
     }
-    setRequests((prev) => prev.filter((r) => r.id !== req.id));
-    setFriends((prev) => [
-      { id: req.id, name: req.name, initial: req.initial, userId: req.userId, status: 'online' },
-      ...prev,
-    ]);
-    showToast(`تم قبول صداقة ${req.name}`);
   };
 
   const handleDecline = async (req: FriendRequest) => {
-    if (isLive) {
-      const res = await respondToFriendRequest(req.id, false);
-      if (!res.ok) {
-        showToast(res.error || 'تعذر رفض الطلب');
-        return;
+    if (busyRequestId) return;
+    setBusyRequestId(req.id);
+    try {
+      if (isLive) {
+        const res = await respondToFriendRequest(req.id, false);
+        if (!res.ok) {
+          showToast(res.error || 'تعذر رفض الطلب', 'error');
+          return;
+        }
       }
+      setRequests((prev) => prev.filter((r) => r.id !== req.id));
+      showToast('تم رفض الطلب', 'success');
+    } finally {
+      setBusyRequestId(null);
     }
-    setRequests((prev) => prev.filter((r) => r.id !== req.id));
-    showToast('تم رفض الطلب');
   };
 
   const showRequestsSection = activeTab === 'requests' || requests.length > 0;
@@ -187,8 +203,8 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
               value={idQuery}
               onChange={(e) => setIdQuery(e.target.value.replace(/\D/g, '').slice(0, 8))}
             />
-            <button type="submit" className="friends-id-bar__btn">
-              إضافة
+            <button type="submit" className="friends-id-bar__btn" disabled={searchingById}>
+              {searchingById ? 'جارٍ...' : 'إضافة'}
             </button>
           </form>
 
@@ -248,14 +264,20 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
                         <button
                           type="button"
                           className="friends-accept-btn"
-                          onClick={() => handleAccept(req)}
+                          disabled={busyRequestId === req.id}
+                          onClick={() => {
+                            void handleAccept(req);
+                          }}
                         >
-                          قبول
+                          {busyRequestId === req.id ? '...' : 'قبول'}
                         </button>
                         <button
                           type="button"
                           className="friends-decline-btn"
-                          onClick={() => handleDecline(req)}
+                          disabled={busyRequestId === req.id}
+                          onClick={() => {
+                            void handleDecline(req);
+                          }}
                           aria-label={`رفض ${req.name}`}
                         >
                           <img src={declineXIcon} alt="" width={12} height={12} aria-hidden="true" />
@@ -329,9 +351,9 @@ export function Friends({ currentUserId, onBack, onOpenPublicProfile }: FriendsP
         </main>
       </div>
 
-      {toastMessage && (
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

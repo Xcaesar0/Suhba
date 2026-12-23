@@ -2,6 +2,7 @@ import { useEffect, useState, type PointerEventHandler } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import menuIcon from '../../assets/icons/menu.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
@@ -60,7 +61,8 @@ export function SpyReveal({
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [submittingReady, setSubmittingReady] = useState(false);
+  const { toast, showToast } = useToast(2200);
 
   const isPlayerReady = isReadyOverride ?? playerReady;
   const hasLiveProgress =
@@ -74,11 +76,6 @@ export function SpyReveal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
-  };
 
   const handlePointerDown: PointerEventHandler<HTMLButtonElement> = (e) => {
     try {
@@ -227,22 +224,30 @@ export function SpyReveal({
           <div className="spy-footer__inner">
             <PrimaryCTA
               label={
-                isPlayerReady
-                  ? hasLiveProgress
-                    ? `في انتظار الآخرين (${liveReadyCount}/${liveTotalCount})`
-                    : 'في انتظار الآخرين...'
-                  : hasPeeked
-                    ? 'جاهز للأسئلة'
-                    : 'اسحب الستارة لرؤية دورك أولاً'
+                submittingReady
+                  ? 'جارٍ التسجيل...'
+                  : isPlayerReady
+                    ? hasLiveProgress
+                      ? `في انتظار الآخرين (${liveReadyCount}/${liveTotalCount})`
+                      : 'في انتظار الآخرين...'
+                    : hasPeeked
+                      ? 'جاهز للأسئلة'
+                      : 'اسحب الستارة لرؤية دورك أولاً'
               }
-              variant={isPlayerReady || !hasPeeked ? 'waiting' : 'default'}
+              variant={isPlayerReady || !hasPeeked || submittingReady ? 'waiting' : 'default'}
+              disabled={isPlayerReady || !hasPeeked || submittingReady}
               onClick={() => {
-                if (isPlayerReady || !hasPeeked) return;
+                if (isPlayerReady || !hasPeeked || submittingReady) return;
                 if (onPlayerReadyOverride) {
+                  setSubmittingReady(true);
                   void (async () => {
-                    const res = await onPlayerReadyOverride();
-                    if (res && !res.ok) {
-                      showToast(res.error || 'تعذر تسجيل الجاهزية، حاول مرة أخرى');
+                    try {
+                      const res = await onPlayerReadyOverride();
+                      if (res && !res.ok) {
+                        showToast(res.error || 'تعذر تسجيل الجاهزية، حاول مرة أخرى', 'error');
+                      }
+                    } finally {
+                      setSubmittingReady(false);
                     }
                   })();
                 } else {
@@ -274,18 +279,18 @@ export function SpyReveal({
             onAddFriend={async (playerId, playerName) => {
               const res = await onAddFriend?.(playerId, playerName);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                showToast(res.error || 'تعذر إرسال طلب الصداقة', 'error');
                 return;
               }
-              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`, 'success');
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى', 'error');
                 return;
               }
-              showToast('تم طرد اللاعب');
+              showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
             onToggleSound={setSoundEnabled}
@@ -310,9 +315,9 @@ export function SpyReveal({
         </div>
       )}
 
-      {toastMessage && (
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { InGameSideMenu, type SideMenuPlayer } from '../../components/InGameSideMenu';
 import { Toast } from '../../components/Toast';
+import { useToast } from '../../hooks/useToast';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import type { LastElimination } from '../../lib/rooms';
 import menuIcon from '../../assets/icons/menu.svg';
@@ -22,7 +23,7 @@ export interface SpyVoteResultProps {
   isGuest?: boolean;
   onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
-  onContinue: () => void;
+  onContinue: () => Promise<{ ok: boolean; error?: string }> | void;
   onBackToLobby: () => void;
   onLeaveRoom: () => void;
 }
@@ -49,7 +50,8 @@ export function SpyVoteResult({
   const initial = (elimination.playerName || 'ل').trim().charAt(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [continuing, setContinuing] = useState(false);
+  const { toast, showToast } = useToast(2200);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -59,11 +61,6 @@ export function SpyVoteResult({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
-  };
 
   return (
     <div className="spy-shell" dir="rtl">
@@ -158,9 +155,23 @@ export function SpyVoteResult({
           <div className="spy-footer__inner">
             {isHost ? (
               <PrimaryCTA
-                label={`بدء الجولة ${nextRoundNumber}`}
-                variant="default"
-                onClick={onContinue}
+                label={continuing ? 'جارٍ البدء...' : `بدء الجولة ${nextRoundNumber}`}
+                variant={continuing ? 'waiting' : 'default'}
+                disabled={continuing}
+                onClick={() => {
+                  if (continuing) return;
+                  setContinuing(true);
+                  void (async () => {
+                    try {
+                      const res = await onContinue();
+                      if (res && !res.ok) {
+                        showToast(res.error || 'تعذر بدء الجولة التالية', 'error');
+                      }
+                    } finally {
+                      setContinuing(false);
+                    }
+                  })();
+                }}
               />
             ) : (
               <PrimaryCTA
@@ -193,18 +204,18 @@ export function SpyVoteResult({
             onAddFriend={async (playerId, playerName) => {
               const res = await onAddFriend?.(playerId, playerName);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر إرسال طلب الصداقة');
+                showToast(res.error || 'تعذر إرسال طلب الصداقة', 'error');
                 return;
               }
-              showToast(`تم إرسال طلب صداقة إلى ${playerName}`);
+              showToast(`تم إرسال طلب صداقة إلى ${playerName}`, 'success');
             }}
             onKickPlayer={async (playerId) => {
               const res = await onKickPlayer?.(playerId);
               if (res && !res.ok) {
-                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+                showToast(res.error || 'تعذر طرد اللاعب، حاول مرة أخرى', 'error');
                 return;
               }
-              showToast('تم طرد اللاعب');
+              showToast('تم طرد اللاعب', 'success');
             }}
             soundEnabled={soundEnabled}
             onToggleSound={setSoundEnabled}
@@ -229,9 +240,9 @@ export function SpyVoteResult({
         </div>
       )}
 
-      {toastMessage && (
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

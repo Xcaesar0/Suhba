@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { Toast } from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 import {
   GameSettingsSheet,
   type SpyGameSettings,
@@ -60,14 +61,14 @@ export interface LobbyProps {
   onAddFriend?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onTransferHost?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
-  onSaveSettings?: (settings: SpyGameSettings) => void;
+  onSaveSettings?: (settings: SpyGameSettings) => Promise<{ ok: boolean; error?: string }> | void;
   onLeave: () => void;
   onOpenSettings?: () => void;
   onChangeGame?: () => void;
   onOpenQR?: () => void;
   onShareRoom?: () => void;
   onInviteFriends?: () => void;
-  onStartGame?: () => void;
+  onStartGame?: () => Promise<{ ok: boolean; error?: string }> | void;
 }
 
 const INITIAL_HOST_PLAYERS: LobbyPlayer[] = [
@@ -115,12 +116,15 @@ export function Lobby({
   );
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { toast, showToast } = useToast(2400);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [pendingKick, setPendingKick] = useState<LobbyPlayer | null>(null);
+  const [kickingPlayer, setKickingPlayer] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [startingGame, setStartingGame] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const [settings, setSettings] = useState<SpyGameSettings>(
@@ -158,12 +162,6 @@ export function Lobby({
   }, [isHost, livePlayers]);
 
   useEffect(() => {
-    if (!toastMessage) return;
-    const t = setTimeout(() => setToastMessage(null), 2200);
-    return () => clearTimeout(t);
-  }, [toastMessage]);
-
-  useEffect(() => {
     if (!openMenuId) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpenMenuId(null);
@@ -186,8 +184,6 @@ export function Lobby({
 
   const currentPlayer = displayedPlayers.find((p) => p.isYou);
   const isPlayerReady = Boolean(currentPlayer?.ready);
-
-  const showToast = (msg: string) => setToastMessage(msg);
 
   useEffect(() => {
     return () => {
@@ -259,48 +255,79 @@ export function Lobby({
   };
 
   const confirmKickPlayer = async () => {
-    if (!pendingKick) return;
+    if (!pendingKick || kickingPlayer) return;
     const target = pendingKick;
-    setPendingKick(null);
-    if (onKickPlayer) {
-      const result = await onKickPlayer(target.id);
-      if (result && !result.ok) {
-        showToast(result.error || 'تعذر طرد اللاعب، حاول مرة أخرى');
+    setKickingPlayer(true);
+    try {
+      if (onKickPlayer) {
+        const result = await onKickPlayer(target.id);
+        setPendingKick(null);
+        if (result && !result.ok) {
+          showToast(result.error || 'تعذر طرد اللاعب، حاول مرة أخرى', 'error');
+          return;
+        }
+        showToast(`تم طرد ${target.name}`, 'success');
         return;
       }
-      showToast(`تم طرد ${target.name}`);
-      return;
+      setPendingKick(null);
+      setPlayers((prev) => prev.filter((p) => p.id !== target.id));
+      showToast(`تم طرد ${target.name}`, 'success');
+    } finally {
+      setKickingPlayer(false);
     }
-    setPlayers((prev) => prev.filter((p) => p.id !== target.id));
-    showToast(`تم طرد ${target.name}`);
   };
 
   const handleTransferHost = async (player: LobbyPlayer) => {
+    if (actionBusy) return;
     setOpenMenuId(null);
-    if (onTransferHost) {
-      const result = await onTransferHost(player.id);
-      if (result && !result.ok) {
-        showToast(result.error || 'تعذر نقل الإشراف، حاول مرة أخرى');
+    setActionBusy(true);
+    try {
+      if (onTransferHost) {
+        const result = await onTransferHost(player.id);
+        if (result && !result.ok) {
+          showToast(result.error || 'تعذر نقل الإشراف، حاول مرة أخرى', 'error');
+          return;
+        }
+        showToast(`تم نقل الإشراف إلى ${player.name}`, 'success');
         return;
       }
-      showToast(`تم نقل الإشراف إلى ${player.name}`);
-      return;
+      showToast(`نقل الإشراف إلى ${player.name}`, 'success');
+    } finally {
+      setActionBusy(false);
     }
-    showToast(`نقل الإشراف إلى ${player.name}`);
   };
 
   const handleAddFriend = async (player: LobbyPlayer) => {
+    if (actionBusy) return;
     setOpenMenuId(null);
-    if (onAddFriend) {
-      const result = await onAddFriend(player.id);
-      if (result && !result.ok) {
-        showToast(result.error || 'تعذر إرسال طلب الصداقة');
+    setActionBusy(true);
+    try {
+      if (onAddFriend) {
+        const result = await onAddFriend(player.id);
+        if (result && !result.ok) {
+          showToast(result.error || 'تعذر إرسال طلب الصداقة', 'error');
+          return;
+        }
+        showToast(`تم إرسال طلب صداقة إلى ${player.name}`, 'success');
         return;
       }
-      showToast(`تم إرسال طلب صداقة إلى ${player.name}`);
-      return;
+      showToast(`تم إرسال طلب صداقة إلى ${player.name}`, 'success');
+    } finally {
+      setActionBusy(false);
     }
-    showToast(`تم إرسال طلب صداقة إلى ${player.name}`);
+  };
+
+  const handleStartGameClick = async () => {
+    if (!canStartGame || startingGame) return;
+    setStartingGame(true);
+    try {
+      const res = await onStartGame?.();
+      if (res && !res.ok) {
+        showToast(res.error || 'تعذر بدء اللعبة، حاول مرة أخرى', 'error');
+      }
+    } finally {
+      setStartingGame(false);
+    }
   };
 
   return (
@@ -681,15 +708,18 @@ export function Lobby({
             {isHost ? (
               <PrimaryCTA
                 label={
-                  !hasMinPlayers
-                    ? 'يلزم 3 لاعبين على الأقل للبدء'
-                    : allReady
-                      ? 'ابدأ اللعبة'
-                      : `في انتظار جاهزية الجميع (${readyCount}/${totalNonHost})`
+                  startingGame
+                    ? 'جارٍ البدء...'
+                    : !hasMinPlayers
+                      ? 'يلزم 3 لاعبين على الأقل للبدء'
+                      : allReady
+                        ? 'ابدأ اللعبة'
+                        : `في انتظار جاهزية الجميع (${readyCount}/${totalNonHost})`
                 }
-                variant={canStartGame ? 'default' : 'waiting'}
+                variant={canStartGame && !startingGame ? 'default' : 'waiting'}
+                disabled={!canStartGame || startingGame}
                 onClick={() => {
-                  if (canStartGame) onStartGame?.();
+                  void handleStartGameClick();
                 }}
               />
             ) : (
@@ -710,9 +740,15 @@ export function Lobby({
         initialSettings={activeSettings}
         onClose={() => setSettingsOpen(false)}
         onSave={(next) => {
-          setSettings(next);
-          onSaveSettings?.(next);
-          showToast('تم حفظ الإعدادات');
+          void (async () => {
+            const res = await onSaveSettings?.(next);
+            if (res && !res.ok) {
+              showToast(res.error || 'تعذر حفظ الإعدادات، حاول مرة أخرى', 'error');
+              return;
+            }
+            setSettings(next);
+            showToast('تم حفظ الإعدادات', 'success');
+          })();
         }}
       />
 
@@ -764,18 +800,20 @@ export function Lobby({
             ? `هل أنت متأكد من طرد ${pendingKick.name} من الغرفة؟`
             : 'هل أنت متأكد من طرد اللاعب من الغرفة؟'
         }
-        confirmLabel="طرد"
+        confirmLabel={kickingPlayer ? 'جارٍ الطرد...' : 'طرد'}
         cancelLabel="إلغاء"
-        onCancel={() => setPendingKick(null)}
+        onCancel={() => {
+          if (!kickingPlayer) setPendingKick(null);
+        }}
         onConfirm={() => {
           void confirmKickPlayer();
         }}
       />
 
       {/* Floating Toast */}
-      {toastMessage && (
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>

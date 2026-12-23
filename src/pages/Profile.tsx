@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { EditPhotoSheet } from '../components/profile/EditPhotoSheet';
 import { IosInstallSheet } from '../components/IosInstallSheet';
+import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { Toast } from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser } from '../components/AuthModal';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -156,7 +158,9 @@ export function Profile({
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readBoolPref(HAPTICS_KEY, true));
   const [notifInvites, setNotifInvites] = useState(() => isNotifInvitesEnabled());
   const [notifUpdates, setNotifUpdates] = useState(() => isNotifUpdatesEnabled());
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const { toast, showToast } = useToast(2400);
   const [idCopied, setIdCopied] = useState(false);
   const idCopyTimerRef = useRef<number | null>(null);
 
@@ -171,11 +175,6 @@ export function Profile({
     usePwaInstall();
 
   const showPwaBanner = !isInstalled;
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 2000);
-  };
 
   const handleToggleNotification = async (
     kind: 'invites' | 'updates',
@@ -205,13 +204,13 @@ export function Profile({
     if (perm === 'unsupported') {
       setState(false);
       persist(false);
-      showToast('متصفحك لا يدعم الإشعارات');
+      showToast('متصفحك لا يدعم الإشعارات', 'error');
       return;
     }
     if (perm === 'denied') {
       setState(false);
       persist(false);
-      showToast('الإشعارات محظورة — فعّلها من إعدادات المتصفح');
+      showToast('الإشعارات محظورة — فعّلها من إعدادات المتصفح', 'error');
       return;
     }
     if (perm === 'default') {
@@ -223,6 +222,7 @@ export function Profile({
           result === 'denied'
             ? 'الإشعارات محظورة — فعّلها من إعدادات المتصفح'
             : 'لم يتم منح إذن الإشعارات',
+          'error',
         );
         return;
       }
@@ -300,7 +300,7 @@ export function Profile({
       const res = await updateDisplayName(user.id, trimmed);
       if (!res.ok) {
         setSavingName(false);
-        showToast('تعذر تحديث الاسم، حاول مرة أخرى');
+        showToast('تعذر تحديث الاسم، حاول مرة أخرى', 'error');
         return;
       }
     }
@@ -716,11 +716,7 @@ export function Profile({
             type="button"
             className="profile-logout-btn"
             onClick={() => {
-              if (isSignedIn) {
-                onSignOut();
-              } else {
-                showToast('تم تسجيل الخروج من جلسة الضيف');
-              }
+              setLogoutConfirmOpen(true);
             }}
           >
             <img src={logoutRtlIcon} alt="" width={16} height={16} aria-hidden="true" />
@@ -734,72 +730,100 @@ export function Profile({
         isGuest={!isSignedIn || user?.mode === 'guest'}
         initial={initial}
         avatarUrl={avatarUrl}
-        onClose={() => setPhotoSheetOpen(false)}
+        uploading={uploadingPhoto}
+        onClose={() => {
+          if (!uploadingPhoto) setPhotoSheetOpen(false);
+        }}
         onUploadDevice={() => {
           setPhotoSheetOpen(false);
-          showToast('تم اختيار الصورة (تجريبي)');
+          showToast('تم اختيار الصورة (تجريبي)', 'success');
         }}
         onFileSelected={(file) => {
-          setPhotoSheetOpen(false);
-          if (!isLiveProfile || !user?.id) {
-            showToast('تم اختيار الصورة (تجريبي)');
+          if (uploadingPhoto) return;
+          if (file.size > 5 * 1024 * 1024) {
+            showToast('حجم الصورة يجب ألا يتجاوز 5 ميجابايت', 'error');
             return;
           }
+          if (!isLiveProfile || !user?.id) {
+            setPhotoSheetOpen(false);
+            showToast('تم اختيار الصورة (تجريبي)', 'success');
+            return;
+          }
+          setUploadingPhoto(true);
           void (async () => {
-            const res = await uploadAvatar(user.id!, file);
-            if (!res.ok || !res.url) {
-              showToast(res.error || 'تعذر رفع الصورة');
-              return;
+            try {
+              const res = await uploadAvatar(user.id!, file);
+              if (!res.ok || !res.url) {
+                showToast(res.error || 'تعذر رفع الصورة', 'error');
+                return;
+              }
+              setProfileStats((prev) =>
+                prev
+                  ? { ...prev, avatarUrl: res.url }
+                  : { displayName, avatarUrl: res.url, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
+              );
+              onUpdateUser?.({ ...user, avatarUrl: res.url });
+              setPhotoSheetOpen(false);
+              showToast('تم تحديث الصورة', 'success');
+            } finally {
+              setUploadingPhoto(false);
             }
-            setProfileStats((prev) =>
-              prev
-                ? { ...prev, avatarUrl: res.url }
-                : { displayName, avatarUrl: res.url, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
-            );
-            onUpdateUser?.({ ...user, avatarUrl: res.url });
-            showToast('تم تحديث الصورة');
           })();
         }}
         onSyncGoogle={() => {
-          setPhotoSheetOpen(false);
+          if (uploadingPhoto) return;
           if (!isLiveProfile || !user?.id) {
-            showToast('تمت المزامنة من Google');
+            setPhotoSheetOpen(false);
+            showToast('تمت المزامنة من Google', 'success');
             return;
           }
+          setUploadingPhoto(true);
           void (async () => {
-            const res = await syncGoogleAvatar(user.id!);
-            if (!res.ok || !res.url) {
-              showToast(res.error || 'تعذرت المزامنة من Google');
-              return;
+            try {
+              const res = await syncGoogleAvatar(user.id!);
+              if (!res.ok || !res.url) {
+                showToast(res.error || 'تعذرت المزامنة من Google', 'error');
+                return;
+              }
+              setProfileStats((prev) =>
+                prev
+                  ? { ...prev, avatarUrl: res.url }
+                  : { displayName, avatarUrl: res.url, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
+              );
+              onUpdateUser?.({ ...user, avatarUrl: res.url });
+              setPhotoSheetOpen(false);
+              showToast('تمت المزامنة من Google', 'success');
+            } finally {
+              setUploadingPhoto(false);
             }
-            setProfileStats((prev) =>
-              prev
-                ? { ...prev, avatarUrl: res.url }
-                : { displayName, avatarUrl: res.url, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
-            );
-            onUpdateUser?.({ ...user, avatarUrl: res.url });
-            showToast('تمت المزامنة من Google');
           })();
         }}
         onRemovePhoto={() => {
-          setPhotoSheetOpen(false);
+          if (uploadingPhoto) return;
           if (!isLiveProfile || !user?.id) {
-            showToast('تم حذف الصورة');
+            setPhotoSheetOpen(false);
+            showToast('تم حذف الصورة', 'success');
             return;
           }
+          setUploadingPhoto(true);
           void (async () => {
-            const res = await removeAvatar(user.id!);
-            if (!res.ok) {
-              showToast(res.error || 'تعذر حذف الصورة');
-              return;
+            try {
+              const res = await removeAvatar(user.id!);
+              if (!res.ok) {
+                showToast(res.error || 'تعذر حذف الصورة', 'error');
+                return;
+              }
+              setProfileStats((prev) =>
+                prev
+                  ? { ...prev, avatarUrl: null }
+                  : { displayName, avatarUrl: null, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
+              );
+              onUpdateUser?.({ ...user, avatarUrl: null });
+              setPhotoSheetOpen(false);
+              showToast('تم حذف الصورة', 'success');
+            } finally {
+              setUploadingPhoto(false);
             }
-            setProfileStats((prev) =>
-              prev
-                ? { ...prev, avatarUrl: null }
-                : { displayName, avatarUrl: null, friendCode: null, gamesPlayed: gamesPlayedValue, wins: winsValue },
-            );
-            onUpdateUser?.({ ...user, avatarUrl: null });
-            showToast('تم حذف الصورة');
           })();
         }}
       />
@@ -874,9 +898,26 @@ export function Profile({
         onClose={() => setIosSheetOpen(false)}
       />
 
-      {toastMessage && (
+      <ConfirmExitModal
+        open={logoutConfirmOpen}
+        title="تسجيل الخروج؟"
+        subtitle="هل أنت متأكد من رغبتك في تسجيل الخروج من حسابك؟"
+        confirmLabel="تسجيل الخروج"
+        cancelLabel="إلغاء"
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          if (isSignedIn) {
+            onSignOut();
+          } else {
+            showToast('تم تسجيل الخروج من جلسة الضيف', 'success');
+          }
+        }}
+      />
+
+      {toast && (
         <div className="lobby-toast-wrap">
-          <Toast type="success" message={toastMessage} />
+          <Toast type={toast.type} message={toast.message} />
         </div>
       )}
     </div>
