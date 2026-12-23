@@ -21,6 +21,7 @@ export interface SpyGuessProps {
   currentUserId?: string;
   friendIds?: string[];
   isGuest?: boolean;
+  isCurrentPlayerSpy?: boolean;
   isCurrentPlayerEliminated?: boolean;
   onAddFriend?: (playerId: string, playerName: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
@@ -42,6 +43,7 @@ export function SpyGuess({
   currentUserId,
   friendIds,
   isGuest,
+  isCurrentPlayerSpy = false,
   isCurrentPlayerEliminated = false,
   onAddFriend,
   onKickPlayer,
@@ -51,8 +53,8 @@ export function SpyGuess({
   onBackToLobby,
 }: SpyGuessProps) {
   useWakeLock();
-  const isHost = role === 'host';
-  const isSpy = role === 'spy';
+  const isHost = role === 'host' && !isCurrentPlayerSpy;
+  const isSpy = role === 'spy' || isCurrentPlayerSpy;
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);

@@ -250,7 +250,10 @@ export function SpyQuestioning({
           {/* Discreet Hold-to-View Secret Word Pill (hidden for eliminated spectators) */}
           {!isCurrentPlayerEliminated && (
             <div className="q-hold-wrap">
-              <HoldToViewPill secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord} />
+              <HoldToViewPill
+                isSpy={isCurrentPlayerSpy}
+                secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord}
+              />
             </div>
           )}
         </main>

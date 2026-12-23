@@ -261,9 +261,14 @@ export function SpyVote({
             })}
           </div>
 
-          <div className="vote-hold-wrap">
-            <HoldToViewPill secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord} />
-          </div>
+          {!isCurrentPlayerEliminated && (
+            <div className="vote-hold-wrap">
+              <HoldToViewPill
+                isSpy={isCurrentPlayerSpy}
+                secretWord={isCurrentPlayerSpy ? `أنت الجاسوس • ${category}` : secretWord}
+              />
+            </div>
+          )}
         </main>
 
         {/* Bottom Sticky Footer */}

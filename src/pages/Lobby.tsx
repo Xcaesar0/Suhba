@@ -181,6 +181,8 @@ export function Lobby({
   const readyCount = nonHostPlayers.filter((p) => p.ready).length;
   const totalNonHost = nonHostPlayers.length;
   const allReady = totalNonHost > 0 && readyCount === totalNonHost;
+  const hasMinPlayers = displayedPlayers.length >= 3;
+  const canStartGame = hasMinPlayers && allReady;
 
   const currentPlayer = displayedPlayers.find((p) => p.isYou);
   const isPlayerReady = Boolean(currentPlayer?.ready);
@@ -679,13 +681,15 @@ export function Lobby({
             {isHost ? (
               <PrimaryCTA
                 label={
-                  allReady
-                    ? 'ابدأ اللعبة'
-                    : `في انتظار جاهزية الجميع (${readyCount}/${totalNonHost})`
+                  !hasMinPlayers
+                    ? 'يلزم 3 لاعبين على الأقل للبدء'
+                    : allReady
+                      ? 'ابدأ اللعبة'
+                      : `في انتظار جاهزية الجميع (${readyCount}/${totalNonHost})`
                 }
-                variant={allReady ? 'default' : 'waiting'}
+                variant={canStartGame ? 'default' : 'waiting'}
                 onClick={() => {
-                  if (allReady) onStartGame?.();
+                  if (canStartGame) onStartGame?.();
                 }}
               />
             ) : (

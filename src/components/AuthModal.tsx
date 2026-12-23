@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PrimaryCTA } from './PrimaryCTA';
 import { signInAsGuest, signInWithGoogle } from '../lib/auth';
+import { isSupabaseConfigured } from '../lib/supabase';
 import closeAuthIcon from '../assets/icons/close-auth.svg';
 import googleIcon from '../assets/icons/google.svg';
 import userAuthIcon from '../assets/icons/user-auth.svg';
@@ -28,6 +29,7 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
   const [guestName, setGuestName] = useState('');
   const [isClosing, setIsClosing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const trimmedName = guestName.trim();
@@ -38,6 +40,7 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
     setStep('choices');
     setIsClosing(false);
     setGuestName('');
+    setAuthError(null);
   }, [open]);
 
   useEffect(() => {
@@ -73,13 +76,18 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
 
   const handleGoogleStub = async () => {
     if (submitting) return;
+    setAuthError(null);
     setSubmitting(true);
     const { error } = await signInWithGoogle();
     setSubmitting(false);
     if (error) {
-      // Fallback gracefully when Supabase isn't configured (local preview)
-      onSignIn({ name: 'حساب Google', mode: 'google' });
-      requestClose();
+      if (!isSupabaseConfigured) {
+        // Fallback gracefully when Supabase isn't configured (local preview)
+        onSignIn({ name: 'حساب Google', mode: 'google' });
+        requestClose();
+        return;
+      }
+      setAuthError('تعذر تسجيل الدخول بحساب Google، يرجى المحاولة مرة أخرى.');
     }
     // On real OAuth, Supabase redirects the browser back with a session.
   };
@@ -161,6 +169,15 @@ export function AuthModal({ open, onClose, onSignIn }: AuthModalProps) {
                   }
                   onClick={handleGoogleStub}
                 />
+                {authError && (
+                  <p
+                    className="auth-warning-note"
+                    role="alert"
+                    style={{ color: '#f87171', marginTop: 8 }}
+                  >
+                    <span>{authError}</span>
+                  </p>
+                )}
               </div>
 
               <div className="auth-divider" aria-hidden="true">

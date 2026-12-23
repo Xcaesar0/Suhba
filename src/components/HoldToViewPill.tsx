@@ -7,6 +7,8 @@ export type HoldToViewState = 'idle' | 'holding';
 export interface HoldToViewPillProps {
   idleLabel?: string;
   secretWord?: string;
+  isSpy?: boolean;
+  revealedLabel?: string;
   /** Controlled state for previews; when omitted the pill responds interactively to press-and-hold. */
   state?: HoldToViewState;
   onHoldChange?: (isHolding: boolean) => void;
@@ -16,6 +18,8 @@ export interface HoldToViewPillProps {
 export function HoldToViewPill({
   idleLabel = 'اضغط مطولاً لرؤية الكلمة',
   secretWord = 'محمد صلاح',
+  isSpy = false,
+  revealedLabel,
   state,
   onHoldChange,
   className = '',
@@ -68,7 +72,9 @@ export function HoldToViewPill({
         className="suhba-hold-pill__icon"
       />
       <span className="suhba-hold-pill__text">
-        {isHolding ? `الكلمة: ${secretWord}` : idleLabel}
+        {isHolding
+          ? (revealedLabel ?? (isSpy ? secretWord : `الكلمة: ${secretWord}`))
+          : idleLabel}
       </span>
     </button>
   );

@@ -380,10 +380,16 @@ export function Home({
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                maxLength={6}
                 autoComplete="one-time-code"
                 value={roomCode}
                 onChange={(e) => handleCodeChange(e.target.value)}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData('text');
+                  if (pasted) {
+                    e.preventDefault();
+                    handleCodeChange(pasted);
+                  }
+                }}
                 placeholder="أدخل رمز الغرفة (6 أرقام)"
                 aria-label="أدخل رمز الغرفة (6 أرقام)"
                 dir={roomCode.length > 0 ? 'ltr' : 'rtl'}

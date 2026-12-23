@@ -99,6 +99,7 @@ export function LiveRoomRoute({
   const [votes, setVotes] = useState<VoteRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [guestIds, setGuestIds] = useState<string[]>([]);
 
@@ -165,6 +166,7 @@ export function LiveRoomRoute({
     const bootstrap = async () => {
       setLoading(true);
       setNotFound(false);
+      setJoinError(null);
 
       const snapshot = await fetchRoomSnapshot(roomCode);
       if (!active) return;
@@ -194,7 +196,13 @@ export function LiveRoomRoute({
         });
         if (!active) return;
         if (!joined.room) {
-          notifyKickedAndRedirect(onNavigate);
+          if (snapshot.room.kicked_user_ids?.includes(userId)) {
+            notifyKickedAndRedirect(onNavigate);
+            return;
+          }
+          clearStoredActiveRoom();
+          setJoinError(joined.error?.message || 'تعذر الانضمام إلى الغرفة، حاول مرة أخرى.');
+          setLoading(false);
           return;
         }
         setPlayers(joined.players);
@@ -368,7 +376,7 @@ export function LiveRoomRoute({
     );
   }
 
-  if (notFound || !room) {
+  if (joinError || notFound || !room) {
     return (
       <div className="lobby-shell" dir="rtl">
         <div
@@ -376,10 +384,10 @@ export function LiveRoomRoute({
           style={{ alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}
         >
           <p style={{ color: '#f4f4f5', fontSize: 18, fontWeight: 700 }}>
-            لم يتم العثور على الغرفة
+            {joinError ? 'تعذر الانضمام إلى الغرفة' : 'لم يتم العثور على الغرفة'}
           </p>
           <p style={{ color: '#a1a1aa', fontSize: 14 }}>
-            تأكد من صحة رمز الغرفة أو أنشئ غرفة جديدة.
+            {joinError || 'تأكد من صحة رمز الغرفة أو أنشئ غرفة جديدة.'}
           </p>
           <button
             type="button"
@@ -524,11 +532,12 @@ export function LiveRoomRoute({
     const caughtPlayer = players.find((p) => p.user_id === round.caughtPlayerId);
     const caughtName = caughtPlayer?.display_name ?? 'الجاسوس';
     const caughtInitial = caughtName.trim().charAt(0);
-    const guessRole: GuessRoleView = isHost
-      ? 'host'
-      : round.caughtPlayerId === user.id || isSpy
+    const guessRole: GuessRoleView =
+      round.caughtPlayerId === user.id || isSpy
         ? 'spy'
-        : 'player';
+        : isHost
+          ? 'host'
+          : 'player';
 
     return (
       <SpyGuess
@@ -543,6 +552,7 @@ export function LiveRoomRoute({
         currentUserId={currentUserId}
         friendIds={friendIds}
         isGuest={user.mode === 'guest'}
+        isCurrentPlayerSpy={isSpy}
         isCurrentPlayerEliminated={eliminatedSet.has(currentUserId)}
         onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}

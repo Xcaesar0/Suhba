@@ -327,14 +327,15 @@ export default function App() {
         navigate('/lobby?role=host');
         return;
       }
-      const { room } = await createRoom(
+      const { room, error } = await createRoom(
         { id: activeUser.id, name: activeUser.name, avatarUrl: activeUser.avatarUrl },
         gameId,
       );
       if (room) {
         navigate(`/lobby?code=${room.code}`);
       } else {
-        navigate('/lobby?role=host');
+        setGlobalToastType('error');
+        setGlobalToast(error?.message || 'تعذر إنشاء الغرفة، حاول مرة أخرى');
       }
     },
     [navigate],
@@ -355,11 +356,9 @@ export default function App() {
       });
       if (room) {
         navigate(`/lobby?code=${room.code}`);
-      } else if (error) {
-        setGlobalToastType('error');
-        setGlobalToast(error.message);
       } else {
-        navigate(`/lobby?code=${code}`);
+        setGlobalToastType('error');
+        setGlobalToast(error?.message || 'تعذر الانضمام إلى الغرفة، حاول مرة أخرى');
       }
     },
     [navigate],
