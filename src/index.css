@@ -2768,53 +2768,6 @@ a:focus:not(:focus-visible),
   flex-shrink: 0;
 }
 
-.switch-game__hairline {
-  width: 100%;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.switch-game__upcoming-row {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.switch-game__upcoming-thumb {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: #1c1c1c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.switch-game__upcoming-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #f5f5f5;
-}
-
-.switch-game__soon-pill {
-  padding: 3px 9px;
-  border-radius: 99px;
-  background: #292929;
-  color: #989898;
-  font-size: 9.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .switch-game__footer-hint {
   margin: 0;
   font-size: 10.5px;

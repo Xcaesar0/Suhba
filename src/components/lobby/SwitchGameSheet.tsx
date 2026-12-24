@@ -3,9 +3,6 @@ import { COUP_HERO_IMAGE } from '../../lib/coupAssets';
 import spyIllustration from '../../assets/images/spy-hero-v2.webp';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import chevronLeftLobbyIcon from '../../assets/icons/chevron-left-lobby.svg';
-import mafiaIcon from '../../assets/icons/game-mafia.svg';
-import passwordIcon from '../../assets/icons/game-password.svg';
-import whoamiIcon from '../../assets/icons/game-whoami.svg';
 
 export type PlayableGameId = 'spy' | 'coup';
 
@@ -16,12 +13,6 @@ export interface SwitchGameSheetProps {
   onClose: () => void;
   onSelectGame: (gameId: PlayableGameId) => void;
 }
-
-const UPCOMING_GAMES_LIST = [
-  { id: 'mafia', title: 'مافيا', icon: mafiaIcon },
-  { id: 'password', title: 'كلمة السر', icon: passwordIcon },
-  { id: 'whoami', title: 'مين أنا؟', icon: whoamiIcon },
-];
 
 export function SwitchGameSheet({
   open,
@@ -193,28 +184,6 @@ export function SwitchGameSheet({
               </span>
             )}
           </button>
-        </section>
-
-        <div className="switch-game__hairline" aria-hidden="true" />
-
-        {/* Upcoming Games — Dimmed & non-interactive */}
-        <section className="switch-game__section" aria-label="قريباً في صحبة">
-          <p className="switch-game__section-label">قريباً في صحبة</p>
-          {UPCOMING_GAMES_LIST.map((game) => (
-            <div
-              key={game.id}
-              className="switch-game__upcoming-row rim-subtle"
-              aria-disabled="true"
-            >
-              <div className="switch-game__row-info">
-                <div className="switch-game__upcoming-thumb rim-subtle" aria-hidden="true">
-                  <img src={game.icon} alt="" width={20} height={20} />
-                </div>
-                <span className="switch-game__upcoming-name">{game.title}</span>
-              </div>
-              <span className="switch-game__soon-pill">قريباً</span>
-            </div>
-          ))}
         </section>
 
         <p className="switch-game__footer-hint">
