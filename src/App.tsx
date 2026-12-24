@@ -1093,6 +1093,7 @@ export default function App() {
           <Games
             onOpenGuide={(gameId) => {
               if (gameId === 'spy') navigate('/games/spy');
+              if (gameId === 'coup') navigate('/games/coup');
             }}
           />
         )}
@@ -1137,6 +1138,7 @@ export default function App() {
             }}
             onOpenGuide={(gameId) => {
               if (gameId === 'spy') navigate('/games/spy');
+              if (gameId === 'coup') navigate('/games/coup');
             }}
             onScanQR={() => setQrOpen(true)}
             onJoinRoom={(code) => {
@@ -1247,6 +1249,7 @@ export default function App() {
         }}
         onOpenGuide={(gameId) => {
           if (gameId === 'spy') navigate('/games/spy');
+          if (gameId === 'coup') navigate('/games/coup');
         }}
         onScanQR={() => setQrOpen(true)}
         onJoinRoom={(code) => {

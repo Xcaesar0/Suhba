@@ -11,6 +11,7 @@ import arrowLeftIcon from '../assets/icons/arrow-left-submit.svg';
 import qrIcon from '../assets/icons/qr.svg';
 import plusIcon from '../assets/icons/plus.svg';
 import spyIllustration from '../assets/images/spy-illustration.png';
+import { COUP_HERO_IMAGE } from '../lib/coupAssets';
 import footerAmbientGlow from '../assets/images/footer-ambient-glow.svg';
 import footerSheen from '../assets/images/footer-sheen.svg';
 
@@ -42,6 +43,9 @@ interface GameSlide {
   id: string;
   title: string;
   subtitle?: string;
+  image?: string;
+  imageAlt?: string;
+  guideLabel?: string;
   comingSoon?: boolean;
 }
 
@@ -55,6 +59,17 @@ const GAMES: GameSlide[] = [
     id: 'spy',
     title: 'الجاسوس',
     subtitle: 'اكتشف من الجاسوس بينكم',
+    image: spyIllustration,
+    imageAlt: 'شخصيات لعبة الجاسوس',
+    guideLabel: 'دليل لعبة الجاسوس',
+  },
+  {
+    id: 'coup',
+    title: 'الانقلاب',
+    subtitle: 'اخدع منافسيك',
+    image: COUP_HERO_IMAGE,
+    imageAlt: 'شخصيات لعبة الانقلاب',
+    guideLabel: 'دليل لعبة الانقلاب',
   },
   {
     id: 'whoami',
@@ -468,22 +483,31 @@ export function Home({
 
                     <div className="game-card__stage">
                       <img
-                        src={spyIllustration}
-                        alt="شخصيات لعبة الجاسوس"
+                        src={game.image ?? spyIllustration}
+                        alt={game.imageAlt ?? `شخصيات لعبة ${game.title}`}
                         className="game-card__illustration"
+                        style={game.id === 'coup' ? { objectFit: 'cover', width: '100%', height: '100%' } : undefined}
                       />
                     </div>
 
                     <div className="game-card__footer">
                       <div className="game-card__title-group">
                         <h2 className="game-card__title">{game.title}</h2>
-                        <p className="game-card__subtitle">{game.subtitle}</p>
+                        <p className="game-card__subtitle">
+                          {game.id === 'coup' ? (
+                            <>
+                              {game.subtitle} • <span dir="ltr">2–10</span> لاعبين
+                            </>
+                          ) : (
+                            game.subtitle
+                          )}
+                        </p>
                       </div>
 
                       <button
                         type="button"
                         className="game-card__guide-btn"
-                        aria-label="دليل لعبة الجاسوس"
+                        aria-label={game.guideLabel ?? `دليل لعبة ${game.title}`}
                         onClick={() => onOpenGuide?.(game.id)}
                       >
                         <img

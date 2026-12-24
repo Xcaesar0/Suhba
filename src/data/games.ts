@@ -62,6 +62,17 @@ export const FEATURED_SPY_GAME: GameCatalogItem = {
   status: 'live',
 };
 
+export const FEATURED_COUP_GAME: GameCatalogItem = {
+  id: 'coup',
+  title: 'الانقلاب',
+  subtitle: 'اخدع منافسيك واحتفظ بنفوذك حتى النهاية',
+  meta: '2–10 لاعبين • خداع واستراتيجية',
+  category: 'bluff',
+  status: 'live',
+  icon: coupIcon,
+  guideRoute: '/games/coup',
+};
+
 export const UPCOMING_GAMES: GameCatalogItem[] = [
   {
     id: 'mafia',
@@ -71,16 +82,6 @@ export const UPCOMING_GAMES: GameCatalogItem[] = [
     category: 'bluff',
     status: 'coming_soon',
     icon: mafiaIcon,
-  },
-  {
-    id: 'coup',
-    title: 'الانقلاب',
-    subtitle: '2–10 لاعبين',
-    meta: 'خداع واستراتيجية',
-    category: 'bluff',
-    status: 'coming_soon',
-    icon: coupIcon,
-    guideRoute: '/games/coup',
   },
   {
     id: 'secret-hitler',
@@ -140,6 +141,7 @@ export const UPCOMING_GAMES: GameCatalogItem[] = [
 
 export const ALL_GAMES: GameCatalogItem[] = [
   FEATURED_SPY_GAME,
+  FEATURED_COUP_GAME,
   ...UPCOMING_GAMES,
 ];
 

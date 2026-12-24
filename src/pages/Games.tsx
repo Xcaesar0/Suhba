@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  FEATURED_COUP_GAME,
   FEATURED_SPY_GAME,
   GAME_CATEGORIES,
   UPCOMING_GAMES,
   type GameCategoryId,
 } from '../data/games';
+import { COUP_HERO_IMAGE } from '../lib/coupAssets';
 import searchIcon from '../assets/icons/search.svg';
 import closeAuthIcon from '../assets/icons/close-auth.svg';
 import dotLiveIcon from '../assets/icons/dot-live.svg';
@@ -41,6 +43,17 @@ export function Games({ onOpenGuide }: GamesProps) {
     [selectedCategory, normalizedQuery],
   );
 
+  const showCoupHero = useMemo(
+    () =>
+      matchesFilter(
+        FEATURED_COUP_GAME.title,
+        FEATURED_COUP_GAME.subtitle,
+        FEATURED_COUP_GAME.meta,
+        FEATURED_COUP_GAME.category,
+      ),
+    [selectedCategory, normalizedQuery],
+  );
+
   const filteredUpcoming = useMemo(
     () =>
       UPCOMING_GAMES.filter((g) =>
@@ -49,7 +62,7 @@ export function Games({ onOpenGuide }: GamesProps) {
     [selectedCategory, normalizedQuery],
   );
 
-  const hasResults = showSpyHero || filteredUpcoming.length > 0;
+  const hasResults = showSpyHero || showCoupHero || filteredUpcoming.length > 0;
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -228,6 +241,63 @@ export function Games({ onOpenGuide }: GamesProps) {
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpenGuide(FEATURED_SPY_GAME.id);
+                      }}
+                    >
+                      <span>اقرأ القواعد</span>
+                      <img
+                        src={chevronLeftDarkIcon}
+                        alt=""
+                        width={16}
+                        height={16}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </article>
+              )}
+
+              {showCoupHero && (
+                <article
+                  className="games-hero-card"
+                  onClick={() => onOpenGuide(FEATURED_COUP_GAME.id)}
+                >
+                  <img
+                    src={COUP_HERO_IMAGE}
+                    alt="شخصيات لعبة الانقلاب"
+                    className="games-hero-card__art"
+                  />
+                  <span className="games-hero-card__scrim" aria-hidden="true" />
+
+                  <span className="games-live-badge">
+                    <img
+                      src={dotLiveIcon}
+                      alt=""
+                      width={6}
+                      height={6}
+                      aria-hidden="true"
+                    />
+                    <span>متاح الآن</span>
+                  </span>
+
+                  <div className="games-hero-card__body">
+                    <div className="games-hero-card__text">
+                      <h2 className="games-hero-card__title">
+                        {FEATURED_COUP_GAME.title}
+                      </h2>
+                      <p className="games-hero-card__subtitle">
+                        {FEATURED_COUP_GAME.subtitle}
+                      </p>
+                      <p className="games-hero-card__meta">
+                        <span dir="ltr">2–10</span> لاعبين • خداع واستراتيجية
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="games-hero-card__cta"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenGuide(FEATURED_COUP_GAME.id);
                       }}
                     >
                       <span>اقرأ القواعد</span>
