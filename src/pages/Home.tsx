@@ -5,13 +5,12 @@ import bellIcon from '../assets/icons/bell.svg';
 import bellOffIcon from '../assets/icons/bell-off.svg';
 import coinIcon from '../assets/icons/coin.svg';
 import userIcon from '../assets/icons/user.svg';
-import lockIcon from '../assets/icons/lock.svg';
 import bookOpenIcon from '../assets/icons/book-open.svg';
 import bookOpenGoldIcon from '../assets/icons/book-open-gold.svg';
 import arrowLeftIcon from '../assets/icons/arrow-left-submit.svg';
 import qrIcon from '../assets/icons/qr.svg';
 import plusIcon from '../assets/icons/plus.svg';
-import spyIllustration from '../assets/images/spy-illustration.png';
+import spyIllustration from '../assets/images/spy-hero-v2.webp';
 import { COUP_HERO_IMAGE } from '../lib/coupAssets';
 import footerAmbientGlow from '../assets/images/footer-ambient-glow.svg';
 import footerSheen from '../assets/images/footer-sheen.svg';
@@ -54,11 +53,6 @@ interface GameSlide {
 
 const GAMES: GameSlide[] = [
   {
-    id: 'upcoming-1',
-    title: 'قريباً',
-    comingSoon: true,
-  },
-  {
     id: 'spy',
     title: 'الجاسوس',
     subtitle: 'اكتشف من الجاسوس بينكم',
@@ -73,11 +67,6 @@ const GAMES: GameSlide[] = [
     image: COUP_HERO_IMAGE,
     imageAlt: 'شخصيات لعبة الانقلاب',
     guideLabel: 'دليل لعبة الانقلاب',
-  },
-  {
-    id: 'whoami',
-    title: 'من أنا؟',
-    comingSoon: true,
   },
 ];
 
@@ -100,7 +89,7 @@ export function Home({
 }: HomeProps) {
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const previewNotifications = notifications.slice(0, 5);
-  const [activeIndex, setActiveIndex] = useState(1);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [roomCode, setRoomCode] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement | null>(null);
@@ -130,8 +119,8 @@ export function Home({
     };
   }, [notificationsOpen]);
 
-  const activeGame = GAMES[activeIndex] ?? GAMES[1];
-  const isComingSoonSelected = Boolean(activeGame.comingSoon);
+  const activeGame = GAMES[activeIndex] ?? GAMES[0];
+  const isComingSoonSelected = false;
   const isCodeComplete = roomCode.length === 6;
 
   // Keep the active card dead-center on mount and across viewport resizes
@@ -427,38 +416,6 @@ export function Home({
               <div className="home-slider__spacer" aria-hidden="true" />
               {GAMES.map((game, idx) => {
                 const isActive = idx === activeIndex;
-                if (game.comingSoon) {
-                  return (
-                    <div
-                      key={game.id}
-                      ref={(el) => {
-                        cardRefs.current[idx] = el;
-                      }}
-                      className={`game-card game-card--soon ${isActive ? 'game-card--active' : 'game-card--inactive'}`}
-                      dir="rtl"
-                      onClick={() => scrollToSlide(idx)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          scrollToSlide(idx);
-                        }
-                      }}
-                    >
-                      <div className="game-card__soon-top">
-                        <span className="game-card__soon-badge">قريباً</span>
-                      </div>
-                      <div className="game-card__soon-art">
-                        <span className="game-card__lock-tile" aria-hidden="true">
-                          <img src={lockIcon} alt="" width={32} height={32} />
-                        </span>
-                      </div>
-                      <p className="game-card__soon-title">{game.title}</p>
-                    </div>
-                  );
-                }
-
                 const isCoupCard = game.id === 'coup';
                 return (
                   <div

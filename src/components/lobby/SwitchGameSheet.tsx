@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { COUP_HERO_IMAGE } from '../../lib/coupAssets';
-import spyIllustration from '../../assets/images/spy-illustration.png';
+import spyIllustration from '../../assets/images/spy-hero-v2.webp';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import chevronLeftLobbyIcon from '../../assets/icons/chevron-left-lobby.svg';
 import mafiaIcon from '../../assets/icons/game-mafia.svg';

@@ -1,6 +1,6 @@
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { SPY_GUIDEBOOK } from '../data/games';
-import spyIllustration from '../assets/images/spy-illustration.png';
+import spyIllustration from '../assets/images/spy-hero-v2.webp';
 import arrowBackIcon from '../assets/icons/arrow-back-rtl.svg';
 import gamepadDarkIcon from '../assets/icons/gamepad-dark.svg';
 

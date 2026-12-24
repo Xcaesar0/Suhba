@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { PrimaryCTA } from '../PrimaryCTA';
 import { PlayerAvatarImg } from '../PlayerAvatarImg';
 import { formatRoomCode } from '../../lib/rooms';
-import spyIllustration from '../../assets/images/spy-illustration.png';
+import spyIllustration from '../../assets/images/spy-hero-v2.webp';
 
 export interface IncomingRoomInviteModalProps {
   open: boolean;

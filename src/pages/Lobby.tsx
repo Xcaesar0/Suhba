@@ -22,7 +22,7 @@ import {
 import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
-import spyIllustration from '../assets/images/spy-illustration.png';
+import spyIllustration from '../assets/images/spy-hero-v2.webp';
 import soundLobbyIcon from '../assets/icons/sound-lobby.svg';
 import leaveRtlLightIcon from '../assets/icons/leave-rtl-light.svg';
 import dotLiveIcon from '../assets/icons/dot-live.svg';
