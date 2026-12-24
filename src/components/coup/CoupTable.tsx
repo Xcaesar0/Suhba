@@ -1,11 +1,16 @@
 import type { CSSProperties } from 'react';
 import {
+  COUP_CARD_CROP,
+  COUP_CARD_IMAGES,
   COUP_DECK_STACK_CROP,
   COUP_DECK_STACK_IMAGE,
+  COUP_ROLE_LABELS,
   type CoupRole,
 } from '../../lib/coupAssets';
 import { CoupCoinBadge } from './CoupCoinBadge';
 import '../../styles/coup.css';
+
+export type CoupSeatTone = 'active' | 'amber' | 'coral' | 'none';
 
 export interface CoupSeatPlayer {
   id: string;
@@ -16,16 +21,27 @@ export interface CoupSeatPlayer {
   aliveCards: number;
   /** Roles of revealed/lost cards (0, 1, or 2) */
   lostCards?: CoupRole[];
+  /** Explicit semantic ring tone matching Figma 162:1474 / 162:1475 */
+  seatTone?: CoupSeatTone;
   isActiveTurn?: boolean;
   isChallenged?: boolean;
   isDisconnected?: boolean;
   isEliminated?: boolean;
 }
 
+export interface CoupRevealedChip {
+  role: CoupRole;
+  label?: string;
+}
+
 export interface CoupTableProps {
   opponents: CoupSeatPlayer[];
   deckCount: number;
   lastActionText?: string | null;
+  /** Tone for the status pill under the deck (defaults to emerald) */
+  lastActionTone?: 'emerald' | 'amber' | 'coral' | 'muted';
+  /** Floating revealed card chip beside the deck (e.g. during card_swap_draw) */
+  revealedChip?: CoupRevealedChip | null;
   /** When true, highlights valid non-eliminated opponents as tappable targets */
   targetingMode?: boolean;
   selectedTargetId?: string | null;
@@ -113,6 +129,8 @@ export function CoupTable({
   opponents,
   deckCount,
   lastActionText,
+  lastActionTone = 'emerald',
+  revealedChip = null,
   targetingMode = false,
   selectedTargetId = null,
   onSelectTarget,
@@ -127,6 +145,19 @@ export function CoupTable({
     left: COUP_DECK_STACK_CROP.left,
     top: COUP_DECK_STACK_CROP.top,
   };
+
+  const chipCrop = revealedChip ? COUP_CARD_CROP[revealedChip.role] : null;
+  const chipLabel = revealedChip
+    ? (revealedChip.label ?? COUP_ROLE_LABELS[revealedChip.role])
+    : '';
+  const logPillRimClass =
+    lastActionTone === 'amber'
+      ? 'coup-table__log-pill--amber'
+      : lastActionTone === 'coral'
+        ? 'coup-table__log-pill--coral'
+        : lastActionTone === 'muted'
+          ? 'rim-subtle'
+          : 'rim-emerald';
 
   return (
     <section
@@ -149,55 +180,83 @@ export function CoupTable({
             <div className="coup-table__pinstripe" aria-hidden="true" />
             <div className="coup-table__watermark" aria-hidden="true" />
 
-            {/* Center Deck Stack + Count Badge */}
+            {/* Center Deck Stack + Optional Floating Revealed Card Chip */}
             <div className="coup-table__deck-cluster">
-              <button
-                type="button"
-                className={[
-                  'coup-table__deck-btn',
-                  deckInteractive ? 'coup-table__deck-btn--interactive' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                disabled={!deckInteractive}
-                onClick={deckInteractive ? onDeckClick : undefined}
-                aria-label={`كومة الأوراق (${deckCount})`}
-              >
-                <div className="coup-table__deck-frame">
-                  <img
-                    src={COUP_DECK_STACK_IMAGE}
-                    alt=""
-                    className="coup-table__deck-img"
-                    style={deckCropStyle}
-                    draggable={false}
-                  />
-                </div>
-                <span className="coup-table__deck-badge rim-button">
-                  <span dir="ltr">{deckCount}</span>
-                  <svg
-                    width="11"
-                    height="12"
-                    viewBox="0 0 11 12"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <rect
-                      x="1.5"
-                      y="1"
-                      width="8"
-                      height="10"
-                      rx="1.5"
-                      stroke="rgba(255,255,255,0.8)"
-                      strokeWidth="1.1"
+              <div className="coup-table__deck-row">
+                <button
+                  type="button"
+                  className={[
+                    'coup-table__deck-btn',
+                    deckInteractive ? 'coup-table__deck-btn--interactive' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  disabled={!deckInteractive}
+                  onClick={deckInteractive ? onDeckClick : undefined}
+                  aria-label={`كومة الأوراق (${deckCount})`}
+                >
+                  <div className="coup-table__deck-frame">
+                    <img
+                      src={COUP_DECK_STACK_IMAGE}
+                      alt=""
+                      className="coup-table__deck-img"
+                      style={deckCropStyle}
+                      draggable={false}
                     />
-                  </svg>
-                </span>
-              </button>
+                  </div>
+                  <span className="coup-table__deck-badge rim-button">
+                    <span dir="ltr">{deckCount}</span>
+                    <svg
+                      width="11"
+                      height="12"
+                      viewBox="0 0 11 12"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <rect
+                        x="1.5"
+                        y="1"
+                        width="8"
+                        height="10"
+                        rx="1.5"
+                        stroke="rgba(255,255,255,0.8)"
+                        strokeWidth="1.1"
+                      />
+                    </svg>
+                  </span>
+                </button>
+
+                {revealedChip && chipCrop ? (
+                  <div
+                    className="coup-revealed-chip rim-emerald"
+                    role="status"
+                    aria-label={`الورقة المكشوفة: ${chipLabel}`}
+                  >
+                    <div className="coup-revealed-chip__thumb">
+                      <img
+                        src={COUP_CARD_IMAGES[revealedChip.role]}
+                        alt=""
+                        className="coup-revealed-chip__img"
+                        style={{
+                          width: chipCrop.width,
+                          height: chipCrop.height,
+                          left: chipCrop.left,
+                          top: chipCrop.top,
+                        }}
+                        draggable={false}
+                      />
+                    </div>
+                    <span className="coup-revealed-chip__label">{chipLabel}</span>
+                  </div>
+                ) : null}
+              </div>
             </div>
 
-            {/* Last Action Log Pill */}
+            {/* Last Action / Short Status Pill */}
             {lastActionText ? (
-              <div className="coup-table__log-pill rim-emerald">
+              <div
+                className={`coup-table__log-pill coup-table__log-pill--${lastActionTone} ${logPillRimClass}`}
+              >
                 {lastActionText}
               </div>
             ) : null}
@@ -214,10 +273,19 @@ export function CoupTable({
         const isSelected = selectedTargetId === player.id;
         const initial = player.name.trim().charAt(0) || '؟';
 
+        const effectiveTone: CoupSeatTone =
+          player.seatTone ??
+          (player.isChallenged
+            ? 'coral'
+            : player.isActiveTurn
+              ? 'active'
+              : 'none');
+
         const seatClasses = [
           'coup-seat',
-          player.isActiveTurn ? 'coup-seat--active' : '',
-          player.isChallenged ? 'coup-seat--challenged' : '',
+          effectiveTone === 'active' ? 'coup-seat--active' : '',
+          effectiveTone === 'amber' ? 'coup-seat--amber' : '',
+          effectiveTone === 'coral' ? 'coup-seat--coral' : '',
           canTarget ? 'coup-seat--targetable' : '',
           isSelected ? 'coup-seat--selected' : '',
           isEliminated ? 'coup-seat--eliminated' : '',

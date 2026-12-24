@@ -361,6 +361,15 @@ export function CoupDevPreview() {
             roleToReplace: 'contessa',
             autoDrawAt: new Date(Date.now() + 4000).toISOString(),
           },
+          lose_influence_queue:
+            screen === 'card_swap_observer'
+              ? [{ userId: 'p3', reason: 'failed_challenge', count: 1 }]
+              : [],
+          last_log: {
+            text: 'أثبت فهد امتلاكه للكونتيسة ويخسر سالم ورقة',
+            type: 'challenge_failed',
+            at: new Date().toISOString(),
+          },
         })}
         myCards={['contessa', 'duke']}
         currentUserId={ME_ID}

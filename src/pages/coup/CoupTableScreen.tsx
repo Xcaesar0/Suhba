@@ -1,7 +1,11 @@
 import { useEffect, useState, type PointerEventHandler } from 'react';
 import { CoupCard } from '../../components/coup/CoupCard';
 import { CoupCoinBadge } from '../../components/coup/CoupCoinBadge';
-import { CoupTable, type CoupSeatPlayer } from '../../components/coup/CoupTable';
+import {
+  CoupTable,
+  type CoupSeatPlayer,
+  type CoupSeatTone,
+} from '../../components/coup/CoupTable';
 import { CoupResponseSheet } from './CoupResponseSheet';
 import { COUP_ROLE_LABELS, type CoupRole } from '../../lib/coupAssets';
 import type {
@@ -80,26 +84,48 @@ export function CoupTableScreen({
   const isSwappingMe =
     isSwapPhase && state.card_swap_target?.userId === currentUserId;
 
+  const getSeatTone = (userId: string): CoupSeatTone => {
+    if (state.phase === 'card_swap_draw') {
+      if (state.card_swap_target?.userId === userId) return 'active';
+      if (state.lose_influence_queue[0]?.userId === userId) return 'coral';
+      return 'none';
+    }
+    if (state.phase === 'response_window') {
+      if (state.pending_block) {
+        if (state.pending_block.blockerId === userId) return 'active';
+        if (state.pending_action?.actorId === userId) return 'coral';
+        return 'none';
+      }
+      if (state.pending_action?.actorId === userId) return 'amber';
+      if (state.pending_action?.targetId === userId) return 'coral';
+      return 'none';
+    }
+    if (state.phase === 'action_select') {
+      if (userId === activePlayerId) return 'active';
+    }
+    return 'none';
+  };
+
   const opponents: CoupSeatPlayer[] = state.public_players
     .filter((p) => p.userId !== currentUserId)
-    .map((p) => ({
-      id: p.userId,
-      name: p.displayName,
-      avatarUrl: p.avatarUrl,
-      coins: p.coins,
-      aliveCards: p.aliveCount,
-      lostCards: p.revealedCards,
-      isActiveTurn:
-        p.userId === activePlayerId &&
-        (state.phase === 'action_select' || state.phase === 'response_window'),
-      isChallenged:
-        state.pending_block?.blockerId === p.userId ||
-        state.card_swap_target?.userId === p.userId,
-      isDisconnected: onlineUserIds
-        ? onlineUserIds.size > 0 && !onlineUserIds.has(p.userId)
-        : false,
-      isEliminated: p.isEliminated,
-    }));
+    .map((p) => {
+      const seatTone = getSeatTone(p.userId);
+      return {
+        id: p.userId,
+        name: p.displayName,
+        avatarUrl: p.avatarUrl,
+        coins: p.coins,
+        aliveCards: p.aliveCount,
+        lostCards: p.revealedCards,
+        seatTone,
+        isActiveTurn: seatTone === 'active',
+        isChallenged: seatTone === 'coral',
+        isDisconnected: onlineUserIds
+          ? onlineUserIds.size > 0 && !onlineUserIds.has(p.userId)
+          : false,
+        isEliminated: p.isEliminated,
+      };
+    });
 
   const disconnectedOffline = opponents.find(
     (op) => op.isDisconnected && !op.isEliminated,
@@ -172,13 +198,24 @@ export function CoupTableScreen({
     if (internalHolding) setInternalHolding(false);
   };
 
-  const swappedRoleLabel = state.card_swap_target
-    ? COUP_ROLE_LABELS[state.card_swap_target.roleToReplace]
-    : '';
+  const swappedRole = state.card_swap_target?.roleToReplace ?? null;
+  const swappedRoleLabel = swappedRole ? COUP_ROLE_LABELS[swappedRole] : '';
   const swapPlayerName = state.card_swap_target
     ? (state.public_players.find((p) => p.userId === state.card_swap_target?.userId)
         ?.displayName ?? 'لاعب')
     : '';
+  const nextLoserId = state.lose_influence_queue[0]?.userId ?? null;
+  const nextLoserName = nextLoserId
+    ? nextLoserId === currentUserId
+      ? 'أنت'
+      : (state.public_players.find((p) => p.userId === nextLoserId)?.displayName ?? 'لاعب')
+    : null;
+
+  const deckPillText = isSwapPhase
+    ? isSwappingMe
+      ? `أثبتّ ${swappedRoleLabel}!`
+      : `${swapPlayerName} أثبت ${swappedRoleLabel}!`
+    : (state.last_log?.text ?? null);
 
   return (
     <div className="coup-screen coup-screen--table" dir="rtl">
@@ -253,11 +290,9 @@ export function CoupTableScreen({
         <CoupTable
           opponents={opponents}
           deckCount={state.deck_count}
-          lastActionText={
-            isSwappingMe
-              ? `أثبتّ ${swappedRoleLabel}!`
-              : (state.last_log?.text ?? null)
-          }
+          lastActionText={deckPillText}
+          lastActionTone={isSwapPhase ? 'emerald' : 'emerald'}
+          revealedChip={isSwapPhase && swappedRole ? { role: swappedRole } : null}
           targetingMode={Boolean(pendingTargetAction)}
           onSelectTarget={handleSelectTarget}
           deckInteractive={isSwappingMe && !busy}
@@ -377,8 +412,24 @@ export function CoupTableScreen({
             </div>
           ) : isSwapPhase ? (
             <div className="coup-status-card rim-subtle">
+              <div className="coup-status-card__lead">
+                <span className="coup-status-dot" aria-hidden="true" />
+                <p className="coup-status-card__title">
+                  {swapPlayerName} يسحب بطاقة بديلة من الكومة...
+                </p>
+              </div>
+              {nextLoserName ? (
+                <p className="coup-status-card__sub">
+                  {nextLoserId === currentUserId
+                    ? 'بعدها تخسر إحدى أوراقك'
+                    : `بعدها يخسر ${nextLoserName} إحدى أوراقه`}
+                </p>
+              ) : null}
+            </div>
+          ) : state.phase === 'turn_outcome' ? (
+            <div className="coup-status-card rim-subtle">
               <p className="coup-status-card__title">
-                أثبت {swapPlayerName} {swappedRoleLabel} ويسحب ورقة بديلة...
+                {state.last_log?.text || 'تم حسم الجولة'}
               </p>
             </div>
           ) : state.phase === 'ambassador_exchange' ? (
