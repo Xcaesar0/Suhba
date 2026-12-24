@@ -11,7 +11,8 @@ export type RoomStatus =
   | 'tie_vote'
   | 'guess'
   | 'vote_result'
-  | 'results';
+  | 'results'
+  | 'playing';
 
 export interface LastElimination {
   playerId: string;

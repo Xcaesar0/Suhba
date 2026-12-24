@@ -742,7 +742,9 @@ export default function App() {
   const liveCodeParam = currentParams.get('code');
   const liveCode = liveCodeParam ? normalizeRoomCode(liveCodeParam) : '';
   const isRoomRoute =
-    pathname === '/lobby' || pathname.startsWith('/game/spy/');
+    pathname === '/lobby' ||
+    pathname.startsWith('/game/spy/') ||
+    pathname.startsWith('/game/coup');
 
   if (isRoomRoute && liveCode.length === 6 && isSupabaseConfigured) {
     return (

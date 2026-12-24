@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { AuthUser } from './AuthModal';
 import { Lobby, type LobbyPlayer } from '../pages/Lobby';
 import { LobbyStatusScreen } from './lobby/LobbyStatusScreen';
@@ -9,6 +9,11 @@ import { SpyVote, type VoteCandidate } from '../pages/spy/SpyVote';
 import { SpyGuess, type GuessRoleView } from '../pages/spy/SpyGuess';
 import { SpyVoteResult } from '../pages/spy/SpyVoteResult';
 import { SpyResults, type SummaryPlayer } from '../pages/spy/SpyResults';
+import { startCoupRound } from '../lib/coupGame';
+
+const CoupLiveRoute = lazy(() =>
+  import('./coup/CoupLiveRoute').then((m) => ({ default: m.CoupLiveRoute })),
+);
 import {
   clearStoredActiveRoom,
   fetchRoomPlayers,
@@ -397,7 +402,7 @@ export function LiveRoomRoute({
 
   // Guarded Realtime transition sound cues (never fire on initial mount/reload)
   useEffect(() => {
-    if (loading || !room) return;
+    if (loading || !room || room.game_id === 'coup') return;
     const prev = prevStatusRef.current;
     prevStatusRef.current = room.status;
     if (prev === null || prev === room.status) return;
@@ -409,7 +414,7 @@ export function LiveRoomRoute({
     } else if (room.status === 'results') {
       playCue(room.active_round?.winner === 'spy' ? 'win-spy' : 'win-citizens');
     }
-  }, [loading, room?.status, room?.active_round?.winner]);
+  }, [loading, room?.game_id, room?.status, room?.active_round?.winner]);
 
   useEffect(() => {
     if (loading || players.length === 0) return;
@@ -422,12 +427,17 @@ export function LiveRoomRoute({
   }, [loading, players.length, room?.status]);
   useEffect(() => {
     if (!room) return;
-    const expected = pathForStatus(room.status, room.code);
+    const expected =
+      room.game_id === 'coup'
+        ? room.status === 'lobby'
+          ? `/lobby?code=${room.code}`
+          : `/game/coup?code=${room.code}`
+        : pathForStatus(room.status, room.code);
     const expectedPath = expected.split('?')[0];
     if (currentPath !== expectedPath) {
       onNavigate(expected);
     }
-  }, [room?.status, room?.code, currentPath, onNavigate]);
+  }, [room?.game_id, room?.status, room?.code, currentPath, onNavigate]);
 
   // If the current player was kicked from the room, return home cleanly with toast
   useEffect(() => {
@@ -655,6 +665,34 @@ export function LiveRoomRoute({
 
   const handleAddFriendLive = (targetId: string) =>
     sendFriendRequest(targetId);
+
+  if (room.game_id === 'coup' && room.status !== 'lobby') {
+    return (
+      <>
+        {reconnectingPill}
+        <Suspense fallback={<div style={{ minHeight: '100dvh', backgroundColor: '#000000' }} />}>
+          <CoupLiveRoute
+            room={room}
+            roomCodeFormatted={formattedCode}
+            currentUserId={currentUserId}
+            isHost={isHost}
+            isGuest={user.mode === 'guest'}
+            friendIds={friendIds}
+            sideMenuPlayers={sideMenuPlayers}
+            onlineUserIds={onlineUserIds}
+            onAddFriend={handleAddFriendLive}
+            onKickPlayer={handleKickLivePlayer}
+            onBackToLobby={() => {
+              void handleBackToLobby();
+            }}
+            onLeaveRoom={() => {
+              void handleLeave();
+            }}
+          />
+        </Suspense>
+      </>
+    );
+  }
 
   if (room.status === 'reveal' && round) {
     const readyList = round.readyForQuestions ?? [];
@@ -960,7 +998,8 @@ export function LiveRoomRoute({
       }
       onStartGame={async () => {
         if (room.game_id === 'coup') {
-          return { ok: false, error: 'لعبة الانقلاب قيد الإعداد (Slice 3)' };
+          const res = await startCoupRound(room.id);
+          return res.ok ? { ok: true } : { ok: false, error: res.error || 'تعذر بدء الانقلاب' };
         }
         const res = await startSpyRound(room, players);
         return res.error ? { ok: false, error: res.error.message } : { ok: true };
