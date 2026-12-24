@@ -116,7 +116,6 @@ function makeBaseState(overrides: Partial<CoupPublicState> = {}): CoupPublicStat
 }
 
 export function CoupDevPreview() {
-  const [designVersion, setDesignVersion] = useState<'v1' | 'v2'>('v2');
   const [screen, setScreen] = useState<PreviewScreen>('primitives');
   const [playerCount, setPlayerCount] = useState<2 | 5 | 6 | 10>(6);
   const [compactOval, setCompactOval] = useState(false);
@@ -155,43 +154,6 @@ export function CoupDevPreview() {
         zIndex: 50,
       }}
     >
-      <div
-        role="group"
-        aria-label="نسخة التصميم"
-        style={{
-          display: 'inline-flex',
-          gap: '4px',
-          padding: '2px',
-          borderRadius: '99px',
-          background: '#141414',
-          marginInlineEnd: '6px',
-        }}
-      >
-        {(['v1', 'v2'] as const).map((ver) => {
-          const isVer = designVersion === ver;
-          return (
-            <button
-              key={ver}
-              type="button"
-              className={isVer ? 'rim-emerald' : 'rim-subtle'}
-              onClick={() => setDesignVersion(ver)}
-              style={{
-                padding: '4px 11px',
-                borderRadius: '99px',
-                background: isVer ? 'rgba(214,179,106,0.26)' : 'transparent',
-                color: isVer ? '#ffdf9c' : '#a3a3a3',
-                fontSize: '11px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                textTransform: 'uppercase',
-              }}
-            >
-              {ver}
-            </button>
-          );
-        })}
-      </div>
-
       {TABS.map((t) => {
         const active = screen === t.id;
         return (
@@ -513,7 +475,7 @@ export function CoupDevPreview() {
         onBackToLobby={noop}
       />
     );
-  } else if (designVersion === 'v2') {
+  } else {
     body = (
       <main
         dir="rtl"
@@ -735,171 +697,22 @@ export function CoupDevPreview() {
         </div>
       </main>
     );
-  } else {
-    body = (
-      <main
-        dir="rtl"
-        style={{
-          minHeight: '100dvh',
-          backgroundColor: '#000000',
-          color: '#f5f5f5',
-          padding: '16px 12px 48px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '20px',
-        }}
-      >
-        <header
-          style={{
-            width: '100%',
-            maxWidth: '720px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-          }}
-        >
-          <h1 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>
-            معاينة الانقلاب (<span dir="ltr">2–10</span> لاعبين)
-          </h1>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {([2, 5, 6, 10] as const).map((count) => {
-              const active = playerCount === count;
-              return (
-                <button
-                  key={count}
-                  type="button"
-                  className={active ? 'rim-emerald' : 'rim-button'}
-                  onClick={() => setPlayerCount(count)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '99px',
-                    background: active
-                      ? 'linear-gradient(180deg, rgba(16,185,129,0.28) 0%, rgba(6,78,59,0.2) 100%)'
-                      : 'linear-gradient(180deg, #242424 0%, #111111 100%)',
-                    color: active ? '#34d399' : '#f5f5f5',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span dir="ltr">{count}</span> لاعبين
-                </button>
-              );
-            })}
-          </div>
-        </header>
-
-        <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-          <CoupTable
-            opponents={opponents}
-            deckCount={deckCount}
-            lastActionText="أخذ فهد +3 (الدوق)"
-            targetingMode={targetingMode}
-            selectedTargetId={selectedTargetId}
-            onSelectTarget={setSelectedTargetId}
-            deckInteractive={deckInteractive}
-            onDeckClick={() => setDeckInteractive(false)}
-          />
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: '8px',
-            maxWidth: '720px',
-          }}
-        >
-          <button
-            type="button"
-            className={targetingMode ? 'rim-emerald' : 'rim-button'}
-            onClick={() => setTargetingMode((v) => !v)}
-            style={{ padding: '8px 14px', borderRadius: '14px', background: '#151515', color: targetingMode ? '#34d399' : '#f5f5f5', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-          >
-            {targetingMode ? 'إيقاف تحديد الخصم' : 'تفعيل تحديد الخصم'}
-          </button>
-          <button
-            type="button"
-            className={deckInteractive ? 'rim-emerald' : 'rim-button'}
-            onClick={() => setDeckInteractive((v) => !v)}
-            style={{ padding: '8px 14px', borderRadius: '14px', background: '#151515', color: deckInteractive ? '#34d399' : '#f5f5f5', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-          >
-            {deckInteractive ? 'إيقاف توهج الكومة' : 'تفعيل توهج الكومة'}
-          </button>
-          <button
-            type="button"
-            className="rim-button"
-            onClick={() => setCheatOpen(true)}
-            style={{ padding: '8px 14px', borderRadius: '14px', background: '#151515', color: '#f5f5f5', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-          >
-            دليل الشخصيات السريع
-          </button>
-          <button
-            type="button"
-            className="rim-button"
-            onClick={() => setRulesOpen(true)}
-            style={{ padding: '8px 14px', borderRadius: '14px', background: '#151515', color: '#f5f5f5', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-          >
-            ورقة القواعد
-          </button>
-        </div>
-
-        <section style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-          <h2 style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#9c9c9c' }}>شارات العملات</h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <CoupCoinBadge count={7} size="sm" />
-            <CoupCoinBadge count={3} size="md" />
-            <CoupCoinBadge count={4} suffix="عملات" size="lg" />
-          </div>
-        </section>
-
-        <section style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-          <h2 style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#9c9c9c' }}>
-            أوراق الانقلاب (كابتن، الدوق، القاتل، السفير، الكونتيسة، الظهر)
-          </h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', paddingTop: '10px' }}>
-            <CoupCard role="back" size="sm" />
-            {(['duke', 'assassin', 'captain', 'ambassador'] as CoupRole[]).map((role) => (
-              <CoupCard
-                key={role}
-                role={role}
-                size="sm"
-                revealed
-                selected={selectedCard === role}
-                badge={role === 'duke' ? '✓ احتفاظ' : undefined}
-                onClick={() => setSelectedCard(role)}
-              />
-            ))}
-            <CoupCard role="contessa" size="sm" dimmed badge="تُعاد للكومة" badgeTone="muted" />
-          </div>
-        </section>
-      </main>
-    );
   }
 
   return (
     <div style={{ minHeight: '100dvh', backgroundColor: '#000000' }}>
       {switcher}
-      {designVersion === 'v2' ? (
-        <div className="coup-v2 coup-v2-shell" dir="rtl">
-          <img
-            src={COUP_V2_BG_IMAGES.room}
-            alt=""
-            aria-hidden="true"
-            className="coup-v2-bg-layer"
-            draggable={false}
-          />
-          <div className="coup-v2-bg-falloff" aria-hidden="true" />
-          {body}
-        </div>
-      ) : (
-        body
-      )}
+      <div className="coup-v2 coup-v2-shell" dir="rtl">
+        <img
+          src={COUP_V2_BG_IMAGES.room}
+          alt=""
+          aria-hidden="true"
+          className="coup-v2-bg-layer"
+          draggable={false}
+        />
+        <div className="coup-v2-bg-falloff" aria-hidden="true" />
+        {body}
+      </div>
       <CoupQuickCheatSheet open={cheatOpen} onClose={() => setCheatOpen(false)} />
       <CoupRulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </div>

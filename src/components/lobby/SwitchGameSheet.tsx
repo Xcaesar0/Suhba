@@ -6,7 +6,6 @@ import chevronLeftLobbyIcon from '../../assets/icons/chevron-left-lobby.svg';
 import mafiaIcon from '../../assets/icons/game-mafia.svg';
 import passwordIcon from '../../assets/icons/game-password.svg';
 import whoamiIcon from '../../assets/icons/game-whoami.svg';
-import '../../styles/coup.css';
 
 export type PlayableGameId = 'spy' | 'coup';
 
