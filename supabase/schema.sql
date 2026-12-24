@@ -1479,3 +1479,107 @@ $$;
 
 revoke all on function public.get_friends_lobby_presence(uuid) from public;
 grant execute on function public.get_friends_lobby_presence(uuid) to authenticated;
+
+-- ============================================================================
+-- Coup (الانقلاب) Slice 3 — Server-Authoritative Backend (mirrored migration)
+-- Migration: coup_slice3_backend
+-- Pure additive migration: zero changes to Spy RPCs or Spy gameplay tables.
+-- ============================================================================
+
+alter table public.rooms drop constraint if exists rooms_status_check;
+alter table public.rooms
+  add constraint rooms_status_check check (
+    status = any (array[
+      'lobby'::text,
+      'reveal'::text,
+      'questioning'::text,
+      'voting'::text,
+      'tie_vote'::text,
+      'guess'::text,
+      'vote_result'::text,
+      'results'::text,
+      'playing'::text
+    ])
+  );
+
+create table if not exists public.coup_public_state (
+  room_id uuid primary key references public.rooms (id) on delete cascade,
+  phase text not null check (
+    phase in (
+      'reveal',
+      'action_select',
+      'response_window',
+      'card_swap_draw',
+      'ambassador_exchange',
+      'lose_influence',
+      'turn_outcome',
+      'results'
+    )
+  ),
+  turn_order uuid[] not null,
+  active_player_index int not null default 0,
+  state_version int not null default 1,
+  deck_count int not null default 0 check (deck_count >= 0),
+  pending_action jsonb,
+  pending_block jsonb,
+  passed_user_ids uuid[] not null default '{}'::uuid[],
+  lose_influence_queue jsonb not null default '[]'::jsonb,
+  card_swap_target jsonb,
+  deadline_at timestamptz,
+  public_players jsonb not null default '[]'::jsonb,
+  last_log jsonb,
+  winner_id uuid,
+  standings jsonb,
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists set_coup_public_state_updated_at on public.coup_public_state;
+create trigger set_coup_public_state_updated_at
+  before update on public.coup_public_state
+  for each row execute function public.handle_updated_at();
+
+alter table public.coup_public_state enable row level security;
+
+drop policy if exists "coup_public_state_select_member" on public.coup_public_state;
+create policy "coup_public_state_select_member"
+  on public.coup_public_state for select
+  to authenticated
+  using (public.is_room_member(room_id));
+
+revoke insert, update, delete on public.coup_public_state from anon, authenticated;
+grant select on public.coup_public_state to authenticated;
+alter table public.coup_public_state replica identity full;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'coup_public_state'
+  ) then
+    alter publication supabase_realtime add table public.coup_public_state;
+  end if;
+end $$;
+
+create table if not exists public.coup_private_state (
+  room_id uuid primary key references public.rooms (id) on delete cascade,
+  deck text[] not null,
+  hands jsonb not null default '{}'::jsonb,
+  exchange_pool jsonb
+);
+
+alter table public.coup_private_state enable row level security;
+revoke all on public.coup_private_state from public, anon, authenticated;
+
+-- Grants note (full function bodies applied in Supabase migration coup_slice3_backend):
+-- Internal helpers revoked from public/anon/authenticated:
+--   _coup_role_label, _coup_deck_copies, _coup_shuffle, _coup_build_deck,
+--   _coup_get_player_obj, _coup_get_player_name, _coup_patch_player,
+--   _coup_hand_array, _coup_finish_if_winner, _coup_advance_turn, _coup_execute_action
+-- Public SECURITY DEFINER RPCs granted to authenticated only:
+--   start_coup_round(uuid), coup_get_my_hand(uuid), coup_mark_ready(uuid),
+--   coup_declare_action(uuid, text, uuid), coup_respond(uuid, text, text),
+--   coup_draw_replacement(uuid), coup_confirm_exchange(uuid, int[]),
+--   coup_lose_influence(uuid, int), coup_resolve_timeout(uuid),
+--   force_coup_skip_disconnected(uuid, uuid), switch_room_game(uuid, text)
