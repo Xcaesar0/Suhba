@@ -8,18 +8,17 @@ import {
 } from '../../components/coup/CoupTable';
 import { CoupResponseSheet } from './CoupResponseSheet';
 import { COUP_ROLE_LABELS, type CoupRole } from '../../lib/coupAssets';
+import { COUP_V2_ICONS } from '../../lib/coupV2Assets';
 import type {
   CoupActionType,
   CoupPublicState,
   CoupRespondDecision,
 } from '../../lib/coupGame';
 import { playCue } from '../../lib/feedback';
-import eyeIcon from '../../assets/icons/eye.svg';
-import eyeOffIcon from '../../assets/icons/eye-off.svg';
 import lockIcon from '../../assets/icons/lock.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
 import menuIcon from '../../assets/icons/menu.svg';
-import '../../styles/coup.css';
+import '../../styles/coup-v2.css';
 
 export interface CoupTableScreenProps {
   state: CoupPublicState;
@@ -133,7 +132,7 @@ export function CoupTableScreen({
 
   // Top phase pill
   let pillLabel = 'جولة الانقلاب';
-  let pillTone: 'emerald' | 'amber' | 'coral' | 'muted' = 'emerald';
+  let pillTone: 'gold' | 'emerald' | 'amber' | 'coral' | 'violet' = 'emerald';
   if (isEliminated) {
     pillLabel = 'مشاهد •';
     pillTone = 'amber';
@@ -158,13 +157,13 @@ export function CoupTableScreen({
     pillLabel = 'انقلاب إجباري •';
     pillTone = 'amber';
   } else if (isMyTurn) {
-    pillLabel = 'دورك الآن •';
-    pillTone = 'emerald';
+    pillLabel = 'دورك الآن';
+    pillTone = 'gold';
   } else {
     const activeName =
       state.public_players.find((p) => p.userId === activePlayerId)?.displayName ?? 'لاعب';
     pillLabel = `دور ${activeName}`;
-    pillTone = 'muted';
+    pillTone = 'violet';
   }
 
   const handleActionClick = (action: CoupActionType) => {
@@ -218,26 +217,30 @@ export function CoupTableScreen({
     : (state.last_log?.text ?? null);
 
   return (
-    <div className="coup-screen coup-screen--table" dir="rtl">
-      <div className="coup-screen__inner coup-screen__inner--table">
+    <div className="coup-v2 coup-v2-screen coup-v2-screen--transparent" dir="rtl">
+      <div className="coup-v2-screen__inner coup-v2-screen__inner--table">
         {/* Top Bar */}
-        <header className="coup-topbar">
+        <header className="coup-v2-topbar">
           <button
             type="button"
-            className="coup-icon-btn rim-button"
+            className="coup-v2-icon-btn coup-v2-rim"
             onClick={onOpenMenu}
             aria-label="القائمة"
           >
             <img src={menuIcon} alt="" width={17} height={17} aria-hidden="true" />
           </button>
 
-          <span className={`coup-phase-pill coup-phase-pill--${pillTone}`}>
+          <span
+            className={`coup-v2-phase-pill coup-v2-rim ${
+              pillTone === 'violet' ? '' : `coup-v2-phase-pill--${pillTone}`
+            }`}
+          >
             {pillLabel}
           </span>
 
           <button
             type="button"
-            className={`coup-icon-btn rim-button ${!soundEnabled ? 'is-muted' : ''}`}
+            className={`coup-v2-icon-btn coup-v2-rim ${!soundEnabled ? 'is-muted' : ''}`}
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
             aria-pressed={!soundEnabled}
@@ -246,48 +249,56 @@ export function CoupTableScreen({
           </button>
         </header>
 
-        {/* Eliminated Spectator Banner (157:1009) */}
-        {isEliminated && (
-          <div className="coup-warning-strip coup-warning-strip--amber" role="status">
-            تم إقصاؤك من اللعبة — أنت الآن مشاهد
-          </div>
-        )}
+        {/* Contextual Banners */}
+        {(isEliminated ||
+          (pendingTargetAction && !isEliminated) ||
+          (isHost && disconnectedOffline && onForceSkipDisconnected)) && (
+          <div className="coup-v2-banner-wrap">
+            {isEliminated && (
+              <div className="coup-v2-warning-strip coup-v2-rim" role="status">
+                تم إقصاؤك من اللعبة — أنت الآن مشاهد
+              </div>
+            )}
 
-        {/* Targeting Banner (152:435) */}
-        {pendingTargetAction && !isEliminated && (
-          <div className="coup-target-banner rim-emerald">
-            <span>
-              اختر خصماً لتنفيذ{' '}
-              {pendingTargetAction === 'coup'
-                ? 'الانقلاب (-7)'
-                : pendingTargetAction === 'assassinate'
-                  ? 'الاغتيال (-3)'
-                  : 'السرقة (+2)'}
-            </span>
-            <button
-              type="button"
-              className="coup-target-cancel rim-button"
-              onClick={() => setPendingTargetAction(null)}
-            >
-              إلغاء
-            </button>
-          </div>
-        )}
+            {pendingTargetAction && !isEliminated && (
+              <div className="coup-v2-target-banner coup-v2-rim">
+                <span>
+                  اختر خصماً لتنفيذ{' '}
+                  {pendingTargetAction === 'coup' ? (
+                    <>انقلاب (<span dir="ltr">-7</span>)</>
+                  ) : pendingTargetAction === 'assassinate' ? (
+                    <>اغتيال (<span dir="ltr">-3</span>)</>
+                  ) : (
+                    <>سرقة (<span dir="ltr">+2</span>)</>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  className="coup-v2-target-cancel coup-v2-rim"
+                  onClick={() => setPendingTargetAction(null)}
+                >
+                  إلغاء
+                </button>
+              </div>
+            )}
 
-        {/* Host-only skip offline player escape hatch */}
-        {isHost && disconnectedOffline && onForceSkipDisconnected && (
-          <button
-            type="button"
-            className="coup-skip-offline rim-button"
-            disabled={busy}
-            onClick={() => onForceSkipDisconnected(disconnectedOffline.id)}
-          >
-            تخطي {disconnectedOffline.name} (غير متصل)
-          </button>
+            {isHost && disconnectedOffline && onForceSkipDisconnected && (
+              <button
+                type="button"
+                className="coup-v2-skip-offline coup-v2-rim"
+                disabled={busy}
+                onClick={() => onForceSkipDisconnected(disconnectedOffline.id)}
+              >
+                تخطي {disconnectedOffline.name} (غير متصل)
+              </button>
+            )}
+          </div>
         )}
 
         {/* Parametric Oval Tabletop */}
         <CoupTable
+          variant="v2"
+          compactOval={state.phase === 'response_window'}
           opponents={opponents}
           deckCount={state.deck_count}
           lastActionText={deckPillText}
@@ -300,27 +311,30 @@ export function CoupTableScreen({
         />
 
         {isSwappingMe && (
-          <p className="coup-swap-hint">اضغط على الكومة لسحب بطاقة بديلة</p>
+          <p className="coup-v2-swap-hint">اضغط على الكومة لسحب بطاقة بديلة</p>
         )}
 
         {/* My Seat Foreground */}
-        <section className="coup-my-seat" aria-label="مقعدك">
-          <div className="coup-my-cards-col">
+        <section className="coup-v2-my-seat" aria-label="مقعدك">
+          <div className="coup-v2-my-cards-col">
             <div
-              className="coup-my-cards-row"
+              className="coup-v2-my-cards-row"
               onPointerDown={handlePointerDown}
               onPointerUp={handleRelease}
               onPointerLeave={handleRelease}
               onPointerCancel={handleRelease}
+              onLostPointerCapture={handleRelease}
               onContextMenu={(e) => e.preventDefault()}
             >
               {isEliminated ? (
                 (selfPlayer?.revealedCards ?? []).map((role, i) => (
                   <CoupCard
                     key={`lost-${role}-${i}`}
+                    variant="v2"
                     role={role}
                     size="sm"
                     dimmed
+                    lost
                     badge="مكشوفة"
                     badgeTone="muted"
                   />
@@ -330,12 +344,12 @@ export function CoupTableScreen({
                   {isSwappingMe && (
                     <button
                       type="button"
-                      className="coup-swap-slot"
+                      className="coup-v2-swap-slot"
                       disabled={busy}
                       onClick={onDrawReplacement}
                     >
-                      <span className="coup-swap-slot__plus">+</span>
-                      <span className="coup-swap-slot__text">بطاقة بديلة</span>
+                      <span className="coup-v2-swap-slot__plus">+</span>
+                      <span className="coup-v2-swap-slot__text">بطاقة بديلة</span>
                     </button>
                   )}
                   {(myCards.length > 0 ? myCards : (['back', 'back'] as const))
@@ -343,6 +357,7 @@ export function CoupTableScreen({
                     .map((role, idx) => (
                       <CoupCard
                         key={`mine-${role}-${idx}`}
+                        variant="v2"
                         role={isHolding ? role : 'back'}
                         revealed={isHolding}
                         size="sm"
@@ -351,9 +366,10 @@ export function CoupTableScreen({
                   {(selfPlayer?.revealedCards ?? []).map((role, idx) => (
                     <CoupCard
                       key={`self-lost-${role}-${idx}`}
+                      variant="v2"
                       role={role}
                       size="sm"
-                      dimmed
+                      lost
                       badge="مكشوفة"
                       badgeTone="muted"
                     />
@@ -362,12 +378,12 @@ export function CoupTableScreen({
               )}
             </div>
             {!isEliminated && (
-              <span className="coup-my-peek-hint">
+              <span className="coup-v2-my-peek-pill coup-v2-rim">
                 <img
-                  src={isHolding ? eyeOffIcon : eyeIcon}
+                  src={isHolding ? COUP_V2_ICONS.eyeOff : COUP_V2_ICONS.eye}
                   alt=""
-                  width={12}
-                  height={12}
+                  width={13}
+                  height={13}
                   aria-hidden="true"
                 />
                 <span>{isHolding ? 'أفلت للإخفاء' : 'اضغط مطولاً للكشف'}</span>
@@ -375,14 +391,14 @@ export function CoupTableScreen({
             )}
           </div>
 
-          <div className="coup-my-balance-col">
-            <span className="coup-my-label">أنت</span>
-            <CoupCoinBadge count={myCoins} suffix="عملات" size="lg" />
+          <div className="coup-v2-my-balance-col">
+            <span className="coup-v2-my-label coup-v2-rim">أنت</span>
+            <CoupCoinBadge variant="v2" count={myCoins} suffix="عملات" size="lg" />
           </div>
         </section>
 
         {/* Bottom Zone (varies by phase & role) */}
-        <footer className="coup-action-zone">
+        <footer className="coup-v2-action-zone">
           {state.phase === 'response_window' && state.pending_action ? (
             <CoupResponseSheet
               pendingAction={state.pending_action}
@@ -396,30 +412,30 @@ export function CoupTableScreen({
               onRespond={onRespond}
             />
           ) : isSwappingMe ? (
-            <div className="coup-status-card rim-emerald">
-              <span className="coup-phase-pill coup-phase-pill--emerald">
+            <div className="coup-v2-status-card coup-v2-status-card--emerald coup-v2-rim">
+              <span className="coup-v2-phase-pill coup-v2-phase-pill--emerald coup-v2-rim">
                 {secondsLeft !== null ? `سحب تلقائي بعد ${secondsLeft} ث` : 'اسحب ورقة بديلة'}
               </span>
               {secondsLeft !== null && (
-                <div className="coup-resp-timer-track">
+                <div className="coup-v2-resp-timer-track">
                   <div
-                    className="coup-resp-timer-fill"
+                    className="coup-v2-resp-timer-fill"
                     style={{ width: `${Math.max(0, Math.min(100, (secondsLeft / 10) * 100))}%` }}
                   />
                 </div>
               )}
-              <p className="coup-status-card__sub">اضغط على الكومة أو انتظر السحب التلقائي</p>
+              <p className="coup-v2-status-card__sub">اضغط على الكومة أو انتظر السحب التلقائي</p>
             </div>
           ) : isSwapPhase ? (
-            <div className="coup-status-card rim-subtle">
-              <div className="coup-status-card__lead">
-                <span className="coup-status-dot" aria-hidden="true" />
-                <p className="coup-status-card__title">
+            <div className="coup-v2-status-card coup-v2-rim">
+              <div className="coup-v2-status-card__lead">
+                <span className="coup-v2-status-dot" aria-hidden="true" />
+                <p className="coup-v2-status-card__title">
                   {swapPlayerName} يسحب بطاقة بديلة من الكومة...
                 </p>
               </div>
               {nextLoserName ? (
-                <p className="coup-status-card__sub">
+                <p className="coup-v2-status-card__sub">
                   {nextLoserId === currentUserId
                     ? 'بعدها تخسر إحدى أوراقك'
                     : `بعدها يخسر ${nextLoserName} إحدى أوراقه`}
@@ -427,72 +443,72 @@ export function CoupTableScreen({
               ) : null}
             </div>
           ) : state.phase === 'turn_outcome' ? (
-            <div className="coup-status-card rim-subtle">
-              <p className="coup-status-card__title">
+            <div className="coup-v2-status-card coup-v2-rim">
+              <p className="coup-v2-status-card__title">
                 {state.last_log?.text || 'تم حسم الجولة'}
               </p>
             </div>
           ) : state.phase === 'ambassador_exchange' ? (
-            <div className="coup-status-card rim-subtle">
-              <p className="coup-status-card__title">
+            <div className="coup-v2-status-card coup-v2-rim">
+              <p className="coup-v2-status-card__title">
                 {state.public_players.find((p) => p.userId === activePlayerId)?.displayName ?? 'لاعب'}{' '}
                 يختار أوراقه من الكومة...
               </p>
             </div>
           ) : isEliminated ? (
-            <div className="coup-status-card coup-status-card--amber">
-              <p className="coup-status-card__title">متابعة الجولة بصفتك مشاهداً</p>
-              <p className="coup-status-card__sub">بانتظار انتهاء الجولة الحالية</p>
+            <div className="coup-v2-status-card coup-v2-status-card--amber coup-v2-rim">
+              <p className="coup-v2-status-card__title">متابعة الجولة بصفتك مشاهداً</p>
+              <p className="coup-v2-status-card__sub">بانتظار انتهاء الجولة الحالية</p>
             </div>
           ) : isMyTurn && state.phase === 'action_select' ? (
-            /* 7-Action Keypad (146:22 / 163:1472) */
-            <div className="coup-actions-stack">
+            /* 7-Action Keypad with V2 SVG Action Icons */
+            <div className="coup-v2-tray coup-v2-rim">
               {mandatoryCoup && (
-                <div className="coup-warning-strip coup-warning-strip--amber" role="alert">
-                  لديك 10 عملات — يجب تنفيذ الانقلاب
+                <div className="coup-v2-warning-strip coup-v2-rim" role="alert">
+                  لديك <span dir="ltr">10</span> عملات أو أكثر — يجب تنفيذ الانقلاب
                 </div>
               )}
 
-              <div className="coup-actions-row">
+              <div className="coup-v2-actions-row coup-v2-actions-row--3">
                 <button
                   type="button"
-                  className={`coup-action-btn rim-button ${mandatoryCoup ? 'is-locked' : ''}`}
+                  className={`coup-v2-action-btn coup-v2-rim ${mandatoryCoup ? 'is-locked' : ''}`}
                   disabled={busy || mandatoryCoup}
                   onClick={() => handleActionClick('income')}
                 >
                   {mandatoryCoup && (
-                    <img src={lockIcon} alt="" width={11} height={11} className="coup-action-btn__lock" aria-hidden="true" />
+                    <img src={lockIcon} alt="" width={11} height={11} className="coup-v2-action-btn__lock" aria-hidden="true" />
                   )}
-                  <span className="coup-action-btn__title">دخل</span>
-                  <span className="coup-action-btn__delta is-emerald" dir="ltr">+1</span>
+                  <span className="coup-v2-action-btn__title">دخل</span>
+                  <span className="coup-v2-action-btn__delta is-gold" dir="ltr">+1</span>
                 </button>
                 <button
                   type="button"
-                  className={`coup-action-btn rim-button ${mandatoryCoup ? 'is-locked' : ''}`}
+                  className={`coup-v2-action-btn coup-v2-rim ${mandatoryCoup ? 'is-locked' : ''}`}
                   disabled={busy || mandatoryCoup}
                   onClick={() => handleActionClick('foreign_aid')}
                 >
                   {mandatoryCoup && (
-                    <img src={lockIcon} alt="" width={11} height={11} className="coup-action-btn__lock" aria-hidden="true" />
+                    <img src={lockIcon} alt="" width={11} height={11} className="coup-v2-action-btn__lock" aria-hidden="true" />
                   )}
-                  <span className="coup-action-btn__title">مساعدة</span>
-                  <span className="coup-action-btn__delta is-emerald" dir="ltr">+2</span>
+                  <span className="coup-v2-action-btn__title">مساعدة</span>
+                  <span className="coup-v2-action-btn__delta is-gold" dir="ltr">+2</span>
                 </button>
                 <button
                   type="button"
-                  className={`coup-action-btn ${
+                  className={`coup-v2-action-btn coup-v2-rim ${
                     mandatoryCoup
-                      ? 'coup-action-btn--mandatory'
+                      ? 'coup-v2-action-btn--mandatory'
                       : myCoins >= 7
-                        ? 'rim-emerald'
-                        : 'rim-subtle is-locked'
+                        ? 'coup-v2-action-btn--coup-ready'
+                        : 'is-locked'
                   }`}
                   disabled={busy || myCoins < 7}
                   onClick={() => handleActionClick('coup')}
                 >
-                  <span className="coup-action-btn__title">انقلاب</span>
+                  <span className="coup-v2-action-btn__title">انقلاب</span>
                   <span
-                    className={`coup-action-btn__delta ${
+                    className={`coup-v2-action-btn__delta ${
                       mandatoryCoup ? 'is-amber' : myCoins >= 7 ? 'is-coral' : ''
                     }`}
                     dir="ltr"
@@ -502,65 +518,77 @@ export function CoupTableScreen({
                 </button>
               </div>
 
-              <div className="coup-actions-row">
+              <div className="coup-v2-actions-row coup-v2-actions-row--2">
                 <button
                   type="button"
-                  className={`coup-action-btn coup-action-btn--role rim-emerald ${mandatoryCoup ? 'is-locked' : ''}`}
+                  className={`coup-v2-action-btn coup-v2-action-btn--role coup-v2-rim ${mandatoryCoup ? 'is-locked' : ''}`}
                   disabled={busy || mandatoryCoup}
                   onClick={() => handleActionClick('tax')}
                 >
                   {mandatoryCoup && (
-                    <img src={lockIcon} alt="" width={11} height={11} className="coup-action-btn__lock" aria-hidden="true" />
+                    <img src={lockIcon} alt="" width={11} height={11} className="coup-v2-action-btn__lock" aria-hidden="true" />
                   )}
-                  <span className="coup-action-btn__title">الدوق</span>
-                  <span className="coup-action-btn__delta is-emerald" dir="ltr">+3</span>
+                  <span className="coup-v2-action-btn__main">
+                    <img src={COUP_V2_ICONS.action.duke} alt="" width={28} height={30} className="coup-v2-action-btn__icon" aria-hidden="true" />
+                    <span className="coup-v2-action-btn__title">الدوق</span>
+                  </span>
+                  <span className="coup-v2-action-btn__delta is-gold" dir="ltr">+3</span>
                 </button>
                 <button
                   type="button"
-                  className={`coup-action-btn coup-action-btn--role rim-emerald ${
+                  className={`coup-v2-action-btn coup-v2-action-btn--role coup-v2-rim ${
                     mandatoryCoup || myCoins < 3 ? 'is-locked' : ''
                   }`}
                   disabled={busy || mandatoryCoup || myCoins < 3}
                   onClick={() => handleActionClick('assassinate')}
                 >
                   {mandatoryCoup && (
-                    <img src={lockIcon} alt="" width={11} height={11} className="coup-action-btn__lock" aria-hidden="true" />
+                    <img src={lockIcon} alt="" width={11} height={11} className="coup-v2-action-btn__lock" aria-hidden="true" />
                   )}
-                  <span className="coup-action-btn__title">القاتل</span>
-                  <span className="coup-action-btn__delta is-coral" dir="ltr">-3</span>
+                  <span className="coup-v2-action-btn__main">
+                    <img src={COUP_V2_ICONS.action.assassin} alt="" width={28} height={30} className="coup-v2-action-btn__icon" aria-hidden="true" />
+                    <span className="coup-v2-action-btn__title">القاتل</span>
+                  </span>
+                  <span className="coup-v2-action-btn__delta is-coral" dir="ltr">-3</span>
                 </button>
               </div>
 
-              <div className="coup-actions-row">
+              <div className="coup-v2-actions-row coup-v2-actions-row--2">
                 <button
                   type="button"
-                  className={`coup-action-btn coup-action-btn--role rim-emerald ${mandatoryCoup ? 'is-locked' : ''}`}
+                  className={`coup-v2-action-btn coup-v2-action-btn--role coup-v2-rim ${mandatoryCoup ? 'is-locked' : ''}`}
                   disabled={busy || mandatoryCoup}
                   onClick={() => handleActionClick('steal')}
                 >
                   {mandatoryCoup && (
-                    <img src={lockIcon} alt="" width={11} height={11} className="coup-action-btn__lock" aria-hidden="true" />
+                    <img src={lockIcon} alt="" width={11} height={11} className="coup-v2-action-btn__lock" aria-hidden="true" />
                   )}
-                  <span className="coup-action-btn__title">كابتن</span>
-                  <span className="coup-action-btn__delta is-emerald">سرقة +2</span>
+                  <span className="coup-v2-action-btn__main">
+                    <img src={COUP_V2_ICONS.action.captain} alt="" width={28} height={30} className="coup-v2-action-btn__icon" aria-hidden="true" />
+                    <span className="coup-v2-action-btn__title">كابتن</span>
+                  </span>
+                  <span className="coup-v2-action-btn__delta is-gold">سرقة +2</span>
                 </button>
                 <button
                   type="button"
-                  className={`coup-action-btn coup-action-btn--role rim-emerald ${mandatoryCoup ? 'is-locked' : ''}`}
+                  className={`coup-v2-action-btn coup-v2-action-btn--role coup-v2-rim ${mandatoryCoup ? 'is-locked' : ''}`}
                   disabled={busy || mandatoryCoup}
                   onClick={() => handleActionClick('exchange')}
                 >
                   {mandatoryCoup && (
-                    <img src={lockIcon} alt="" width={11} height={11} className="coup-action-btn__lock" aria-hidden="true" />
+                    <img src={lockIcon} alt="" width={11} height={11} className="coup-v2-action-btn__lock" aria-hidden="true" />
                   )}
-                  <span className="coup-action-btn__title">السفير</span>
-                  <span className="coup-action-btn__delta">تبادل</span>
+                  <span className="coup-v2-action-btn__main">
+                    <img src={COUP_V2_ICONS.action.ambassador} alt="" width={28} height={30} className="coup-v2-action-btn__icon" aria-hidden="true" />
+                    <span className="coup-v2-action-btn__title">السفير</span>
+                  </span>
+                  <span className="coup-v2-action-btn__delta">تبادل</span>
                 </button>
               </div>
             </div>
           ) : (
-            <div className="coup-status-card rim-subtle">
-              <p className="coup-status-card__title">
+            <div className="coup-v2-status-card coup-v2-rim">
+              <p className="coup-v2-status-card__title">
                 في انتظار قرار{' '}
                 {state.public_players.find((p) => p.userId === activePlayerId)?.displayName ?? 'اللاعب'}...
               </p>

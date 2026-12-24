@@ -116,7 +116,7 @@ function makeBaseState(overrides: Partial<CoupPublicState> = {}): CoupPublicStat
 }
 
 export function CoupDevPreview() {
-  const [designVersion, setDesignVersion] = useState<'v1' | 'v2'>('v1');
+  const [designVersion, setDesignVersion] = useState<'v1' | 'v2'>('v2');
   const [screen, setScreen] = useState<PreviewScreen>('primitives');
   const [playerCount, setPlayerCount] = useState<2 | 5 | 6 | 10>(6);
   const [compactOval, setCompactOval] = useState(false);
@@ -174,10 +174,7 @@ export function CoupDevPreview() {
               key={ver}
               type="button"
               className={isVer ? 'rim-emerald' : 'rim-subtle'}
-              onClick={() => {
-                setDesignVersion(ver);
-                if (ver === 'v2') setScreen('primitives');
-              }}
+              onClick={() => setDesignVersion(ver)}
               style={{
                 padding: '4px 11px',
                 borderRadius: '99px',
@@ -195,35 +192,47 @@ export function CoupDevPreview() {
         })}
       </div>
 
-      {designVersion === 'v1'
-        ? TABS.map((t) => {
-            const active = screen === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                className={active ? 'rim-emerald' : 'rim-subtle'}
-                onClick={() => setScreen(t.id)}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: '99px',
-                  background: active ? 'rgba(16,185,129,0.22)' : '#141414',
-                  color: active ? '#34d399' : '#d4d4d4',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {t.label}
-              </button>
-            );
-          })
-        : (
-          <span style={{ color: '#e8def5', fontSize: '11px', fontWeight: 600 }}>
-            معاينة Coup V2 — العناصر والطاولة (<span dir="ltr">2 / 5 / 6 / 10</span>)
-          </span>
-        )}
+      {TABS.map((t) => {
+        const active = screen === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            className={active ? 'rim-emerald' : 'rim-subtle'}
+            onClick={() => setScreen(t.id)}
+            style={{
+              padding: '5px 10px',
+              borderRadius: '99px',
+              background: active ? 'rgba(16,185,129,0.22)' : '#141414',
+              color: active ? '#34d399' : '#d4d4d4',
+              fontSize: '11px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {t.label}
+          </button>
+        );
+      })}
+
+      <button
+        type="button"
+        className="rim-subtle"
+        onClick={() => setCheatOpen(true)}
+        style={{
+          padding: '5px 10px',
+          borderRadius: '99px',
+          background: '#1e1731',
+          color: '#ffdf9c',
+          fontSize: '11px',
+          fontWeight: 700,
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        دليل الشخصيات
+      </button>
     </nav>
   );
 
@@ -876,7 +885,21 @@ export function CoupDevPreview() {
   return (
     <div style={{ minHeight: '100dvh', backgroundColor: '#000000' }}>
       {switcher}
-      {body}
+      {designVersion === 'v2' ? (
+        <div className="coup-v2 coup-v2-shell" dir="rtl">
+          <img
+            src={COUP_V2_BG_IMAGES.room}
+            alt=""
+            aria-hidden="true"
+            className="coup-v2-bg-layer"
+            draggable={false}
+          />
+          <div className="coup-v2-bg-falloff" aria-hidden="true" />
+          {body}
+        </div>
+      ) : (
+        body
+      )}
       <CoupQuickCheatSheet open={cheatOpen} onClose={() => setCheatOpen(false)} />
       <CoupRulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </div>

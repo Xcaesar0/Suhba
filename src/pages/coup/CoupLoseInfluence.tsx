@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CoupCard } from '../../components/coup/CoupCard';
 import type { CoupRole } from '../../lib/coupAssets';
+import { COUP_V2_BG_IMAGES } from '../../lib/coupV2Assets';
 import { playCue } from '../../lib/feedback';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
 import menuIcon from '../../assets/icons/menu.svg';
-import '../../styles/coup.css';
+import '../../styles/coup-v2.css';
 
 export interface CoupLoseInfluenceProps {
   cards: CoupRole[];
@@ -37,25 +38,34 @@ export function CoupLoseInfluence({
   const isLastCard = cards.length <= 1;
 
   return (
-    <div className="coup-screen" dir="rtl">
-      <div className="coup-screen__inner">
-        <header className="coup-topbar">
+    <div className="coup-v2 coup-v2-screen" dir="rtl">
+      <img
+        src={COUP_V2_BG_IMAGES.tableOval}
+        alt=""
+        aria-hidden="true"
+        className="coup-v2-oval-silhouette"
+        draggable={false}
+      />
+      <div className="coup-v2-scrim-coral" aria-hidden="true" />
+
+      <div className="coup-v2-screen__inner">
+        <header className="coup-v2-topbar">
           <button
             type="button"
-            className="coup-icon-btn rim-button"
+            className="coup-v2-icon-btn coup-v2-rim"
             onClick={onOpenMenu}
             aria-label="القائمة"
           >
             <img src={menuIcon} alt="" width={17} height={17} aria-hidden="true" />
           </button>
 
-          <span className="coup-phase-pill coup-phase-pill--coral">
+          <span className="coup-v2-phase-pill coup-v2-phase-pill--coral coup-v2-rim">
             خسارة ورقة
           </span>
 
           <button
             type="button"
-            className={`coup-icon-btn rim-button ${!soundEnabled ? 'is-muted' : ''}`}
+            className={`coup-v2-icon-btn coup-v2-rim ${!soundEnabled ? 'is-muted' : ''}`}
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
             aria-pressed={!soundEnabled}
@@ -64,31 +74,31 @@ export function CoupLoseInfluence({
           </button>
         </header>
 
-        <main className="coup-reveal__main">
-          <div className="coup-reveal__heading">
-            <h1 className="coup-reveal__title">اختر ورقة للتضحية بها</h1>
-            <p className="coup-reveal__subtitle">{reasonText}</p>
+        <main className="coup-v2-reveal__main">
+          <div className="coup-v2-reveal__heading">
+            <h1 className="coup-v2-reveal__title">اختر ورقة للتضحية بها</h1>
+            <p className="coup-v2-reveal__subtitle">{reasonText}</p>
             {isLastCard && (
-              <span className="coup-warning-strip coup-warning-strip--coral">
+              <span className="coup-v2-warning-strip coup-v2-warning-strip--coral coup-v2-rim">
                 تحذير: ستخرج من الجولة بعد كشف هذه الورقة
               </span>
             )}
           </div>
 
-          <div className="coup-lose__cards">
+          <div className="coup-v2-lose__cards">
             {cards.map((role, idx) => {
               const isSelected = idx === selectedIdx;
               return (
                 <CoupCard
                   key={`${role}-${idx}`}
+                  variant="v2"
                   role={role}
                   size="lg"
                   revealed={isSelected}
                   selected={isSelected}
-                  dimmed={!isSelected && cards.length > 1}
+                  rimTone="coral"
                   badge={isSelected ? '× خسارة' : undefined}
                   badgeTone="muted"
-                  className={isSelected ? 'coup-card--coral-selected' : ''}
                   onClick={() => {
                     if (busy) return;
                     playCue('tap');
@@ -100,10 +110,10 @@ export function CoupLoseInfluence({
           </div>
         </main>
 
-        <footer className="coup-footer">
+        <footer className="coup-v2-footer">
           <button
             type="button"
-            className="coup-coral-cta"
+            className="coup-v2-cta-coral coup-v2-rim"
             disabled={busy || cards.length === 0}
             onClick={() => onConfirm(selectedIdx)}
           >

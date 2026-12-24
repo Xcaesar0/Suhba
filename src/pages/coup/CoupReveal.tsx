@@ -1,14 +1,12 @@
 import { useState, type PointerEventHandler } from 'react';
-import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { CoupCard } from '../../components/coup/CoupCard';
 import { CoupCoinBadge } from '../../components/coup/CoupCoinBadge';
 import type { CoupRole } from '../../lib/coupAssets';
+import { COUP_V2_BG_IMAGES, COUP_V2_ICONS } from '../../lib/coupV2Assets';
 import { playCue } from '../../lib/feedback';
-import eyeIcon from '../../assets/icons/eye.svg';
-import eyeOffIcon from '../../assets/icons/eye-off.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
 import menuIcon from '../../assets/icons/menu.svg';
-import '../../styles/coup.css';
+import '../../styles/coup-v2.css';
 
 export interface CoupRevealProps {
   cards: CoupRole[];
@@ -54,24 +52,40 @@ export function CoupReveal({
   };
 
   return (
-    <div className="coup-screen" dir="rtl">
-      <div className="coup-screen__inner">
+    <div className="coup-v2 coup-v2-screen" dir="rtl">
+      <img
+        src={COUP_V2_BG_IMAGES.rosewoodIdle}
+        alt=""
+        aria-hidden="true"
+        className="coup-v2-rosewood"
+        draggable={false}
+      />
+      <img
+        src={COUP_V2_BG_IMAGES.rosewoodHolding}
+        alt=""
+        aria-hidden="true"
+        className={`coup-v2-rosewood coup-v2-rosewood--holding${isHolding ? ' is-active' : ''}`}
+        draggable={false}
+      />
+      <div className="coup-v2-rosewood-scrim" aria-hidden="true" />
+
+      <div className="coup-v2-screen__inner">
         {/* Top Bar */}
-        <header className="coup-topbar">
+        <header className="coup-v2-topbar">
           <button
             type="button"
-            className="coup-icon-btn rim-button"
+            className="coup-v2-icon-btn coup-v2-rim"
             onClick={onOpenMenu}
             aria-label="القائمة"
           >
             <img src={menuIcon} alt="" width={17} height={17} aria-hidden="true" />
           </button>
 
-          <span className="coup-phase-pill rim-subtle">كشف الأوراق</span>
+          <span className="coup-v2-phase-pill coup-v2-rim">كشف الأوراق</span>
 
           <button
             type="button"
-            className={`coup-icon-btn rim-button ${!soundEnabled ? 'is-muted' : ''}`}
+            className={`coup-v2-icon-btn coup-v2-rim ${!soundEnabled ? 'is-muted' : ''}`}
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
             aria-pressed={!soundEnabled}
@@ -81,16 +95,16 @@ export function CoupReveal({
         </header>
 
         {/* Center Content */}
-        <main className="coup-reveal__main">
-          <div className="coup-reveal__heading">
-            <h1 className="coup-reveal__title">أوراقك السرية</h1>
-            <p className="coup-reveal__subtitle">
+        <main className="coup-v2-reveal__main">
+          <div className="coup-v2-reveal__heading">
+            <h1 className="coup-v2-reveal__title">أوراقك السرية</h1>
+            <p className="coup-v2-reveal__subtitle">
               اضغط مطولاً على أي ورقة لكشف أوراقك معاً، وعند الإفلات تعود مقلوبة.
             </p>
           </div>
 
           <div
-            className="coup-reveal__cards"
+            className="coup-v2-reveal__cards"
             onPointerDown={handlePointerDown}
             onPointerUp={handleRelease}
             onPointerLeave={handleRelease}
@@ -104,22 +118,24 @@ export function CoupReveal({
             {(cards.length > 0 ? cards : (['back', 'back'] as const)).map((role, idx) => (
               <div
                 key={`slot-${idx}`}
-                className={`coup-flip-card${isHolding ? ' is-flipped' : ''}`}
+                className="coup-v2-flip-slot coup-v2-flip-scene"
               >
-                <div className="coup-flip-card__inner">
-                  <div className="coup-flip-card__face coup-flip-card__face--back">
+                <div
+                  className={`coup-v2-flip-card${isHolding ? ' coup-v2-flip-card--flipped' : ''}`}
+                >
+                  <div className="coup-v2-flip-face">
                     <CoupCard
+                      variant="v2"
                       role="back"
                       size="lg"
-                      className="coup-reveal__card"
                     />
                   </div>
-                  <div className="coup-flip-card__face coup-flip-card__face--front">
+                  <div className="coup-v2-flip-face coup-v2-flip-face--back">
                     <CoupCard
+                      variant="v2"
                       role={role}
                       revealed
                       size="lg"
-                      className="coup-reveal__card"
                     />
                   </div>
                 </div>
@@ -129,7 +145,7 @@ export function CoupReveal({
 
           <button
             type="button"
-            className={`coup-peek-pill ${isHolding ? 'coup-peek-pill--active rim-emerald' : 'rim-emerald'}`}
+            className={`coup-v2-hold-pill coup-v2-rim ${isHolding ? 'coup-v2-hold-pill--active' : ''}`}
             onPointerDown={handlePointerDown}
             onPointerUp={handleRelease}
             onPointerLeave={handleRelease}
@@ -138,34 +154,37 @@ export function CoupReveal({
             onContextMenu={(e) => e.preventDefault()}
           >
             <img
-              src={isHolding ? eyeOffIcon : eyeIcon}
+              src={isHolding ? COUP_V2_ICONS.eyeOff : COUP_V2_ICONS.eye}
               alt=""
-              width={14}
-              height={14}
+              width={16}
+              height={16}
               aria-hidden="true"
             />
             <span>{isHolding ? 'أفلت للإخفاء' : 'اضغط مطولاً للكشف'}</span>
           </button>
 
-          <CoupCoinBadge count={coins} suffix="عملات" size="lg" />
+          <CoupCoinBadge variant="v2" count={coins} suffix="عملات" size="lg" />
         </main>
 
         {/* Footer CTA */}
-        <footer className="coup-footer">
-          <PrimaryCTA
-            label={
-              busy
-                ? 'جارٍ التأكيد...'
-                : isReady
-                  ? 'في انتظار البقية...'
-                  : 'فهمت وجاهز'
-            }
-            variant={isReady || busy ? 'waiting' : 'default'}
+        <footer className="coup-v2-footer">
+          <button
+            type="button"
+            className="coup-v2-cta-gold coup-v2-rim"
             disabled={isReady || busy}
             onClick={onReady}
-          />
-          <p className="coup-footer__counter">
-            <span dir="ltr">{`${readyCount}/${totalCount}`}</span> جاهز
+          >
+            {busy
+              ? 'جارٍ التأكيد...'
+              : isReady
+                ? 'في انتظار البقية...'
+                : 'فهمت وجاهز'}
+          </button>
+          <p className="coup-v2-footer__counter">
+            <span className="coup-v2-footer__dot" aria-hidden="true" />
+            <span>
+              <span dir="ltr">{`${readyCount}/${totalCount}`}</span> جاهز
+            </span>
           </p>
         </footer>
       </div>

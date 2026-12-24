@@ -5,7 +5,7 @@ import type {
   CoupPublicPlayer,
   CoupRespondDecision,
 } from '../../lib/coupGame';
-import '../../styles/coup.css';
+import '../../styles/coup-v2.css';
 
 export interface CoupResponseSheetProps {
   pendingAction: CoupPendingAction;
@@ -64,7 +64,6 @@ export function CoupResponseSheet({
       ? Math.max(0, Math.min(100, (secondsLeft / totalSeconds) * 100))
       : null;
 
-  // Determine title, subtitle, rim color & buttons
   let title = '';
   let subtitle = '';
   let rimTone: 'amber' | 'emerald' = 'amber';
@@ -112,180 +111,180 @@ export function CoupResponseSheet({
 
   return (
     <div
-      className={`coup-resp-card ${
-        rimTone === 'emerald' ? 'rim-emerald' : 'coup-resp-card--amber'
+      className={`coup-v2-resp-sheet coup-v2-rim ${
+        rimTone === 'emerald' ? 'coup-v2-resp-sheet--emerald' : ''
       }`}
       dir="rtl"
     >
-      {badgeText && <span className="coup-resp-badge">{badgeText}</span>}
+      <div className="coup-v2-sheet-handle" aria-hidden="true" />
 
-      <div className="coup-resp-copy">
-        <h2 className="coup-resp-title">{title}</h2>
-        <p className="coup-resp-subtitle">{subtitle}</p>
+      {badgeText && <span className="coup-v2-resp-badge coup-v2-rim">{badgeText}</span>}
+
+      <div className="coup-v2-resp-copy">
+        <h2 className="coup-v2-resp-title">{title}</h2>
+        <p className="coup-v2-resp-subtitle">{subtitle}</p>
       </div>
 
       {/* Consensus Dots & Count */}
-      <div className="coup-resp-progress-head">
-        <div className="coup-resp-dots" aria-hidden="true">
+      <div className="coup-v2-resp-progress-row">
+        <div className="coup-v2-resp-dots" aria-hidden="true">
           {eligiblePlayers.map((p) => (
             <span
               key={p.userId}
-              className={`coup-resp-dot ${
+              className={`coup-v2-resp-dot ${
                 passedUserIds.includes(p.userId) ? 'is-passed' : ''
               }`}
             />
           ))}
         </div>
-        <span className="coup-resp-count rim-subtle">
+        <span className="coup-v2-resp-count coup-v2-rim">
           مرّر <span dir="ltr">{`${passedCount}/${totalEligible}`}</span>
         </span>
       </div>
 
       {/* Countdown bar when timer is active */}
       {pct !== null && (
-        <div className="coup-resp-timer-track" aria-label={`الوقت المتبقي ${secondsLeft} ثانية`}>
-          <div
-            className="coup-resp-timer-fill"
-            style={{ width: `${pct}%` }}
-          />
+        <div
+          className="coup-v2-resp-timer-track"
+          aria-label={`الوقت المتبقي ${secondsLeft} ثانية`}
+        >
+          <div className="coup-v2-resp-timer-fill" style={{ width: `${pct}%` }} />
         </div>
       )}
 
       {/* Action Buttons */}
       {isEliminated ? (
-        <p className="coup-resp-waiting">تتابع الجولة بصفتك مشاهداً</p>
+        <p className="coup-v2-resp-waiting">تتابع الجولة بصفتك مشاهداً</p>
       ) : (pendingBlock ? isBlocker : isActor) ? (
-        <p className="coup-resp-waiting">
-          في انتظار قرار بقية اللاعبين...
-        </p>
+        <p className="coup-v2-resp-waiting">في انتظار قرار بقية اللاعبين...</p>
       ) : hasPassed ? (
-        <p className="coup-resp-waiting">تم تسجيل موافقتك — في انتظار البقية...</p>
+        <p className="coup-v2-resp-waiting">تم تسجيل موافقتك — في انتظار البقية...</p>
       ) : pendingBlock ? (
-        /* Challenge a Block (169:1932) */
-        <div className="coup-resp-grid coup-resp-grid--2">
+        /* Challenge a Block */
+        <div className="coup-v2-resp-grid coup-v2-resp-grid--2">
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--amber"
+            className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('challenge')}
           >
-            <span className="coup-resp-btn__title">تحدّى الصد!</span>
-            <span className="coup-resp-btn__sub">أشك أنه يكذب</span>
+            <span className="coup-v2-resp-btn__title">تحدّى الصد!</span>
+            <span className="coup-v2-resp-btn__sub">أشك أنه يكذب</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--muted rim-button"
+            className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('pass')}
           >
-            <span className="coup-resp-btn__title">قبول الصد</span>
+            <span className="coup-v2-resp-btn__title">قبول الصد</span>
           </button>
         </div>
       ) : pendingAction.type === 'foreign_aid' ? (
-        /* Foreign Aid Block-Only (165:1648) — NO Challenge button */
-        <div className="coup-resp-grid coup-resp-grid--2">
+        /* Foreign Aid Block-Only — NO Challenge button */
+        <div className="coup-v2-resp-grid coup-v2-resp-grid--2">
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--emerald rim-emerald"
+            className="coup-v2-resp-btn coup-v2-resp-btn--emerald coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('block', 'duke')}
           >
-            <span className="coup-resp-btn__title">صد (الدوق)</span>
-            <span className="coup-resp-btn__sub">أدّعي الدوق لمنعه</span>
+            <span className="coup-v2-resp-btn__title">صد (الدوق)</span>
+            <span className="coup-v2-resp-btn__sub">أدّعي الدوق لمنعه</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--muted rim-button"
+            className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('pass')}
           >
-            <span className="coup-resp-btn__title">تمرير (موافق)</span>
+            <span className="coup-v2-resp-btn__title">تمرير (موافق)</span>
           </button>
         </div>
       ) : pendingAction.type === 'steal' && isTarget ? (
-        /* Steal Target 4-Button Response (167:1790) */
-        <div className="coup-resp-grid coup-resp-grid--2">
+        /* Steal Target 2×2 4-Button Response */
+        <div className="coup-v2-resp-grid coup-v2-resp-grid--2">
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--emerald rim-emerald"
+            className="coup-v2-resp-btn coup-v2-resp-btn--emerald coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('block', 'captain')}
           >
-            <span className="coup-resp-btn__title">صد (كابتن)</span>
+            <span className="coup-v2-resp-btn__title">صد (كابتن)</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--emerald rim-emerald"
+            className="coup-v2-resp-btn coup-v2-resp-btn--emerald coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('block', 'ambassador')}
           >
-            <span className="coup-resp-btn__title">صد (السفير)</span>
+            <span className="coup-v2-resp-btn__title">صد (السفير)</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--amber"
+            className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('challenge')}
           >
-            <span className="coup-resp-btn__title">تحدّى!</span>
-            <span className="coup-resp-btn__sub">أشك أنه يكذب</span>
+            <span className="coup-v2-resp-btn__title">تحدّى!</span>
+            <span className="coup-v2-resp-btn__sub">أشك أنه يكذب</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--muted rim-button"
+            className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('pass')}
           >
-            <span className="coup-resp-btn__title">تمرير (موافق)</span>
+            <span className="coup-v2-resp-btn__title">تمرير (موافق)</span>
           </button>
         </div>
       ) : pendingAction.type === 'assassinate' && isTarget ? (
-        /* Assassinate Target (152:574) */
-        <div className="coup-resp-grid coup-resp-grid--3">
+        /* Assassinate Target 3-Button */
+        <div className="coup-v2-resp-grid coup-v2-resp-grid--3">
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--emerald rim-emerald"
+            className="coup-v2-resp-btn coup-v2-resp-btn--emerald coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('block', 'contessa')}
           >
-            <span className="coup-resp-btn__title">صد (الكونتيسة)</span>
+            <span className="coup-v2-resp-btn__title">صد (الكونتيسة)</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--amber"
+            className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('challenge')}
           >
-            <span className="coup-resp-btn__title">تحدّى!</span>
+            <span className="coup-v2-resp-btn__title">تحدّى!</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--muted rim-button"
+            className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('pass')}
           >
-            <span className="coup-resp-btn__title">تمرير</span>
+            <span className="coup-v2-resp-btn__title">تمرير</span>
           </button>
         </div>
       ) : (
-        /* Observer (155:752) */
-        <div className="coup-resp-grid coup-resp-grid--2">
+        /* Observer 2-Button */
+        <div className="coup-v2-resp-grid coup-v2-resp-grid--2">
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--amber"
+            className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('challenge')}
           >
-            <span className="coup-resp-btn__title">تحدّى!</span>
-            <span className="coup-resp-btn__sub">أشك أنه يكذب</span>
+            <span className="coup-v2-resp-btn__title">تحدّى!</span>
+            <span className="coup-v2-resp-btn__sub">أشك أنه يكذب</span>
           </button>
           <button
             type="button"
-            className="coup-resp-btn coup-resp-btn--muted rim-button"
+            className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"
             disabled={!canRespond}
             onClick={() => onRespond('pass')}
           >
-            <span className="coup-resp-btn__title">تمرير (موافق)</span>
+            <span className="coup-v2-resp-btn__title">تمرير (موافق)</span>
           </button>
         </div>
       )}

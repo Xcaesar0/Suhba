@@ -16,11 +16,14 @@ import {
   setSoundEnabledPref,
 } from '../../lib/preferences';
 import {
-  COUP_CARD_IMAGES,
-  COUP_DECK_STACK_IMAGE,
   formatCoupTimeoutLabel,
   type CoupRole,
 } from '../../lib/coupAssets';
+import {
+  COUP_V2_BG_IMAGES,
+  preloadCoupV2Assets,
+} from '../../lib/coupV2Assets';
+import '../../styles/coup-v2.css';
 import {
   coupConfirmExchange,
   coupDeclareAction,
@@ -90,14 +93,9 @@ export function CoupLiveRoute({
   const stateRef = useRef<CoupPublicState | null>(null);
   stateRef.current = state;
 
-  // Fix 1: preload all card faces & deck stack on mount for instantaneous reveals
+  // Preload all Coup V2 assets on mount for instantaneous reveals
   useEffect(() => {
-    const urls = [...Object.values(COUP_CARD_IMAGES), COUP_DECK_STACK_IMAGE];
-    urls.forEach((src) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = src;
-    });
+    void preloadCoupV2Assets();
   }, []);
 
   // Fix 2: notify everyone when a player leaves or is kicked (ignore self, initial load, and transient empty snapshots)
@@ -324,9 +322,17 @@ export function CoupLiveRoute({
 
   if (loading || !state) {
     return (
-      <div className="coup-screen" dir="rtl">
-        <div className="coup-screen__inner" style={{ justifyContent: 'center', alignItems: 'center' }}>
-          <span className="coup-phase-pill coup-phase-pill--emerald">
+      <div className="coup-v2 coup-v2-shell" dir="rtl">
+        <img
+          src={COUP_V2_BG_IMAGES.room}
+          alt=""
+          aria-hidden="true"
+          className="coup-v2-bg-layer"
+          draggable={false}
+        />
+        <div className="coup-v2-bg-falloff" aria-hidden="true" />
+        <div className="coup-v2-screen__inner" style={{ justifyContent: 'center', alignItems: 'center' }}>
+          <span className="coup-v2-phase-pill coup-v2-phase-pill--gold coup-v2-rim">
             جارٍ تجهيز الطاولة...
           </span>
         </div>
@@ -356,7 +362,15 @@ export function CoupLiveRoute({
           : 'كُشف خداعك — ستُكشف هذه الورقة للجميع';
 
   return (
-    <>
+    <div className="coup-v2 coup-v2-shell" dir="rtl">
+      <img
+        src={COUP_V2_BG_IMAGES.room}
+        alt=""
+        aria-hidden="true"
+        className="coup-v2-bg-layer"
+        draggable={false}
+      />
+      <div className="coup-v2-bg-falloff" aria-hidden="true" />
       {state.phase === 'reveal' ? (
         <CoupReveal
           cards={myCards}
@@ -447,11 +461,11 @@ export function CoupLiveRoute({
       <CoupQuickCheatSheet open={cheatOpen} onClose={() => setCheatOpen(false)} />
 
       {toast && (
-        <div className="coup-toast-wrap">
+        <div className="coup-v2-toast-wrap">
           <Toast type={toast.type} message={toast.message} />
         </div>
       )}
-    </>
+    </div>
   );
 }
 

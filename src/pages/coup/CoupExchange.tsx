@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { PrimaryCTA } from '../../components/PrimaryCTA';
 import { CoupCard } from '../../components/coup/CoupCard';
 import type { CoupRole } from '../../lib/coupAssets';
+import { COUP_V2_BG_IMAGES, COUP_V2_ICONS } from '../../lib/coupV2Assets';
 import { playCue } from '../../lib/feedback';
-import eyeOffIcon from '../../assets/icons/eye-off.svg';
-import eyeIcon from '../../assets/icons/eye.svg';
 import soundLobbyIcon from '../../assets/icons/sound-lobby.svg';
 import menuIcon from '../../assets/icons/menu.svg';
-import '../../styles/coup.css';
+import '../../styles/coup-v2.css';
 
 export interface CoupExchangeProps {
   /** Hand cards concatenated with drawn cards from exchange_pool */
@@ -64,41 +62,50 @@ export function CoupExchange({
   const canConfirm = selected.length === keepCount && !busy;
 
   return (
-    <div className="coup-screen" dir="rtl">
-      <div className="coup-screen__inner">
-        <header className="coup-topbar">
+    <div className="coup-v2 coup-v2-screen" dir="rtl">
+      <img
+        src={COUP_V2_BG_IMAGES.tableOval}
+        alt=""
+        aria-hidden="true"
+        className="coup-v2-oval-silhouette"
+        draggable={false}
+      />
+      <div className="coup-v2-scrim-exchange" aria-hidden="true" />
+
+      <div className="coup-v2-screen__inner">
+        <header className="coup-v2-topbar">
           <button
             type="button"
-            className="coup-icon-btn rim-button"
+            className="coup-v2-icon-btn coup-v2-rim"
             onClick={onOpenMenu}
             aria-label="القائمة"
           >
             <img src={menuIcon} alt="" width={17} height={17} aria-hidden="true" />
           </button>
 
-          <span className="coup-phase-pill coup-phase-pill--emerald rim-emerald">
+          <span className="coup-v2-phase-pill coup-v2-phase-pill--emerald coup-v2-rim">
             تبادل الأوراق
           </span>
 
-          <div className="coup-topbar__right-group">
+          <div className="coup-v2-topbar__group">
             <button
               type="button"
-              className="coup-privacy-pill rim-button"
+              className="coup-v2-privacy-pill coup-v2-rim"
               onClick={() => setHidden((v) => !v)}
               aria-pressed={hidden}
             >
               <img
-                src={hidden ? eyeIcon : eyeOffIcon}
+                src={hidden ? COUP_V2_ICONS.eye : COUP_V2_ICONS.eyeOff}
                 alt=""
-                width={13}
-                height={13}
+                width={14}
+                height={14}
                 aria-hidden="true"
               />
               <span>{hidden ? 'إظهار' : 'إخفاء مؤقت'}</span>
             </button>
             <button
               type="button"
-              className={`coup-icon-btn rim-button ${!soundEnabled ? 'is-muted' : ''}`}
+              className={`coup-v2-icon-btn coup-v2-rim ${!soundEnabled ? 'is-muted' : ''}`}
               onClick={onToggleSound}
               aria-label={soundEnabled ? 'كتم الصوت' : 'تشغيل الصوت'}
               aria-pressed={!soundEnabled}
@@ -108,24 +115,24 @@ export function CoupExchange({
           </div>
         </header>
 
-        <main className="coup-exchange__main">
-          <div className="coup-reveal__heading">
-            <h1 className="coup-reveal__title">
+        <main className="coup-v2-exchange__main">
+          <div className="coup-v2-reveal__heading">
+            <h1 className="coup-v2-reveal__title">
               {isOneLife ? 'اختر ورقة واحدة للاحتفاظ بها' : 'اختر ورقتين للاحتفاظ بهما'}
             </h1>
-            <span className="coup-exchange__counter rim-emerald">
+            <span className="coup-v2-exchange__counter coup-v2-rim">
               مختار <span dir="ltr">{`${selected.length} / ${keepCount}`}</span>
             </span>
             {isOneLife && (
-              <p className="coup-reveal__subtitle">
+              <p className="coup-v2-reveal__subtitle">
                 لديك ورقة مكشوفة — اختر بطاقة واحدة فقط
               </p>
             )}
           </div>
 
           <div
-            className={`coup-exchange__grid ${
-              isOneLife ? 'coup-exchange__grid--three' : 'coup-exchange__grid--four'
+            className={`coup-v2-exchange__grid ${
+              isOneLife ? 'coup-v2-exchange__grid--three' : 'coup-v2-exchange__grid--four'
             }`}
           >
             {poolCards.map((role, idx) => {
@@ -134,16 +141,18 @@ export function CoupExchange({
                 <div
                   key={`${role}-${idx}`}
                   className={
-                    isOneLife && idx === 2 ? 'coup-exchange__third-card' : ''
+                    isOneLife && idx === 2 ? 'coup-v2-exchange__third-card' : ''
                   }
                 >
                   <CoupCard
+                    variant="v2"
                     role={hidden ? 'back' : role}
                     size="md"
                     revealed={!hidden && isKept}
                     selected={!hidden && isKept}
+                    rimTone="emerald"
                     dimmed={!hidden && !isKept}
-                    badge={hidden ? undefined : isKept ? 'احتفاظ' : 'تُعاد للكومة'}
+                    badge={hidden ? undefined : isKept ? '✓ احتفاظ' : 'تُعاد للكومة'}
                     badgeTone={isKept ? 'emerald' : 'muted'}
                     onClick={() => toggleCard(idx)}
                   />
@@ -153,13 +162,15 @@ export function CoupExchange({
           </div>
         </main>
 
-        <footer className="coup-footer">
-          <PrimaryCTA
-            label={busy ? 'جارٍ التأكيد...' : 'تأكيد التبادل'}
-            variant={canConfirm ? 'default' : 'waiting'}
+        <footer className="coup-v2-footer">
+          <button
+            type="button"
+            className="coup-v2-cta-gold coup-v2-rim"
             disabled={!canConfirm}
             onClick={() => onConfirm(selected)}
-          />
+          >
+            {busy ? 'جارٍ التأكيد...' : 'تأكيد التبادل'}
+          </button>
         </footer>
       </div>
     </div>
