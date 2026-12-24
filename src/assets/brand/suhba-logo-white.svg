@@ -1,0 +1,69 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Logo / Suhba / White Solid">
+<g id="Loop / Right (Under at Top)">
+<path id="Ribbon Base" d="M261.901 164.004C312.709 113.195 395.086 113.195 445.894 164.004C496.702 214.812 496.702 297.188 445.894 347.996C395.086 398.805 312.709 398.805 261.901 347.996L214.452 300.548C189.849 275.945 189.849 236.055 214.452 211.452L261.901 164.004ZM295.842 197.945C327.905 165.882 379.89 165.882 411.953 197.945C444.016 230.008 444.016 281.992 411.953 314.055C379.89 346.118 327.905 346.118 295.842 314.055L248.393 266.607C242.536 260.749 242.536 251.251 248.393 245.393L295.842 197.945Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+<path id="Fold Shadow / Outer" d="M479.567 289.673C469.613 326.82 443.735 357.66 408.881 373.913C374.027 390.166 333.768 390.166 298.914 373.913L319.199 330.41C341.194 340.667 366.6 340.667 388.595 330.41C410.591 320.154 426.921 300.692 433.202 277.25L479.567 289.673Z" fill="url(#paint0_radial_53_357)"/>
+<path id="Ribbon Panel / Outer" d="M376.489 384.126C440.787 372.789 486.724 315.552 483.876 250.325C481.028 185.098 430.278 132.083 365.237 126.392L361.053 174.21C385.23 176.325 407.232 189.028 421.152 208.908C435.072 228.788 439.484 253.808 433.202 277.25C430.142 319.257 409.561 358.043 376.489 384.126Z" fill="white"/>
+<path id="Fold Shadow / Inner" d="M387.57 130.331C424.717 140.284 455.558 166.162 471.81 201.016C488.063 235.871 488.063 276.129 471.81 310.984L428.308 290.698C438.564 268.703 438.564 243.297 428.308 221.302C418.051 199.307 398.589 182.976 375.147 176.695L387.57 130.331Z" fill="url(#paint1_radial_53_357)"/>
+<path id="Ribbon Panel / Inner" d="M482.023 233.408C473.599 185.63 439.29 146.508 393.02 131.919C346.75 117.33 296.206 129.698 261.901 164.004L239.029 186.875L272.971 220.816L295.842 197.945C316.583 177.204 346.814 169.103 375.147 176.695C417.155 179.756 455.94 200.337 482.023 233.408Z" fill="white"/>
+<path id="Weave Shadow / Tip" d="M239.029 186.875L214.452 211.452C210.164 215.74 206.518 220.625 203.626 225.955L245.816 248.846C246.504 247.577 247.372 246.414 248.393 245.393L272.971 220.816L239.029 186.875Z" fill="url(#paint2_linear_53_357)"/>
+<path id="Weave Shadow / Loop" d="M239.029 186.875L261.901 164.004C265.849 160.056 270.047 156.366 274.468 152.958L303.773 190.974C300.983 193.125 298.333 195.453 295.842 197.945L272.971 220.816L239.029 186.875Z" fill="url(#paint3_linear_53_357)"/>
+</g>
+<g id="Loop / Left (Under at Bottom)">
+<path id="Ribbon Base_2" d="M250.099 347.996C199.291 398.805 116.914 398.805 66.106 347.996C15.298 297.188 15.298 214.812 66.106 164.004C116.914 113.195 199.291 113.195 250.099 164.004L297.548 211.452C322.151 236.055 322.151 275.945 297.548 300.548L250.099 347.996ZM216.158 314.055C184.095 346.118 132.11 346.118 100.047 314.055C67.984 281.992 67.984 230.008 100.047 197.945C132.11 165.882 184.095 165.882 216.158 197.945L263.607 245.393C269.464 251.251 269.464 260.749 263.607 266.607L216.158 314.055Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+<path id="Fold Shadow / Outer_2" d="M32.433 222.327C42.387 185.18 68.265 154.34 103.119 138.087C137.973 121.834 178.232 121.834 213.086 138.087L192.801 181.59C170.806 171.333 145.4 171.333 123.405 181.59C101.409 191.846 85.079 211.308 78.798 234.75L32.433 222.327Z" fill="url(#paint4_radial_53_357)"/>
+<path id="Ribbon Panel / Outer_2" d="M135.511 127.874C71.213 139.211 25.276 196.448 28.124 261.675C30.972 326.902 81.722 379.917 146.763 385.608L150.947 337.79C126.77 335.675 104.768 322.972 90.848 303.092C76.928 283.212 72.516 258.192 78.798 234.75C81.858 192.743 102.439 153.957 135.511 127.874Z" fill="white"/>
+<path id="Fold Shadow / Inner_2" d="M124.43 381.669C87.283 371.716 56.442 345.838 40.19 310.984C23.937 276.129 23.937 235.871 40.19 201.016L83.692 221.302C73.436 243.297 73.436 268.703 83.692 290.698C93.949 312.693 113.411 329.024 136.853 335.305L124.43 381.669Z" fill="url(#paint5_radial_53_357)"/>
+<path id="Ribbon Panel / Inner_2" d="M29.9771 278.592C38.4011 326.37 72.7101 365.492 118.98 380.081C165.25 394.67 215.794 382.302 250.099 347.996L272.971 325.125L239.029 291.184L216.158 314.055C195.417 334.796 165.186 342.897 136.853 335.305C94.845 332.244 56.0601 311.663 29.9771 278.592Z" fill="white"/>
+<path id="Weave Shadow / Tip_2" d="M272.971 325.125L297.548 300.548C301.836 296.26 305.482 291.375 308.374 286.045L266.184 263.154C265.496 264.423 264.628 265.586 263.607 266.607L239.029 291.184L272.971 325.125Z" fill="url(#paint6_linear_53_357)"/>
+<path id="Weave Shadow / Loop_2" d="M272.971 325.125L250.099 347.996C246.151 351.944 241.953 355.634 237.532 359.042L208.227 321.026C211.017 318.875 213.667 316.547 216.158 314.055L239.029 291.184L272.971 325.125Z" fill="url(#paint7_linear_53_357)"/>
+</g>
+<path id="Loop / Right &#226;&#128;&#148; Overpass" d="M260.95 347.045L217.109 303.205L251.05 269.263L294.891 313.104L260.95 347.045Z" fill="white"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_53_357" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(283.599 266.349) scale(150 150)">
+<stop stop-opacity="0"/>
+<stop offset="0.84" stop-opacity="0"/>
+<stop offset="0.933333" stop-opacity="0.084"/>
+<stop offset="1" stop-opacity="0.24"/>
+</radialGradient>
+<radialGradient id="paint1_radial_53_357" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(364.247 326.298) scale(150 150)">
+<stop stop-opacity="0"/>
+<stop offset="0.84" stop-opacity="0"/>
+<stop offset="0.933333" stop-opacity="0.084"/>
+<stop offset="1" stop-opacity="0.24"/>
+</radialGradient>
+<linearGradient id="paint2_linear_53_357" x1="239.029" y1="220.816" x2="223.473" y2="236.373" gradientUnits="userSpaceOnUse">
+<stop stop-opacity="0.38"/>
+<stop offset="0.45" stop-opacity="0.16"/>
+<stop offset="1" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint3_linear_53_357" x1="272.971" y1="186.875" x2="288.527" y2="171.319" gradientUnits="userSpaceOnUse">
+<stop stop-opacity="0.38"/>
+<stop offset="0.45" stop-opacity="0.16"/>
+<stop offset="1" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="paint4_radial_53_357" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(228.401 245.651) scale(150 150)">
+<stop stop-opacity="0"/>
+<stop offset="0.84" stop-opacity="0"/>
+<stop offset="0.933333" stop-opacity="0.084"/>
+<stop offset="1" stop-opacity="0.24"/>
+</radialGradient>
+<radialGradient id="paint5_radial_53_357" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(147.753 185.702) scale(150 150)">
+<stop stop-opacity="0"/>
+<stop offset="0.84" stop-opacity="0"/>
+<stop offset="0.933333" stop-opacity="0.084"/>
+<stop offset="1" stop-opacity="0.24"/>
+</radialGradient>
+<linearGradient id="paint6_linear_53_357" x1="272.971" y1="291.184" x2="288.527" y2="275.627" gradientUnits="userSpaceOnUse">
+<stop stop-opacity="0.38"/>
+<stop offset="0.45" stop-opacity="0.16"/>
+<stop offset="1" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint7_linear_53_357" x1="239.029" y1="325.125" x2="223.473" y2="340.681" gradientUnits="userSpaceOnUse">
+<stop stop-opacity="0.38"/>
+<stop offset="0.45" stop-opacity="0.16"/>
+<stop offset="1" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

@@ -1,12 +1,17 @@
 const CACHE_PREFIX = 'suhbav1-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v7`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v8`;
 
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/favicon.svg',
+  '/favicon-32x32.png',
+  '/favicon-16x16.png',
   '/icon-192.png',
+  '/icon-192-maskable.png',
   '/icon-512.png',
+  '/icon-512-maskable.png',
   '/apple-touch-icon.png',
 ];
 
