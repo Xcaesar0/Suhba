@@ -13,7 +13,9 @@ import { CoupExchange } from './CoupExchange';
 import { CoupLoseInfluence } from './CoupLoseInfluence';
 import { CoupResults } from './CoupResults';
 import type { CoupRole } from '../../lib/coupAssets';
+import { COUP_V2_BG_IMAGES } from '../../lib/coupV2Assets';
 import type { CoupPublicPlayer, CoupPublicState, CoupStanding } from '../../lib/coupGame';
+import '../../styles/coup-v2.css';
 
 type PreviewScreen =
   | 'primitives'
@@ -71,13 +73,13 @@ const MOCK_PLAYERS: CoupPublicPlayer[] = [
 ];
 
 const MOCK_OPPONENTS: CoupSeatPlayer[] = [
-  { id: 'p1', name: 'خالد', coins: 7, aliveCards: 2 },
-  { id: 'p2', name: 'فهد', coins: 3, aliveCards: 2, isActiveTurn: true },
+  { id: 'p1', name: 'خالد', coins: 7, aliveCards: 2, seatTone: 'amber' },
+  { id: 'p2', name: 'فهد', coins: 3, aliveCards: 2, isActiveTurn: true, seatTone: 'active' },
   { id: 'p3', name: 'نورة', coins: 5, aliveCards: 1, lostCards: ['duke'] },
   { id: 'p4', name: 'سعد', coins: 2, aliveCards: 2 },
   { id: 'p5', name: 'ريم', coins: 4, aliveCards: 1, lostCards: ['captain'] },
   { id: 'p6', name: 'عمر', coins: 1, aliveCards: 2, isDisconnected: true },
-  { id: 'p7', name: 'لولوة', coins: 6, aliveCards: 2, isChallenged: true },
+  { id: 'p7', name: 'لولوة', coins: 6, aliveCards: 2, isChallenged: true, seatTone: 'coral' },
   { id: 'p8', name: 'يوسف', coins: 0, aliveCards: 0, lostCards: ['assassin', 'contessa'], isEliminated: true },
   { id: 'p9', name: 'سارة', coins: 8, aliveCards: 2 },
 ];
@@ -114,8 +116,11 @@ function makeBaseState(overrides: Partial<CoupPublicState> = {}): CoupPublicStat
 }
 
 export function CoupDevPreview() {
+  const [designVersion, setDesignVersion] = useState<'v1' | 'v2'>('v1');
   const [screen, setScreen] = useState<PreviewScreen>('primitives');
-  const [playerCount, setPlayerCount] = useState<2 | 5 | 10>(5);
+  const [playerCount, setPlayerCount] = useState<2 | 5 | 6 | 10>(6);
+  const [compactOval, setCompactOval] = useState(false);
+  const [showRevealedChip, setShowRevealedChip] = useState(false);
   const [targetingMode, setTargetingMode] = useState(false);
   const [deckInteractive, setDeckInteractive] = useState(false);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
@@ -144,34 +149,81 @@ export function CoupDevPreview() {
         display: 'flex',
         flexWrap: 'wrap',
         justifyContent: 'center',
+        alignItems: 'center',
         gap: '6px',
         position: 'relative',
         zIndex: 50,
       }}
     >
-      {TABS.map((t) => {
-        const active = screen === t.id;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            className={active ? 'rim-emerald' : 'rim-subtle'}
-            onClick={() => setScreen(t.id)}
-            style={{
-              padding: '5px 10px',
-              borderRadius: '99px',
-              background: active ? 'rgba(16,185,129,0.22)' : '#141414',
-              color: active ? '#34d399' : '#d4d4d4',
-              fontSize: '11px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {t.label}
-          </button>
-        );
-      })}
+      <div
+        role="group"
+        aria-label="نسخة التصميم"
+        style={{
+          display: 'inline-flex',
+          gap: '4px',
+          padding: '2px',
+          borderRadius: '99px',
+          background: '#141414',
+          marginInlineEnd: '6px',
+        }}
+      >
+        {(['v1', 'v2'] as const).map((ver) => {
+          const isVer = designVersion === ver;
+          return (
+            <button
+              key={ver}
+              type="button"
+              className={isVer ? 'rim-emerald' : 'rim-subtle'}
+              onClick={() => {
+                setDesignVersion(ver);
+                if (ver === 'v2') setScreen('primitives');
+              }}
+              style={{
+                padding: '4px 11px',
+                borderRadius: '99px',
+                background: isVer ? 'rgba(214,179,106,0.26)' : 'transparent',
+                color: isVer ? '#ffdf9c' : '#a3a3a3',
+                fontSize: '11px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                textTransform: 'uppercase',
+              }}
+            >
+              {ver}
+            </button>
+          );
+        })}
+      </div>
+
+      {designVersion === 'v1'
+        ? TABS.map((t) => {
+            const active = screen === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={active ? 'rim-emerald' : 'rim-subtle'}
+                onClick={() => setScreen(t.id)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '99px',
+                  background: active ? 'rgba(16,185,129,0.22)' : '#141414',
+                  color: active ? '#34d399' : '#d4d4d4',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })
+        : (
+          <span style={{ color: '#e8def5', fontSize: '11px', fontWeight: 600 }}>
+            معاينة Coup V2 — العناصر والطاولة (<span dir="ltr">2 / 5 / 6 / 10</span>)
+          </span>
+        )}
     </nav>
   );
 
@@ -452,6 +504,228 @@ export function CoupDevPreview() {
         onBackToLobby={noop}
       />
     );
+  } else if (designVersion === 'v2') {
+    body = (
+      <main
+        dir="rtl"
+        className="coup-v2"
+        style={{
+          position: 'relative',
+          minHeight: '100dvh',
+          background: 'linear-gradient(180deg, #0a0817 0%, #17102f 35%, #0a0716 100%)',
+          color: '#ffffff',
+          padding: '16px 12px 64px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '22px',
+          overflowX: 'hidden',
+        }}
+      >
+        <img
+          src={COUP_V2_BG_IMAGES.room}
+          alt=""
+          aria-hidden="true"
+          className="coup-v2-bg-layer"
+          draggable={false}
+        />
+        <div className="coup-v2-bg-falloff" aria-hidden="true" />
+
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '22px',
+          }}
+        >
+          <header
+            style={{
+              width: '100%',
+              maxWidth: '640px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              paddingInline: '4px',
+            }}
+          >
+            <h1 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#ffdf9c' }}>
+              معاينة الانقلاب V2 (<span dir="ltr">2–10</span> لاعبين)
+            </h1>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              {([2, 5, 6, 10] as const).map((count) => {
+                const active = playerCount === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    className="coup-v2-rim"
+                    onClick={() => setPlayerCount(count)}
+                    style={{
+                      ['--rim' as string]: active
+                        ? 'linear-gradient(180deg, #fff4d6 0%, #94703a 100%)'
+                        : 'linear-gradient(180deg, rgba(164,139,230,0.6) 0%, rgba(141,120,201,0.2) 100%)',
+                      ['--rim-width' as string]: '1px',
+                      padding: '5px 11px',
+                      borderRadius: '99px',
+                      background: active
+                        ? 'linear-gradient(180deg, #ffe3a6 0%, #d09a47 100%)'
+                        : 'linear-gradient(180deg, #2b2050 0%, #191132 100%)',
+                      color: active ? '#1a1026' : '#e8def5',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span dir="ltr">{count}</span> لاعبين
+                  </button>
+                );
+              })}
+            </div>
+          </header>
+
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+            <CoupTable
+              variant="v2"
+              compactOval={compactOval}
+              opponents={opponents}
+              deckCount={deckCount}
+              lastActionText="أخذ فهد +3 (الدوق)"
+              lastActionTone="emerald"
+              revealedChip={
+                showRevealedChip ? { role: 'contessa', label: 'الكونتيسة' } : null
+              }
+              targetingMode={targetingMode}
+              selectedTargetId={selectedTargetId}
+              onSelectTarget={setSelectedTargetId}
+              deckInteractive={deckInteractive}
+              onDeckClick={() => setDeckInteractive(false)}
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '8px',
+              maxWidth: '640px',
+            }}
+          >
+            {[
+              {
+                label: compactOval ? 'الطاولة: مدمجة' : 'الطاولة: رئيسية',
+                active: compactOval,
+                onClick: () => setCompactOval((v) => !v),
+              },
+              {
+                label: targetingMode ? 'إيقاف تحديد الهدف' : 'تفعيل تحديد الهدف',
+                active: targetingMode,
+                onClick: () => setTargetingMode((v) => !v),
+              },
+              {
+                label: deckInteractive ? 'إيقاف توهج الكومة' : 'تفعيل توهج الكومة',
+                active: deckInteractive,
+                onClick: () => setDeckInteractive((v) => !v),
+              },
+              {
+                label: showRevealedChip ? 'إخفاء الورقة المكشوفة' : 'إظهار الورقة المكشوفة',
+                active: showRevealedChip,
+                onClick: () => setShowRevealedChip((v) => !v),
+              },
+            ].map((btn) => (
+              <button
+                key={btn.label}
+                type="button"
+                className="coup-v2-rim"
+                onClick={btn.onClick}
+                style={{
+                  ['--rim' as string]: btn.active
+                    ? 'linear-gradient(180deg, #34d399 0%, rgba(52,211,153,0.4) 100%)'
+                    : 'linear-gradient(180deg, rgba(164,139,230,0.58) 0%, rgba(141,120,201,0.18) 100%)',
+                  ['--rim-width' as string]: '1px',
+                  padding: '7px 13px',
+                  borderRadius: '14px',
+                  background: btn.active
+                    ? 'linear-gradient(180deg, #1b4238 0%, #10241f 100%)'
+                    : 'linear-gradient(180deg, #2c2244 0%, #1e1731 100%)',
+                  color: btn.active ? '#c5f7e1' : '#e8def5',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+
+          <section style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+            <h2 style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#e8def5' }}>
+              شارات العملات V2
+            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <CoupCoinBadge count={7} size="sm" variant="v2" />
+              <CoupCoinBadge count={3} size="md" variant="v2" />
+              <CoupCoinBadge count={4} suffix="عملات" size="lg" variant="v2" />
+            </div>
+          </section>
+
+          <section style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', maxWidth: '640px' }}>
+            <h2 style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#e8def5', textAlign: 'center' }}>
+              أوراق الانقلاب V2 (الدوق، القاتل، كابتن، السفير، الكونتيسة، الظهر)
+            </h2>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: '14px',
+                paddingTop: '12px',
+              }}
+            >
+              <CoupCard variant="v2" role="back" size="sm" />
+              {(['duke', 'assassin', 'captain', 'ambassador'] as CoupRole[]).map((role) => (
+                <CoupCard
+                  key={role}
+                  variant="v2"
+                  role={role}
+                  size="sm"
+                  revealed
+                  selected={selectedCard === role}
+                  rimTone={role === 'assassin' ? 'coral' : role === 'captain' ? 'gold' : 'emerald'}
+                  badge={role === 'duke' ? '✓ احتفاظ' : undefined}
+                  onClick={() => setSelectedCard(role)}
+                />
+              ))}
+              <CoupCard
+                variant="v2"
+                role="contessa"
+                size="sm"
+                dimmed
+                badge="تُعاد للكومة"
+                badgeTone="muted"
+              />
+              <CoupCard
+                variant="v2"
+                role="captain"
+                size="sm"
+                revealed
+                lost
+                badge="مكشوفة"
+                badgeTone="muted"
+              />
+            </div>
+          </section>
+        </div>
+      </main>
+    );
   } else {
     body = (
       <main
@@ -483,7 +757,7 @@ export function CoupDevPreview() {
           </h1>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {([2, 5, 10] as const).map((count) => {
+            {([2, 5, 6, 10] as const).map((count) => {
               const active = playerCount === count;
               return (
                 <button

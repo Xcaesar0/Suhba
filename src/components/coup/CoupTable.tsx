@@ -7,8 +7,15 @@ import {
   COUP_ROLE_LABELS,
   type CoupRole,
 } from '../../lib/coupAssets';
+import {
+  COUP_V2_BG_IMAGES,
+  COUP_V2_CARD_IMAGES,
+  COUP_V2_DECK_IMAGES,
+  COUP_V2_ICONS,
+} from '../../lib/coupV2Assets';
 import { CoupCoinBadge } from './CoupCoinBadge';
 import '../../styles/coup.css';
+import '../../styles/coup-v2.css';
 
 export type CoupSeatTone = 'active' | 'amber' | 'coral' | 'none';
 
@@ -49,6 +56,9 @@ export interface CoupTableProps {
   /** When true, adds a pulsing emerald halo to the center deck (Card Swap draw) */
   deckInteractive?: boolean;
   onDeckClick?: () => void;
+  variant?: 'v1' | 'v2';
+  /** Uses the compact 236×296 oval table for response screens in V2 */
+  compactOval?: boolean;
   className?: string;
 }
 
@@ -125,6 +135,60 @@ function getSeatPosition(index: number, total: number): CSSProperties {
   };
 }
 
+/**
+ * Exact stadium-perimeter seat anchors from Figma 279:2693 (`05 · Responsive Rules`).
+ * Returns percentage coordinates (`left`, `top`) relative to the oval rail box
+ * (excluding baked drop-shadow padding), leaving a clean gap at the bottom (`50, 100`)
+ * for the local player.
+ */
+export function seatAnchors(
+  players: number,
+  ratio: number,
+  maxStep = 0.247,
+): Array<{ left: number; top: number }> {
+  const safePlayers = Math.max(2, Math.min(10, players));
+  const w = 1;
+  const h = 1 / ratio;
+  const r = w / 2;
+  const arc = (Math.PI * r) / 2;
+  const side = Math.max(0, h - w);
+  const half = 2 * arc + side; // top to bottom, one side
+  const n = safePlayers - 1;
+  const mid = (n - 1) / 2;
+  const step = mid ? Math.min(maxStep * half, (0.8 * half) / mid) : 0;
+
+  return Array.from({ length: n }, (_, i) => {
+    const d = (i - mid) * step;
+    const a = Math.abs(d);
+    const s = Math.sign(d);
+    let x: number;
+    let y: number;
+    if (a <= arc) {
+      x = r * Math.sin(a / r);
+      y = r - r * Math.cos(a / r);
+    } else if (a <= arc + side) {
+      x = r;
+      y = r + a - arc;
+    } else {
+      const b = (a - arc - side) / r;
+      x = r * Math.cos(b);
+      y = h - r + r * Math.sin(b);
+    }
+    return { left: (r + s * x) * 100, top: (y / h) * 100 };
+  });
+}
+
+// Drawn Figma anchors for 6 players (5 opponents) on main table (279:2693)
+const DRAWN_V2_6P_ANCHORS: Array<{ left: number; top: number }> = [
+  { left: 1, top: 49.3 },
+  { left: 11.9, top: 12.7 },
+  { left: 50, top: 0 },
+  { left: 88.1, top: 12.7 },
+  { left: 99, top: 49.3 },
+];
+
+const V2_COMPACT_DENSE_COUNTS = new Set([5, 7, 9, 10]);
+
 export function CoupTable({
   opponents,
   deckCount,
@@ -136,8 +200,240 @@ export function CoupTable({
   onSelectTarget,
   deckInteractive = false,
   onDeckClick,
+  variant = 'v1',
+  compactOval = false,
   className = '',
 }: CoupTableProps) {
+  if (variant === 'v2') {
+    const totalPlayers = opponents.length + 1;
+    const ratio = compactOval ? 236 / 296 : 310 / 434;
+    const anchors =
+      !compactOval && totalPlayers === 6
+        ? DRAWN_V2_6P_ANCHORS
+        : seatAnchors(totalPlayers, ratio);
+    const chipLabelV2 = revealedChip
+      ? (revealedChip.label ?? COUP_ROLE_LABELS[revealedChip.role])
+      : '';
+    const isDenseCompactMobile =
+      compactOval && V2_COMPACT_DENSE_COUNTS.has(totalPlayers);
+    const isDenseMainMobile = !compactOval && totalPlayers >= 8;
+    const logPillToneClass =
+      lastActionTone === 'amber'
+        ? 'coup-v2-table__log-pill--amber'
+        : lastActionTone === 'coral'
+          ? 'coup-v2-table__log-pill--coral'
+          : lastActionTone === 'emerald'
+            ? 'coup-v2-table__log-pill--emerald'
+            : '';
+
+    return (
+      <section
+        className={[
+          'coup-v2-table',
+          isDenseCompactMobile
+            ? 'coup-v2-table--dense-mobile coup-v2-table--compact-no-pips'
+            : '',
+          isDenseMainMobile
+            ? 'coup-v2-table--dense-mobile coup-v2-table--dense-main'
+            : '',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        aria-label="طاولة الانقلاب"
+      >
+        <div
+          className={[
+            'coup-v2-table__oval',
+            compactOval ? 'coup-v2-table__oval--compact' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <img
+            src={
+              compactOval
+                ? COUP_V2_BG_IMAGES.tableOvalCompact
+                : COUP_V2_BG_IMAGES.tableOval
+            }
+            alt=""
+            aria-hidden="true"
+            className={`coup-v2-table__oval-img ${
+              compactOval
+                ? 'coup-v2-table__oval-img--compact'
+                : 'coup-v2-table__oval-img--main'
+            }`}
+            draggable={false}
+          />
+
+          {/* Center Deck + Optional Floating Revealed Chip + Status Pill */}
+          <div className="coup-v2-table__center">
+            <div className="coup-v2-table__deck-row">
+              <button
+                type="button"
+                className={[
+                  'coup-v2-deck-btn',
+                  deckInteractive ? 'coup-v2-deck-btn--interactive' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                disabled={!deckInteractive}
+                onClick={deckInteractive ? onDeckClick : undefined}
+                aria-label={`كومة الأوراق (${deckCount})`}
+              >
+                {deckInteractive ? (
+                  <span className="coup-v2-deck-btn__pulse" aria-hidden="true" />
+                ) : null}
+                <img
+                  src={COUP_V2_DECK_IMAGES.stack}
+                  alt=""
+                  className="coup-v2-deck-img"
+                  draggable={false}
+                />
+              </button>
+
+              <span className="coup-v2-deck-count coup-v2-rim" aria-hidden="true">
+                <span dir="ltr">{deckCount}</span>
+              </span>
+
+              {revealedChip ? (
+                <div
+                  className="coup-v2-revealed-chip coup-v2-rim"
+                  role="status"
+                  aria-label={`الورقة المكشوفة: ${chipLabelV2}`}
+                >
+                  <img
+                    src={COUP_V2_CARD_IMAGES[revealedChip.role]}
+                    alt=""
+                    className="coup-v2-revealed-chip__img"
+                    draggable={false}
+                  />
+                  <span className="coup-v2-revealed-chip__label">{chipLabelV2}</span>
+                </div>
+              ) : null}
+            </div>
+
+            {lastActionText ? (
+              <div
+                className={`coup-v2-table__log-pill coup-v2-rim ${logPillToneClass}`}
+              >
+                {lastActionText}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Parametric Opponent Seats (1 to 9 opponents = 2 to 10 total players) */}
+          {opponents.map((player, index) => {
+            const lostCount = player.lostCards?.length ?? 0;
+            const aliveCount = Math.max(0, player.aliveCards);
+            const isEliminated =
+              player.isEliminated ?? (aliveCount === 0 && lostCount > 0);
+            const canTarget =
+              targetingMode && !isEliminated && Boolean(onSelectTarget);
+            const isSelected = selectedTargetId === player.id;
+            const initial = player.name.trim().charAt(0) || '؟';
+            const anchor = anchors[index] ?? { left: 50, top: 0 };
+
+            const effectiveTone: CoupSeatTone =
+              player.seatTone ??
+              (player.isChallenged
+                ? 'coral'
+                : player.isActiveTurn
+                  ? 'active'
+                  : 'none');
+
+            const seatClasses = [
+              'coup-v2-seat',
+              effectiveTone === 'active' ? 'coup-v2-seat--active' : '',
+              effectiveTone === 'amber' ? 'coup-v2-seat--amber' : '',
+              effectiveTone === 'coral' ? 'coup-v2-seat--coral' : '',
+              canTarget ? 'coup-v2-seat--targetable' : '',
+              isSelected ? 'coup-v2-seat--selected' : '',
+              isEliminated ? 'coup-v2-seat--eliminated' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+
+            const seatStyle: CSSProperties = {
+              left: `${anchor.left}%`,
+              top: `${anchor.top}%`,
+            };
+
+            const seatContent = (
+              <>
+                <div className="coup-v2-seat__avatar coup-v2-rim">
+                  {player.avatarUrl ? (
+                    <img
+                      src={player.avatarUrl}
+                      alt=""
+                      className="coup-v2-seat__avatar-img"
+                    />
+                  ) : (
+                    <span>{initial}</span>
+                  )}
+                </div>
+                <div className="coup-v2-seat__plate coup-v2-rim">
+                  <span className="coup-v2-seat__name">{player.name}</span>
+                  {player.isDisconnected ? (
+                    <span className="coup-v2-seat__disconnect">يعيد الاتصال</span>
+                  ) : null}
+                  <div className="coup-v2-seat__meta">
+                    <CoupCoinBadge count={player.coins} size="sm" variant="v2" />
+                    <div
+                      className="coup-v2-seat__pips"
+                      aria-label={`أوراق ${player.name}`}
+                    >
+                      {Array.from({ length: lostCount }).map((_, i) => (
+                        <img
+                          key={`lost-${i}`}
+                          src={COUP_V2_ICONS.pipLost}
+                          alt="ورقة مكشوفة"
+                          className="coup-v2-pip-img"
+                          draggable={false}
+                        />
+                      ))}
+                      {Array.from({ length: aliveCount }).map((_, i) => (
+                        <img
+                          key={`alive-${i}`}
+                          src={COUP_V2_ICONS.pipHidden}
+                          alt="ورقة مخفية"
+                          className="coup-v2-pip-img"
+                          draggable={false}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
+            );
+
+            if (canTarget) {
+              return (
+                <button
+                  key={player.id}
+                  type="button"
+                  className={seatClasses}
+                  style={seatStyle}
+                  onClick={() => onSelectTarget?.(player.id)}
+                  aria-label={`اختر ${player.name}`}
+                  aria-pressed={isSelected}
+                >
+                  {seatContent}
+                </button>
+              );
+            }
+
+            return (
+              <div key={player.id} className={seatClasses} style={seatStyle}>
+                {seatContent}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   const isCompact = opponents.length >= 6;
   const deckCropStyle: CSSProperties = {
     width: COUP_DECK_STACK_CROP.width,

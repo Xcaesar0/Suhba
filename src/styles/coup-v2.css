@@ -1,0 +1,1045 @@
+/* ==========================================================================
+   Coup V2 (الانقلاب — النسخة الملكية) Design Tokens, Motion & Primitives
+   Strictly scoped under .coup-v2 so zero styles leak into V1, Spy, or Lobby.
+   Directional gradient rims only (::before + mask-composite: exclude).
+   Zero flat white solid border rules.
+   Font: Alexandria | RTL | Western digits (0–9) | كابتن (never نقيب)
+   ========================================================================== */
+
+.coup-v2 {
+  /* --- Text Tokens (Figma 277:4058) --- */
+  --coup-text-title: #ffffff;
+  --coup-text-subtitle: #e8def5;
+  --coup-text-gold: #ffdf9c;
+  --coup-text-disabled: #81789c;
+  --coup-text-challenge: #ffdd8f;
+  --coup-text-block: #c5f7e1;
+
+  /* --- Background, Table & Scrim Tokens --- */
+  --coup-screen-bg: linear-gradient(180deg, #0a0817 0%, #17102f 35%, #0a0716 100%);
+  --coup-room-falloff-bg: linear-gradient(
+    180deg,
+    rgba(10, 8, 23, 0.95) 0%,
+    rgba(10, 8, 23, 0.3) 22%,
+    rgba(10, 8, 23, 0.5) 55%,
+    rgba(10, 8, 23, 0.98) 80%
+  );
+  --coup-rail-bg: linear-gradient(180deg, #43345f 0%, #1b1430 10%, #0e0a1c 85%, #2a2042 100%);
+  --coup-rail-rim: rgba(141, 120, 201, 0.45);
+  --coup-rail-rim-width: 1px;
+  --coup-rail-radius: 155px;
+  --coup-rail-shadow: inset 0 2px 2px 0 rgba(201, 182, 247, 0.3);
+
+  --coup-rail-gold-bg: #0a0617;
+  --coup-rail-gold-rim: linear-gradient(180deg, #c9984c 0%, #7a5828 35%, #b98a44 70%, #ffe6ae 100%);
+  --coup-rail-gold-rim-width: 2px;
+  --coup-rail-gold-radius: 144px;
+  --coup-rail-gold-shadow: 0 0 8px 0 rgba(232, 180, 90, 0.2);
+
+  --coup-felt-bg: linear-gradient(180deg, #4a2896 0%, #391c7a 40%, #22104f 100%);
+  --coup-felt-radius: 142px;
+  --coup-felt-shadow: inset 0 10px 22px 0 rgba(7, 3, 26, 0.65);
+  --coup-felt-line-rim: rgba(233, 194, 122, 0.26);
+
+  --coup-scrim-outcome-bg: rgba(10, 6, 20, 0.65);
+  --coup-scrim-exchange-bg: rgba(10, 6, 20, 0.78);
+
+  /* --- Cards, Sheets & Modals --- */
+  --coup-card-back-bg: linear-gradient(180deg, #52309f 0%, #271358 100%);
+  --coup-card-back-rim: linear-gradient(124deg, #f6e2ae 0%, #d6b36a 45%, #94703a 100%);
+  --coup-card-back-rim-width: 1.5px;
+  --coup-card-back-radius: 16px;
+
+  --coup-card-face-bg: linear-gradient(180deg, #1e1330 0%, #140d21 100%);
+  --coup-card-face-rim: linear-gradient(124deg, #f6e2ae 0%, #d6b36a 45%, #94703a 100%);
+  --coup-card-face-rim-width: 1.5px;
+  --coup-card-face-radius: 16px;
+
+  --coup-tray-bg: linear-gradient(180deg, #151028 0%, #0b0817 100%);
+  --coup-tray-rim: linear-gradient(180deg, rgba(141, 120, 201, 0.52) 0%, rgba(141, 120, 201, 0.12) 100%);
+  --coup-tray-rim-width: 1px;
+  --coup-tray-radius: 22px 22px 0 0;
+  --coup-tray-shadow: 0 -8px 20px 0 rgba(0, 0, 0, 0.45);
+
+  --coup-sheet-response-bg: linear-gradient(180deg, #1a1229 0%, #110b1c 25%, #0c0715 100%);
+  --coup-sheet-response-rim: linear-gradient(
+    180deg,
+    #fbbf24 0%,
+    rgba(251, 191, 36, 0.45) 12%,
+    rgba(251, 191, 36, 0.08) 50%,
+    rgba(251, 191, 36, 0) 100%
+  );
+  --coup-sheet-response-rim-width: 1.5px;
+  --coup-sheet-response-radius: 28px 28px 0 0;
+  --coup-sheet-response-shadow:
+    0 -6px 22px 0 rgba(245, 158, 11, 0.16),
+    0 -10px 24px 0 rgba(0, 0, 0, 0.5);
+
+  --coup-sheet-roles-bg: linear-gradient(180deg, #1a1229 0%, #110b1c 20%, #0c0715 100%);
+  --coup-sheet-roles-rim: linear-gradient(
+    180deg,
+    #f0d08e 0%,
+    rgba(214, 179, 106, 0.4) 10%,
+    rgba(214, 179, 106, 0.06) 50%,
+    rgba(214, 179, 106, 0) 100%
+  );
+  --coup-sheet-roles-rim-width: 1.5px;
+  --coup-sheet-roles-radius: 28px 28px 0 0;
+  --coup-sheet-roles-shadow: 0 -10px 28px 0 rgba(0, 0, 0, 0.55);
+
+  --coup-modal-outcome-bg: linear-gradient(180deg, #1c1229 0%, #110b1c 40%, #0d0817 100%);
+  --coup-modal-outcome-rim: linear-gradient(
+    180deg,
+    #f87171 0%,
+    rgba(214, 179, 106, 0.75) 45%,
+    rgba(214, 179, 106, 0.25) 100%
+  );
+  --coup-modal-outcome-rim-width: 1.6px;
+  --coup-modal-outcome-radius: 24px;
+  --coup-modal-outcome-shadow:
+    0 16px 36px 0 rgba(0, 0, 0, 0.7),
+    0 0 26px 0 rgba(224, 108, 117, 0.2);
+
+  --coup-winner-card-bg: linear-gradient(180deg, #2b1d4e 0%, #140d24 100%);
+  --coup-winner-card-rim: linear-gradient(
+    180deg,
+    #f6e2ae 0%,
+    rgba(214, 179, 106, 0.7) 50%,
+    rgba(148, 112, 58, 0.35) 100%
+  );
+  --coup-winner-card-rim-width: 1.6px;
+  --coup-winner-card-radius: 24px;
+  --coup-winner-card-shadow:
+    0 14px 30px 0 rgba(0, 0, 0, 0.55),
+    0 0 22px 0 rgba(232, 180, 90, 0.2);
+
+  /* --- Pills & Buttons --- */
+  --coup-phase-turn-bg: linear-gradient(180deg, #ffe3a6 0%, #d6a04e 100%);
+  --coup-phase-turn-radius: 99px;
+  --coup-phase-turn-shadow: 0 4px 14px 0 rgba(232, 180, 90, 0.28);
+
+  --coup-icon-button-bg: rgba(17, 12, 36, 0.9);
+  --coup-icon-button-rim: linear-gradient(180deg, rgba(164, 139, 230, 0.75) 0%, rgba(141, 120, 201, 0.28) 100%);
+  --coup-icon-button-rim-width: 1px;
+  --coup-icon-button-radius: 99px;
+
+  --coup-hold-pill-bg: linear-gradient(180deg, #2b2050 0%, #191132 100%);
+  --coup-hold-pill-rim: linear-gradient(180deg, rgba(233, 194, 122, 0.6) 0%, rgba(214, 179, 106, 0.22) 100%);
+  --coup-hold-pill-rim-width: 1px;
+  --coup-hold-pill-radius: 99px;
+  --coup-hold-pill-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+
+  --coup-hold-idle-bg: linear-gradient(180deg, #6440bf 0%, #432391 100%);
+  --coup-hold-idle-rim: linear-gradient(180deg, rgba(255, 227, 166, 0.9) 0%, rgba(148, 112, 58, 0.6) 100%);
+  --coup-hold-idle-rim-width: 1.5px;
+  --coup-hold-idle-radius: 99px;
+  --coup-hold-idle-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 6px 14px 0 rgba(0, 0, 0, 0.45);
+
+  --coup-hold-pressed-bg: linear-gradient(180deg, #120b26 0%, #2a1e4a 100%);
+  --coup-hold-pressed-rim: linear-gradient(180deg, #ffe3a6 0%, #34d399 100%);
+  --coup-hold-pressed-rim-width: 2px;
+  --coup-hold-pressed-radius: 99px;
+  --coup-hold-pressed-shadow:
+    inset 0 3px 8px 0 rgba(0, 0, 0, 0.6),
+    0 0 18px 0 rgba(232, 192, 106, 0.45);
+
+  --coup-button-gold-bg: linear-gradient(180deg, #ffe3a6 0%, #d09a47 100%);
+  --coup-button-gold-rim: linear-gradient(180deg, #fff4d6 0%, #94703a 100%);
+  --coup-button-gold-rim-width: 1px;
+  --coup-button-gold-radius: 16px;
+  --coup-button-gold-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.5),
+    0 6px 18px 0 rgba(232, 180, 90, 0.3);
+
+  --coup-button-gold-disabled-bg: linear-gradient(180deg, #2c2338 0%, #1c152a 100%);
+  --coup-button-gold-disabled-rim: linear-gradient(180deg, rgba(148, 112, 58, 0.6) 0%, rgba(148, 112, 58, 0.2) 100%);
+  --coup-button-gold-disabled-rim-width: 1px;
+  --coup-button-gold-disabled-radius: 16px;
+
+  --coup-button-coral-bg: linear-gradient(180deg, #c9666a 0%, #8e3a45 100%);
+  --coup-button-coral-rim: linear-gradient(180deg, #ffc9bf 0%, rgba(255, 201, 191, 0.2) 100%);
+  --coup-button-coral-rim-width: 1px;
+  --coup-button-coral-radius: 16px;
+  --coup-button-coral-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+    0 6px 18px 0 rgba(224, 108, 117, 0.25);
+
+  --coup-action-bg: linear-gradient(180deg, #352b5c 0%, #211a3e 100%);
+  --coup-action-rim: linear-gradient(180deg, rgba(141, 120, 201, 0.68) 0%, rgba(125, 107, 181, 0.25) 100%);
+  --coup-action-rim-width: 1px;
+  --coup-action-radius: 12px;
+  --coup-action-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 3px 6px 0 rgba(0, 0, 0, 0.4);
+
+  --coup-action-disabled-bg: #130f22;
+  --coup-action-disabled-rim: linear-gradient(180deg, rgba(90, 80, 120, 0.6) 0%, rgba(74, 65, 102, 0.25) 100%);
+  --coup-action-disabled-rim-width: 1px;
+  --coup-action-disabled-radius: 12px;
+
+  --coup-button-challenge-bg: linear-gradient(180deg, #4a3418 0%, #261a14 100%);
+  --coup-button-challenge-rim: linear-gradient(180deg, #fbbf24 0%, rgba(251, 191, 36, 0.4) 100%);
+  --coup-button-challenge-rim-width: 1.5px;
+  --coup-button-challenge-radius: 14px;
+  --coup-button-challenge-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 4px 8px 0 rgba(0, 0, 0, 0.4);
+
+  --coup-button-block-bg: linear-gradient(180deg, #1b4238 0%, #10241f 100%);
+  --coup-button-block-rim: linear-gradient(180deg, #34d399 0%, rgba(52, 211, 153, 0.4) 100%);
+  --coup-button-block-rim-width: 1.5px;
+  --coup-button-block-radius: 14px;
+  --coup-button-block-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 4px 8px 0 rgba(0, 0, 0, 0.4);
+
+  --coup-button-pass-bg: linear-gradient(180deg, #2c2244 0%, #1e1731 100%);
+  --coup-button-pass-rim: linear-gradient(180deg, rgba(141, 120, 201, 0.55) 0%, rgba(141, 120, 201, 0.12) 100%);
+  --coup-button-pass-rim-width: 1px;
+  --coup-button-pass-radius: 14px;
+  --coup-button-pass-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 4px 8px 0 rgba(0, 0, 0, 0.4);
+
+  /* --- Seats & Semantic Rings --- */
+  --coup-seat-plate-bg: linear-gradient(180deg, #231a42 0%, #0f0a20 100%);
+  --coup-seat-plate-rim: linear-gradient(180deg, rgba(141, 120, 201, 0.72) 0%, rgba(141, 120, 201, 0.26) 100%);
+  --coup-seat-plate-rim-width: 1px;
+  --coup-seat-plate-radius: 10px;
+  --coup-seat-plate-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.45);
+
+  --coup-seat-neutral-bg: linear-gradient(180deg, #34285e 0%, #140e2a 100%);
+  --coup-seat-neutral-rim: linear-gradient(180deg, #c4b0f6 0%, rgba(164, 139, 230, 0.55) 100%);
+  --coup-seat-neutral-rim-width: 1.5px;
+  --coup-seat-neutral-shadow: 0 3px 8px 0 rgba(0, 0, 0, 0.5);
+
+  --coup-seat-your-turn-bg: linear-gradient(180deg, #6a43cc 0%, #33197a 100%);
+  --coup-seat-your-turn-rim: linear-gradient(180deg, #ffebbc 0%, #cf9a49 100%);
+  --coup-seat-your-turn-rim-width: 3px;
+  --coup-seat-your-turn-shadow:
+    0 0 20px 0 rgba(255, 200, 104, 0.6),
+    0 0 5px 0 rgba(255, 200, 104, 0.5);
+
+  /* Semantic Emerald (active / blocking / proved) */
+  --coup-ring-emerald-color: #34d399;
+  --coup-ring-emerald-rim: linear-gradient(180deg, #34d399 0%, rgba(52, 211, 153, 0.8) 100%);
+  --coup-ring-emerald-shadow:
+    0 0 18px 0 rgba(16, 185, 129, 0.62),
+    0 0 5px 0 rgba(16, 185, 129, 0.62);
+  --coup-ring-emerald-name: #6ee7b7;
+
+  /* Semantic Amber (claiming / challenger) */
+  --coup-ring-amber-color: #fbbf24;
+  --coup-ring-amber-rim: linear-gradient(180deg, #fbbf24 0%, rgba(251, 191, 36, 0.8) 100%);
+  --coup-ring-amber-shadow:
+    0 0 18px 0 rgba(245, 158, 11, 0.65),
+    0 0 5px 0 rgba(245, 158, 11, 0.65);
+  --coup-ring-amber-name: #fde68a;
+
+  /* Semantic Coral (target / blocked / failed) */
+  --coup-ring-coral-color: #f87171;
+  --coup-ring-coral-rim: linear-gradient(180deg, #f87171 0%, rgba(248, 113, 113, 0.8) 100%);
+  --coup-ring-coral-shadow:
+    0 0 18px 0 rgba(224, 108, 117, 0.58),
+    0 0 5px 0 rgba(224, 108, 117, 0.58);
+  --coup-ring-coral-name: #fca5a5;
+
+  /* Responsive Spacing */
+  --bar-pad: 16px;
+  --coup-gold-accent: #d6b36a;
+  font-family: 'Alexandria', system-ui, sans-serif;
+  color: var(--coup-text-title);
+}
+
+@media (min-width: 768px) {
+  .coup-v2 {
+    --bar-pad: 32px;
+  }
+}
+
+/* --- Full-bleed Room Background --- */
+.coup-v2 .coup-v2-bg-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.coup-v2 .coup-v2-bg-falloff {
+  position: fixed;
+  inset: 0;
+  background: var(--coup-room-falloff-bg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* --- Shared Directional Gradient Rim Utility (mask-composite: exclude) --- */
+.coup-v2 .coup-v2-rim {
+  position: relative;
+}
+
+.coup-v2 .coup-v2-rim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--rim-width, 1px);
+  background: var(--rim, var(--coup-seat-plate-rim));
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: 3;
+}
+
+/* --- Motion & Animation Specification (Figma 277:4274) --- */
+@keyframes coupV2SheetIn {
+  from {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes coupV2DeckPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes coupV2LostPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes coupV2FadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 3D Dual Card Flip */
+.coup-v2 .coup-v2-flip-scene {
+  perspective: 900px;
+}
+
+.coup-v2 .coup-v2-flip-card {
+  position: relative;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.coup-v2 .coup-v2-flip-card--flipped {
+  transform: rotateY(180deg);
+}
+
+.coup-v2 .coup-v2-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.coup-v2 .coup-v2-flip-face--back {
+  transform: rotateY(180deg);
+}
+
+.coup-v2 .coup-v2-sheet-enter {
+  animation: coupV2SheetIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ==========================================================================
+   CoupCard (V2) — Natural 2:3 Role Cards from src/assets/coup-v2/cards/
+   ========================================================================== */
+.coup-v2 .coup-v2-card {
+  --rim: var(--coup-card-face-rim);
+  --rim-width: 1.5px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 2 / 3;
+  height: auto;
+  padding: 0;
+  border-radius: 16px;
+  background: transparent;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 10px 22px 0 rgba(7, 3, 26, 0.72);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.coup-v2 .coup-v2-card--sm {
+  width: clamp(76px, 21vw, 108px);
+  border-radius: 10px;
+}
+
+.coup-v2 .coup-v2-card--md {
+  width: clamp(104px, 28vw, 144px);
+  border-radius: 13px;
+}
+
+.coup-v2 .coup-v2-card--lg {
+  width: clamp(132px, 41vw, 240px);
+  border-radius: 16px;
+}
+
+.coup-v2 .coup-v2-card--interactive {
+  cursor: pointer;
+}
+
+.coup-v2 .coup-v2-card--interactive:active {
+  transform: scale(0.97);
+}
+
+.coup-v2 .coup-v2-card--selected {
+  --rim: linear-gradient(145deg, #ffe3a6 0%, #34d399 58%, #10b981 100%);
+  --rim-width: 2.25px;
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 22px 0 rgba(52, 211, 153, 0.38),
+    0 0 8px 0 rgba(214, 179, 106, 0.32),
+    0 14px 28px 0 rgba(7, 3, 26, 0.82);
+}
+
+.coup-v2 .coup-v2-card--selected.coup-v2-card--rim-gold {
+  --rim: linear-gradient(135deg, #fff0c7 0%, #d6b36a 55%, #94703a 100%);
+  box-shadow:
+    0 0 22px 0 rgba(232, 180, 90, 0.42),
+    0 14px 28px 0 rgba(7, 3, 26, 0.82);
+}
+
+.coup-v2 .coup-v2-card--selected.coup-v2-card--rim-coral {
+  --rim: linear-gradient(145deg, #ffc9bf 0%, #f87171 55%, #b91c1c 100%);
+  box-shadow:
+    0 0 22px 0 rgba(224, 108, 117, 0.45),
+    0 14px 28px 0 rgba(7, 3, 26, 0.82);
+}
+
+.coup-v2 .coup-v2-card--revealed:not(.coup-v2-card--selected):not(.coup-v2-card--lost) {
+  --rim: var(--coup-card-face-rim);
+}
+
+.coup-v2 .coup-v2-card--dimmed {
+  opacity: 0.5;
+}
+
+.coup-v2 .coup-v2-card--lost {
+  --rim: linear-gradient(180deg, rgba(248, 113, 113, 0.72) 0%, rgba(127, 29, 29, 0.42) 100%);
+  --rim-width: 1.5px;
+}
+
+.coup-v2 .coup-v2-card--lost .coup-v2-card__img {
+  filter: grayscale(1);
+}
+
+.coup-v2 .coup-v2-card__frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.coup-v2 .coup-v2-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.coup-v2 .coup-v2-card__lost-mark {
+  --rim: linear-gradient(180deg, #fca5a5 0%, rgba(248, 113, 113, 0.45) 100%);
+  --rim-width: 1.5px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  background: rgba(24, 10, 16, 0.9);
+  color: #f87171;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+  z-index: 4;
+  animation: coupV2LostPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.coup-v2 .coup-v2-card__badge {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75);
+}
+
+.coup-v2 .coup-v2-card__badge--emerald {
+  --rim: linear-gradient(180deg, #6ee7b7 0%, rgba(52, 211, 153, 0.35) 100%);
+  --rim-width: 1px;
+  background: linear-gradient(180deg, #1b4238 0%, #0d221c 100%);
+  color: #c5f7e1;
+}
+
+.coup-v2 .coup-v2-card__badge--muted {
+  --rim: linear-gradient(180deg, rgba(164, 139, 230, 0.65) 0%, rgba(141, 120, 201, 0.25) 100%);
+  --rim-width: 1px;
+  background: linear-gradient(180deg, #2b2244 0%, #161028 100%);
+  color: #e8def5;
+}
+
+/* ==========================================================================
+   CoupCoinBadge (V2) — Antique Champagne Gold Rimmed Pill
+   ========================================================================== */
+.coup-v2 .coup-v2-coin-badge {
+  --rim: linear-gradient(180deg, rgba(246, 226, 174, 0.72) 0%, rgba(148, 112, 58, 0.42) 100%);
+  --rim-width: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(35, 26, 66, 0.94) 0%, rgba(15, 10, 32, 0.96) 100%);
+  color: var(--coup-text-gold);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.coup-v2 .coup-v2-coin-badge--sm {
+  gap: 3px;
+  padding: 1px 6px 1px 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.coup-v2 .coup-v2-coin-badge--md {
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.coup-v2 .coup-v2-coin-badge--lg {
+  --rim-width: 1.25px;
+  gap: 8px;
+  padding: 8px 14px 8px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #2b1d4e 0%, #140d24 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 16px rgba(0, 0, 0, 0.55);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.coup-v2 .coup-v2-coin-badge__text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1.15;
+}
+
+.coup-v2 .coup-v2-coin-badge__num {
+  font-variant-numeric: tabular-nums;
+}
+
+.coup-v2 .coup-v2-coin-badge__icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   CoupTable (V2) — Responsive Portrait Stadium Oval (279:2693)
+   ========================================================================== */
+.coup-v2 .coup-v2-table {
+  position: relative;
+  width: 100%;
+  /* Extra space so top avatar (half-height 24-29px) and side plates never clip */
+  padding: 36px 24px 58px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: visible;
+}
+
+.coup-v2 .coup-v2-table__oval {
+  --ratio: calc(310 / 434);
+  --chrome-h: 410px;
+  position: relative;
+  container-type: inline-size;
+  width: min(79.5vw, calc(100% - 40px));
+  max-width: 310px;
+  aspect-ratio: var(--ratio);
+  margin-inline: auto;
+  flex-shrink: 0;
+}
+
+.coup-v2 .coup-v2-table__oval--compact {
+  --ratio: calc(236 / 296);
+  --chrome-h: 548px;
+  width: 60.5vw;
+  max-width: 236px;
+}
+
+@media (min-width: 768px) {
+  .coup-v2 .coup-v2-table {
+    padding: 44px 72px 72px;
+  }
+
+  .coup-v2 .coup-v2-table__oval {
+    width: min(92vw, 640px, calc((100dvh - var(--chrome-h)) * var(--ratio)));
+    max-width: 640px;
+  }
+}
+
+/* Exported WebP oval images include baked drop shadow margins; these exact
+   offsets (measured via Pillow alpha bbox > 200) align the lacquer/gold rail
+   dead-center onto the 0%..100% seatAnchors stadium box. */
+.coup-v2 .coup-v2-table__oval-img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.coup-v2 .coup-v2-table__oval-img--main {
+  width: 112.9%;
+  height: 110.14%;
+  left: -6.45%;
+  top: -1.38%;
+}
+
+.coup-v2 .coup-v2-table__oval-img--compact {
+  width: 116.95%;
+  height: 114.86%;
+  left: -8.47%;
+  top: -2.7%;
+}
+
+/* Center felt contents: deck stack + optional revealed chip + last action pill */
+.coup-v2 .coup-v2-table__center {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-bottom: 12%;
+  pointer-events: none;
+}
+
+.coup-v2 .coup-v2-table__deck-row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.coup-v2 .coup-v2-deck-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+  border-radius: 10px;
+}
+
+.coup-v2 .coup-v2-deck-btn--interactive {
+  cursor: pointer;
+}
+
+.coup-v2 .coup-v2-deck-btn__pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  height: 138%;
+  border-radius: 16px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(52, 211, 153, 0.45) 0%,
+    rgba(16, 185, 129, 0.16) 45%,
+    rgba(16, 185, 129, 0) 76%
+  );
+  pointer-events: none;
+  animation: coupV2DeckPulse 1.6s ease-in-out infinite;
+  z-index: 0;
+}
+
+.coup-v2 .coup-v2-deck-img {
+  position: relative;
+  display: block;
+  width: clamp(42px, 14.8cqi, 72px);
+  height: auto;
+  z-index: 1;
+  filter: drop-shadow(0 8px 12px rgba(7, 3, 26, 0.65));
+}
+
+.coup-v2 .coup-v2-deck-count {
+  --rim: linear-gradient(180deg, rgba(246, 226, 174, 0.72) 0%, rgba(148, 112, 58, 0.4) 100%);
+  --rim-width: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #231a42 0%, #0f0a20 100%);
+  color: var(--coup-text-title);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.coup-v2 .coup-v2-revealed-chip {
+  --rim: linear-gradient(180deg, #6ee7b7 0%, rgba(52, 211, 153, 0.42) 100%);
+  --rim-width: 1px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(27, 66, 56, 0.94) 0%, rgba(13, 34, 28, 0.96) 100%);
+  box-shadow:
+    0 0 14px rgba(16, 185, 129, 0.35),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+
+.coup-v2 .coup-v2-revealed-chip__img {
+  display: block;
+  width: clamp(32px, 11cqi, 48px);
+  aspect-ratio: 2 / 3;
+  height: auto;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.coup-v2 .coup-v2-revealed-chip__label {
+  color: var(--coup-text-block);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.coup-v2 .coup-v2-table__log-pill {
+  --rim: linear-gradient(180deg, rgba(164, 139, 230, 0.55) 0%, rgba(141, 120, 201, 0.2) 100%);
+  --rim-width: 1px;
+  max-width: 82%;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: rgba(15, 10, 32, 0.88);
+  color: var(--coup-text-subtitle);
+  font-size: clamp(10.5px, 3.6cqi, 12.5px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.48);
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.coup-v2 .coup-v2-table__log-pill--emerald {
+  --rim: linear-gradient(180deg, rgba(52, 211, 153, 0.72) 0%, rgba(16, 185, 129, 0.25) 100%);
+  color: var(--coup-text-block);
+}
+
+.coup-v2 .coup-v2-table__log-pill--amber {
+  --rim: linear-gradient(180deg, rgba(251, 191, 36, 0.75) 0%, rgba(245, 158, 11, 0.25) 100%);
+  color: var(--coup-text-challenge);
+}
+
+.coup-v2 .coup-v2-table__log-pill--coral {
+  --rim: linear-gradient(180deg, rgba(248, 113, 113, 0.75) 0%, rgba(224, 108, 117, 0.25) 100%);
+  color: #fecaca;
+}
+
+/* --- Seats Anchored on Oval Rail Perimeter (Figma 279:2693) --- */
+.coup-v2 .coup-v2-seat {
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.coup-v2 .coup-v2-seat--targetable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.coup-v2 .coup-v2-seat__avatar {
+  --rim: var(--coup-seat-neutral-rim);
+  --rim-width: 1.5px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  border-radius: 99px;
+  background: var(--coup-seat-neutral-bg);
+  color: var(--coup-text-title);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: var(--coup-seat-neutral-shadow);
+  pointer-events: auto;
+  transition:
+    box-shadow 200ms ease-out,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  .coup-v2 .coup-v2-seat__avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 21px;
+  }
+}
+
+.coup-v2 .coup-v2-seat__avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  object-fit: cover;
+  display: block;
+}
+
+.coup-v2 .coup-v2-seat--active .coup-v2-seat__avatar {
+  --rim: var(--coup-ring-emerald-rim);
+  --rim-width: 3px;
+  box-shadow: var(--coup-ring-emerald-shadow);
+}
+
+.coup-v2 .coup-v2-seat--amber .coup-v2-seat__avatar {
+  --rim: var(--coup-ring-amber-rim);
+  --rim-width: 3px;
+  box-shadow: var(--coup-ring-amber-shadow);
+}
+
+.coup-v2 .coup-v2-seat--coral .coup-v2-seat__avatar {
+  --rim: var(--coup-ring-coral-rim);
+  --rim-width: 3px;
+  box-shadow: var(--coup-ring-coral-shadow);
+}
+
+.coup-v2 .coup-v2-seat--targetable .coup-v2-seat__avatar {
+  --rim: var(--coup-ring-emerald-rim);
+  --rim-width: 2.5px;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.45), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.coup-v2 .coup-v2-seat--selected .coup-v2-seat__avatar {
+  --rim: var(--coup-seat-your-turn-rim);
+  --rim-width: 3px;
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: var(--coup-seat-your-turn-shadow);
+}
+
+.coup-v2 .coup-v2-seat--eliminated {
+  opacity: 0.48;
+  filter: grayscale(0.75);
+}
+
+/* Dark royal plum plate hanging below the avatar */
+.coup-v2 .coup-v2-seat__plate {
+  --rim: var(--coup-seat-plate-rim);
+  --rim-width: 1px;
+  position: absolute;
+  left: 0;
+  top: 22px;
+  transform: translateX(-50%);
+  min-width: 60px;
+  padding: 3px 5px 4px;
+  border-radius: var(--coup-seat-plate-radius);
+  background: var(--coup-seat-plate-bg);
+  box-shadow: var(--coup-seat-plate-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: auto;
+}
+
+@media (min-width: 768px) {
+  .coup-v2 .coup-v2-seat__plate {
+    top: 27px;
+    min-width: 82px;
+    padding: 5px 9px 6px;
+    gap: 4px;
+  }
+}
+
+.coup-v2 .coup-v2-seat__name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--coup-text-title);
+  white-space: nowrap;
+  max-width: 74px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 200ms ease-out;
+}
+
+.coup-v2 .coup-v2-seat--active .coup-v2-seat__name {
+  color: var(--coup-ring-emerald-name);
+}
+
+.coup-v2 .coup-v2-seat--amber .coup-v2-seat__name {
+  color: var(--coup-ring-amber-name);
+}
+
+.coup-v2 .coup-v2-seat--coral .coup-v2-seat__name {
+  color: var(--coup-ring-coral-name);
+}
+
+.coup-v2 .coup-v2-seat__disconnect {
+  font-size: 8.5px;
+  font-weight: 600;
+  color: var(--coup-ring-amber-name);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.coup-v2 .coup-v2-seat__meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.coup-v2 .coup-v2-seat__pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.coup-v2 .coup-v2-pip-img {
+  display: block;
+  width: 13.5px;
+  height: auto;
+  aspect-ratio: 96 / 136;
+  border-radius: 2px;
+}
+
+/* Dense mobile seats for 8–10 player main oval or 5/7/9/10 compact oval */
+@media (max-width: 767px) {
+  .coup-v2 .coup-v2-table--dense-mobile .coup-v2-seat__avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+
+  .coup-v2 .coup-v2-table--dense-mobile .coup-v2-seat__plate {
+    top: 18px;
+    min-width: 54px;
+    padding: 3px 5px;
+    gap: 2px;
+  }
+
+  .coup-v2 .coup-v2-table--dense-mobile .coup-v2-seat__name {
+    font-size: 9.5px;
+    max-width: 52px;
+  }
+
+  .coup-v2 .coup-v2-table--compact-no-pips .coup-v2-seat__pips {
+    display: none;
+  }
+
+  /* On 10-player main mobile oval, keep pips visible but crisp */
+  .coup-v2 .coup-v2-table--dense-main .coup-v2-pip-img {
+    width: 10.5px;
+  }
+
+  .coup-v2 .coup-v2-table--dense-main .coup-v2-coin-badge--sm {
+    font-size: 9.5px;
+    padding: 1px 4px;
+  }
+}
+
+/* --- Reduced Motion Fallback (Figma 277:4274) --- */
+@media (prefers-reduced-motion: reduce) {
+  .coup-v2 .coup-v2-flip-card,
+  .coup-v2 .coup-v2-card,
+  .coup-v2 .coup-v2-seat__avatar,
+  .coup-v2 .coup-v2-seat__name {
+    transition: opacity 120ms ease !important;
+    transform: none !important;
+  }
+
+  .coup-v2 .coup-v2-sheet-enter,
+  .coup-v2 .coup-v2-card__lost-mark,
+  .coup-v2 .coup-v2-deck-btn__pulse {
+    animation: coupV2FadeIn 120ms ease both !important;
+  }
+}
