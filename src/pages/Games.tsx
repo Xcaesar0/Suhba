@@ -3,15 +3,15 @@ import {
   FEATURED_COUP_GAME,
   FEATURED_SPY_GAME,
   GAME_CATEGORIES,
-  UPCOMING_GAMES,
   type GameCategoryId,
 } from '../data/games';
-import { COUP_HERO_IMAGE } from '../lib/coupAssets';
 import searchIcon from '../assets/icons/search.svg';
 import closeAuthIcon from '../assets/icons/close-auth.svg';
-import dotLiveIcon from '../assets/icons/dot-live.svg';
-import chevronLeftDarkIcon from '../assets/icons/chevron-left-dark.svg';
-import spyIllustration from '../assets/images/spy-illustration.png';
+import chevronLeftBrownIcon from '../assets/icons/chevron-left-brown.svg';
+import chevronLeftForestIcon from '../assets/icons/chevron-left-forest.svg';
+import gamepadMutedIcon from '../assets/icons/gamepad-muted.svg';
+import hubCoupIcon from '../assets/images/hub-coup-icon.webp';
+import hubSpyIcon from '../assets/images/hub-spy-icon.webp';
 
 export interface GamesProps {
   onOpenGuide: (gameId: string) => void;
@@ -32,37 +32,29 @@ export function Games({ onOpenGuide }: GamesProps) {
     return `${title} ${subtitle} ${meta}`.toLowerCase().includes(normalizedQuery);
   };
 
-  const showSpyHero = useMemo(
+  const showSpyCard = useMemo(
     () =>
       matchesFilter(
         FEATURED_SPY_GAME.title,
         FEATURED_SPY_GAME.subtitle,
-        FEATURED_SPY_GAME.meta,
+        `${FEATURED_SPY_GAME.meta} خداع واستنتاج`,
         FEATURED_SPY_GAME.category,
       ),
     [selectedCategory, normalizedQuery],
   );
 
-  const showCoupHero = useMemo(
+  const showCoupCard = useMemo(
     () =>
       matchesFilter(
         FEATURED_COUP_GAME.title,
         FEATURED_COUP_GAME.subtitle,
-        FEATURED_COUP_GAME.meta,
+        `${FEATURED_COUP_GAME.meta} خداع واستراتيجية`,
         FEATURED_COUP_GAME.category,
       ),
     [selectedCategory, normalizedQuery],
   );
 
-  const filteredUpcoming = useMemo(
-    () =>
-      UPCOMING_GAMES.filter((g) =>
-        matchesFilter(g.title, g.subtitle, g.meta, g.category),
-      ),
-    [selectedCategory, normalizedQuery],
-  );
-
-  const hasResults = showSpyHero || showCoupHero || filteredUpcoming.length > 0;
+  const hasResults = showSpyCard || showCoupCard;
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -91,12 +83,12 @@ export function Games({ onOpenGuide }: GamesProps) {
   return (
     <div className="games-shell" dir="rtl">
       <div className="games-page">
-        {/* Sticky Discovery Header */}
+        {/* Sticky Discovery Header (Figma 35:171) */}
         <header className="games-sticky-top">
           <div className="games-header">
             <div className="games-title-group">
               <h1 className="games-title">الألعاب</h1>
-              <p className="games-subtitle">تصفح الألعاب وتعرّف على قوانينها</p>
+              <p className="games-subtitle">اختر لعبة واقرأ قوانينها</p>
             </div>
             <button
               type="button"
@@ -158,7 +150,7 @@ export function Games({ onOpenGuide }: GamesProps) {
             </div>
           )}
 
-          {/* Horizontal Category Filter Chips */}
+          {/* Horizontal Category Filter Chips (Figma 292:338) */}
           <div className="games-chips" role="tablist" aria-label="تصنيفات الألعاب">
             {GAME_CATEGORIES.map((cat) => {
               const isActive = cat.id === selectedCategory;
@@ -178,7 +170,7 @@ export function Games({ onOpenGuide }: GamesProps) {
           </div>
         </header>
 
-        {/* Scrollable Content */}
+        {/* Scrollable Content — 2 Live Vertical Cards (Figma 290:332) */}
         <main className="games-content">
           {!hasResults ? (
             <div className="games-empty">
@@ -199,155 +191,134 @@ export function Games({ onOpenGuide }: GamesProps) {
             </div>
           ) : (
             <>
-              {showSpyHero && (
-                <article
-                  className="games-hero-card"
-                  onClick={() => onOpenGuide(FEATURED_SPY_GAME.id)}
-                >
-                  <img
-                    src={spyIllustration}
-                    alt="شخصيات لعبة الجاسوس"
-                    className="games-hero-card__art"
-                  />
-                  <span className="games-hero-card__scrim" aria-hidden="true" />
-
-                  <span className="games-live-badge">
-                    <img
-                      src={dotLiveIcon}
-                      alt=""
-                      width={6}
-                      height={6}
-                      aria-hidden="true"
-                    />
-                    <span>متاح الآن</span>
-                  </span>
-
-                  <div className="games-hero-card__body">
-                    <div className="games-hero-card__text">
-                      <h2 className="games-hero-card__title">
-                        {FEATURED_SPY_GAME.title}
-                      </h2>
-                      <p className="games-hero-card__subtitle">
-                        {FEATURED_SPY_GAME.subtitle}
-                      </p>
-                      <p className="games-hero-card__meta">
-                        {FEATURED_SPY_GAME.meta}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="games-hero-card__cta"
-                      onClick={(e) => {
-                        e.stopPropagation();
+              <div className="games-showcase">
+                {showSpyCard && (
+                  <article
+                    className="games-hub-card games-hub-card--spy"
+                    onClick={() => onOpenGuide(FEATURED_SPY_GAME.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
                         onOpenGuide(FEATURED_SPY_GAME.id);
-                      }}
-                    >
-                      <span>اقرأ القواعد</span>
-                      <img
-                        src={chevronLeftDarkIcon}
-                        alt=""
-                        width={16}
-                        height={16}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-                </article>
-              )}
+                      }
+                    }}
+                  >
+                    <p className="games-hub-card__count">
+                      <span dir="ltr">3+</span> لاعبين
+                    </p>
 
-              {showCoupHero && (
-                <article
-                  className="games-hero-card"
-                  onClick={() => onOpenGuide(FEATURED_COUP_GAME.id)}
-                >
-                  <img
-                    src={COUP_HERO_IMAGE}
-                    alt="شخصيات لعبة الانقلاب"
-                    className="games-hero-card__art"
-                  />
-                  <span className="games-hero-card__scrim" aria-hidden="true" />
-
-                  <span className="games-live-badge">
-                    <img
-                      src={dotLiveIcon}
-                      alt=""
-                      width={6}
-                      height={6}
-                      aria-hidden="true"
-                    />
-                    <span>متاح الآن</span>
-                  </span>
-
-                  <div className="games-hero-card__body">
-                    <div className="games-hero-card__text">
-                      <h2 className="games-hero-card__title">
-                        {FEATURED_COUP_GAME.title}
-                      </h2>
-                      <p className="games-hero-card__subtitle">
-                        {FEATURED_COUP_GAME.subtitle}
-                      </p>
-                      <p className="games-hero-card__meta">
-                        <span dir="ltr">2–10</span> لاعبين • خداع واستراتيجية
-                      </p>
+                    <div className="games-hub-card__art-slot" aria-hidden="true">
+                      <div className="games-hub-card__icon-box games-hub-card__icon-box--spy">
+                        <img
+                          src={hubSpyIcon}
+                          alt=""
+                          className="games-hub-card__icon-img games-hub-card__icon-img--spy"
+                        />
+                      </div>
                     </div>
 
-                    <button
-                      type="button"
-                      className="games-hero-card__cta"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenGuide(FEATURED_COUP_GAME.id);
-                      }}
-                    >
-                      <span>اقرأ القواعد</span>
-                      <img
-                        src={chevronLeftDarkIcon}
-                        alt=""
-                        width={16}
-                        height={16}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-                </article>
-              )}
-
-              {filteredUpcoming.length > 0 && (
-                <section className="games-upcoming" aria-label="ألعاب قريباً">
-                  <h2 className="games-section-label">قريباً</h2>
-                  <div className="games-grid">
-                    {filteredUpcoming.map((game) => (
-                      <div key={game.id} className="games-mini-card">
-                        {game.icon && (
+                    <div className="games-hub-card__footer">
+                      <h2 className="games-hub-card__title">{FEATURED_SPY_GAME.title}</h2>
+                      <span className="games-hub-card__pill games-hub-card__pill--spy">
+                        خداع واستنتاج
+                      </span>
+                      <div className="games-hub-card__btn-slot">
+                        <button
+                          type="button"
+                          className="games-hub-card__cta games-hub-card__cta--spy"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenGuide(FEATURED_SPY_GAME.id);
+                          }}
+                        >
+                          <span>اقرأ القواعد</span>
                           <img
-                            src={game.icon}
+                            src={chevronLeftForestIcon}
                             alt=""
-                            width={20}
-                            height={20}
+                            width={10}
+                            height={10}
                             aria-hidden="true"
-                            className="games-mini-card__icon"
                           />
-                        )}
-                        <div className="games-mini-card__text">
-                          <h3 className="games-mini-card__title">{game.title}</h3>
-                          <p className="games-mini-card__subtitle">
-                            {(() => {
-                              const match = game.subtitle.match(/^(\d+[–-]\d+)\s+(.*)$/);
-                              if (!match) return game.subtitle;
-                              return (
-                                <>
-                                  <span dir="ltr">{match[1]}</span> {match[2]}
-                                </>
-                              );
-                            })()}
-                          </p>
-                        </div>
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+                    </div>
+
+                    <span className="games-hub-card__inner-sheen" aria-hidden="true" />
+                  </article>
+                )}
+
+                {showCoupCard && (
+                  <article
+                    className="games-hub-card games-hub-card--coup"
+                    onClick={() => onOpenGuide(FEATURED_COUP_GAME.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenGuide(FEATURED_COUP_GAME.id);
+                      }
+                    }}
+                  >
+                    <p className="games-hub-card__count">
+                      <span dir="ltr">2–10</span> لاعبين
+                    </p>
+
+                    <div className="games-hub-card__art-slot" aria-hidden="true">
+                      <div className="games-hub-card__icon-box games-hub-card__icon-box--coup">
+                        <img
+                          src={hubCoupIcon}
+                          alt=""
+                          className="games-hub-card__icon-img games-hub-card__icon-img--coup"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="games-hub-card__footer">
+                      <h2 className="games-hub-card__title">{FEATURED_COUP_GAME.title}</h2>
+                      <span className="games-hub-card__pill games-hub-card__pill--coup">
+                        خداع واستراتيجية
+                      </span>
+                      <div className="games-hub-card__btn-slot">
+                        <button
+                          type="button"
+                          className="games-hub-card__cta games-hub-card__cta--coup"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenGuide(FEATURED_COUP_GAME.id);
+                          }}
+                        >
+                          <span>اقرأ القواعد</span>
+                          <img
+                            src={chevronLeftBrownIcon}
+                            alt=""
+                            width={10}
+                            height={10}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </div>
+
+                    <span className="games-hub-card__inner-sheen" aria-hidden="true" />
+                  </article>
+                )}
+              </div>
+
+              {/* Note / More Games Coming Soon (Figma 292:356) */}
+              <div className="games-more-note" aria-live="polite">
+                <img
+                  src={gamepadMutedIcon}
+                  alt=""
+                  width={24}
+                  height={24}
+                  aria-hidden="true"
+                />
+                <p className="games-more-note__title">المزيد من الألعاب قادمة قريباً</p>
+                <p className="games-more-note__subtitle">نجهّز لكم ألعاباً جديدة</p>
+              </div>
             </>
           )}
         </main>

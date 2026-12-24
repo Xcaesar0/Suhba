@@ -1905,6 +1905,63 @@ a:focus:not(:focus-visible),
   z-index: 3;
 }
 
+/* Coup Card Variant — Violet + Gold (Figma 135:34) */
+.game-card--coup {
+  background: linear-gradient(
+    250.45deg,
+    rgb(22, 20, 29) 12.38%,
+    rgb(10, 9, 16) 38.71%,
+    rgb(5, 4, 8) 66.56%,
+    rgb(14, 10, 24) 87.62%
+  );
+}
+
+.game-card--coup::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 227, 166, 0.56) 0%,
+    rgba(180, 148, 220, 0.16) 35%,
+    rgba(122, 75, 224, 0.24) 75%,
+    rgba(255, 227, 166, 0.34) 100%
+  );
+}
+
+.game-card--coup .game-card__stage::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 227, 166, 0.16) 55%,
+    rgba(255, 227, 166, 0.45) 92%,
+    rgba(214, 179, 106, 0.32) 100%
+  );
+}
+
+.game-card--coup .game-card__guide-btn {
+  border: 0.931px solid transparent;
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(50, 35, 92, 0.96) 0%,
+      rgba(29, 20, 56, 0.96) 55%,
+      rgba(14, 10, 28, 0.98) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 227, 166, 0.5) 0%,
+      rgba(201, 152, 76, 0.28) 55%,
+      rgba(50, 35, 92, 0.78) 100%
+    );
+  box-shadow:
+    0px 2px 5px 0px rgba(233, 194, 122, 0.17),
+    0px 5px 12px 0px rgba(0, 0, 0, 0.68),
+    0px 2.5px 0px 0px rgba(10, 7, 22, 0.95),
+    inset 0px -1.5px 2px 0px rgba(0, 0, 0, 0.55),
+    inset 0px 0px 8px 0px rgba(201, 152, 76, 0.22),
+    inset 0px 1px 1px 0px rgba(255, 227, 166, 0.35);
+}
+
 /* Pagination */
 .home-pagination {
   display: flex;
@@ -2929,6 +2986,322 @@ a:focus:not(:focus-visible),
 
 .games-hero-card__cta:active {
   transform: translateY(2px);
+}
+
+/* Games Hub 2-Card Showcase (Figma 290:332) */
+.games-showcase {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  padding-top: 8px;
+}
+
+.games-hub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 272px;
+  padding: 12px 8px 8px;
+  border-radius: 28px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.games-hub-card:active {
+  transform: scale(0.985);
+}
+
+.games-hub-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.games-hub-card--coup {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.03) 16%,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 75% 36% at 50% 36%,
+      rgba(242, 200, 121, 0.34) 0%,
+      rgba(242, 200, 121, 0) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(58, 27, 71) 0%,
+      rgb(92, 42, 33) 34%,
+      rgb(180, 105, 36) 76%,
+      rgb(214, 179, 106) 100%
+    );
+}
+
+.games-hub-card--coup::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 227, 168, 0.6) 0%,
+    rgba(255, 227, 168, 0.28) 55%,
+    rgba(214, 179, 106, 0.18) 100%
+  );
+}
+
+.games-hub-card--spy {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.03) 16%,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 75% 36% at 50% 36%,
+      rgba(94, 234, 212, 0.34) 0%,
+      rgba(94, 234, 212, 0) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(11, 59, 53) 0%,
+      rgb(15, 118, 110) 40%,
+      rgb(16, 185, 129) 86%,
+      rgb(20, 184, 166) 100%
+    );
+}
+
+.games-hub-card--spy::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.22) 55%,
+    rgba(94, 234, 212, 0.18) 100%
+  );
+}
+
+.games-hub-card__inner-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0px -10px 22px 0px rgba(255, 255, 255, 0.16),
+    inset 0px 2px 3px 0px rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.games-hub-card__count {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.88);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.games-hub-card__art-slot {
+  position: relative;
+  z-index: 2;
+  width: 128px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.games-hub-card__icon-box {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.games-hub-card__icon-box--coup {
+  width: 110px;
+  height: 100px;
+  filter: drop-shadow(0px 6px 10px rgba(33, 13, 8, 0.45));
+}
+
+.games-hub-card__icon-box--spy {
+  width: 110px;
+  height: 105px;
+  filter: drop-shadow(0px 6px 10px rgba(3, 31, 26, 0.45));
+}
+
+.games-hub-card__icon-img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.games-hub-card__icon-img--coup {
+  width: 119.98%;
+  height: 131.7%;
+  left: -7.79%;
+  top: -18.39%;
+}
+
+.games-hub-card__icon-img--spy {
+  width: 118.85%;
+  height: 123.93%;
+  left: -9.43%;
+  top: -11.97%;
+}
+
+.games-hub-card__footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+}
+
+.games-hub-card__title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.38;
+  color: #ffffff;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.games-hub-card--coup .games-hub-card__title {
+  text-shadow:
+    0px 2px 0px rgba(42, 18, 8, 0.75),
+    0px 4px 10px rgba(42, 18, 8, 0.55);
+}
+
+.games-hub-card--spy .games-hub-card__title {
+  text-shadow:
+    0px 2px 0px rgba(3, 35, 31, 0.75),
+    0px 4px 10px rgba(3, 35, 31, 0.55);
+}
+
+.games-hub-card__pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.96);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.games-hub-card__pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.games-hub-card__pill--coup {
+  background-color: rgba(42, 18, 8, 0.62);
+}
+
+.games-hub-card__pill--spy {
+  background-color: rgba(3, 35, 31, 0.62);
+}
+
+.games-hub-card__btn-slot {
+  width: 100%;
+  padding-top: 7px;
+}
+
+.games-hub-card__cta {
+  width: 100%;
+  height: 38px;
+  border: 0;
+  border-radius: 19px;
+  background-color: rgba(255, 255, 255, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 100ms ease, filter 120ms ease;
+}
+
+.games-hub-card__cta:active {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+
+.games-hub-card__cta--coup {
+  color: #3b1a0a;
+}
+
+.games-hub-card__cta--spy {
+  color: #06352f;
+}
+
+/* Note / More Games Coming Soon (Figma 292:356) */
+.games-more-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 88px;
+  text-align: center;
+}
+
+.games-more-note__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--color-text, #f5f5f5);
+  opacity: 0.85;
+}
+
+.games-more-note__subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--color-text-muted, #8c8c8c);
 }
 
 /* Upcoming Section */

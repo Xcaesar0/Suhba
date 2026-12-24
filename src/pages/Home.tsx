@@ -7,6 +7,7 @@ import coinIcon from '../assets/icons/coin.svg';
 import userIcon from '../assets/icons/user.svg';
 import lockIcon from '../assets/icons/lock.svg';
 import bookOpenIcon from '../assets/icons/book-open.svg';
+import bookOpenGoldIcon from '../assets/icons/book-open-gold.svg';
 import arrowLeftIcon from '../assets/icons/arrow-left-submit.svg';
 import qrIcon from '../assets/icons/qr.svg';
 import plusIcon from '../assets/icons/plus.svg';
@@ -14,6 +15,8 @@ import spyIllustration from '../assets/images/spy-illustration.png';
 import { COUP_HERO_IMAGE } from '../lib/coupAssets';
 import footerAmbientGlow from '../assets/images/footer-ambient-glow.svg';
 import footerSheen from '../assets/images/footer-sheen.svg';
+import coupFooterAmbientGlow from '../assets/images/coup-footer-ambient-glow.svg';
+import coupFooterSheen from '../assets/images/coup-footer-sheen.svg';
 
 import chevronLeftIcon from '../assets/icons/chevron-left-rtl.svg';
 import declineXIcon from '../assets/icons/decline-x.svg';
@@ -456,26 +459,27 @@ export function Home({
                   );
                 }
 
+                const isCoupCard = game.id === 'coup';
                 return (
                   <div
                     key={game.id}
                     ref={(el) => {
                       cardRefs.current[idx] = el;
                     }}
-                    className={`game-card game-card--featured ${isActive ? 'game-card--active' : 'game-card--inactive'}`}
+                    className={`game-card game-card--featured ${isCoupCard ? 'game-card--coup' : ''} ${isActive ? 'game-card--active' : 'game-card--inactive'}`}
                     dir="rtl"
                     onClick={() => {
                       if (!isActive) scrollToSlide(idx);
                     }}
                   >
                     <img
-                      src={footerAmbientGlow}
+                      src={isCoupCard ? coupFooterAmbientGlow : footerAmbientGlow}
                       alt=""
                       aria-hidden="true"
                       className="game-card__ambient-glow"
                     />
                     <img
-                      src={footerSheen}
+                      src={isCoupCard ? coupFooterSheen : footerSheen}
                       alt=""
                       aria-hidden="true"
                       className="game-card__sheen"
@@ -486,7 +490,7 @@ export function Home({
                         src={game.image ?? spyIllustration}
                         alt={game.imageAlt ?? `شخصيات لعبة ${game.title}`}
                         className="game-card__illustration"
-                        style={game.id === 'coup' ? { objectFit: 'cover', width: '100%', height: '100%' } : undefined}
+                        style={isCoupCard ? { objectFit: 'cover', width: '100%', height: '100%' } : undefined}
                       />
                     </div>
 
@@ -494,7 +498,7 @@ export function Home({
                       <div className="game-card__title-group">
                         <h2 className="game-card__title">{game.title}</h2>
                         <p className="game-card__subtitle">
-                          {game.id === 'coup' ? (
+                          {isCoupCard ? (
                             <>
                               {game.subtitle} • <span dir="ltr">2–10</span> لاعبين
                             </>
@@ -511,7 +515,7 @@ export function Home({
                         onClick={() => onOpenGuide?.(game.id)}
                       >
                         <img
-                          src={bookOpenIcon}
+                          src={isCoupCard ? bookOpenGoldIcon : bookOpenIcon}
                           alt=""
                           width={19}
                           height={19}

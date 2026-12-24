@@ -1,4 +1,4 @@
-import heroBannerImg from '../assets/images/coup-hero.webp';
+import heroBannerImg from '../assets/images/coup-hero-v2.webp';
 
 export type CoupRole = 'duke' | 'assassin' | 'captain' | 'ambassador' | 'contessa';
 export type CoupCardFace = CoupRole | 'back';
