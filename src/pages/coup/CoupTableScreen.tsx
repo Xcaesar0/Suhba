@@ -217,7 +217,7 @@ export function CoupTableScreen({
     : (state.last_log?.text ?? null);
 
   return (
-    <div className="coup-v2 coup-v2-screen coup-v2-screen--transparent" dir="rtl">
+    <div className="coup-v2 coup-v2-screen coup-v2-screen--transparent coup-v2-screen--locked" dir="rtl">
       <div className="coup-v2-screen__inner coup-v2-screen__inner--table">
         {/* Top Bar */}
         <header className="coup-v2-topbar">
@@ -295,20 +295,22 @@ export function CoupTableScreen({
           </div>
         )}
 
-        {/* Parametric Oval Tabletop */}
-        <CoupTable
-          variant="v2"
-          compactOval={state.phase === 'response_window'}
-          opponents={opponents}
-          deckCount={state.deck_count}
-          lastActionText={deckPillText}
-          lastActionTone={isSwapPhase ? 'emerald' : 'emerald'}
-          revealedChip={isSwapPhase && swappedRole ? { role: swappedRole } : null}
-          targetingMode={Boolean(pendingTargetAction)}
-          onSelectTarget={handleSelectTarget}
-          deckInteractive={isSwappingMe && !busy}
-          onDeckClick={isSwappingMe ? onDrawReplacement : undefined}
-        />
+        {/* Parametric Oval Tabletop (height-aware flex stage) */}
+        <div className="coup-v2-table-stage">
+          <CoupTable
+            variant="v2"
+            compactOval={state.phase === 'response_window'}
+            opponents={opponents}
+            deckCount={state.deck_count}
+            lastActionText={deckPillText}
+            lastActionTone={isSwapPhase ? 'emerald' : 'emerald'}
+            revealedChip={isSwapPhase && swappedRole ? { role: swappedRole } : null}
+            targetingMode={Boolean(pendingTargetAction)}
+            onSelectTarget={handleSelectTarget}
+            deckInteractive={isSwappingMe && !busy}
+            onDeckClick={isSwappingMe ? onDrawReplacement : undefined}
+          />
+        </div>
 
         {isSwappingMe && (
           <p className="coup-v2-swap-hint">اضغط على الكومة لسحب بطاقة بديلة</p>

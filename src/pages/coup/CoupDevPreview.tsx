@@ -142,16 +142,19 @@ export function CoupDevPreview() {
       dir="rtl"
       aria-label="حالات المعاينة"
       style={{
+        flex: '0 0 auto',
         width: '100%',
         background: '#090909',
-        padding: '8px 10px',
+        padding: '6px 8px',
         display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
+        flexWrap: 'nowrap',
+        overflowX: 'auto',
+        justifyContent: 'flex-start',
         alignItems: 'center',
         gap: '6px',
         position: 'relative',
         zIndex: 50,
+        boxSizing: 'border-box',
       }}
     >
       {TABS.map((t) => {
@@ -305,6 +308,7 @@ export function CoupDevPreview() {
           active_player_index: 2,
           pending_action: { type: 'steal', actorId: 'p2', targetId: ME_ID, claimedRole: 'captain', costPaid: 0 },
           passed_user_ids: ['p1', 'p3'],
+          last_log: { text: 'يدّعي Player3 كابتن ضد Player4', type: 'steal', at: new Date().toISOString() },
         })}
         myCards={myCards}
         currentUserId={ME_ID}
@@ -699,10 +703,18 @@ export function CoupDevPreview() {
     );
   }
 
+  const isLockedPreview = screen !== 'primitives';
+
   return (
-    <div style={{ minHeight: '100dvh', backgroundColor: '#000000' }}>
+    <div
+      className={isLockedPreview ? 'coup-v2-dev-root' : undefined}
+      style={isLockedPreview ? undefined : { minHeight: '100dvh', backgroundColor: '#000000' }}
+    >
       {switcher}
-      <div className="coup-v2 coup-v2-shell" dir="rtl">
+      <div
+        className={`coup-v2 coup-v2-shell${isLockedPreview ? ' coup-v2-shell--locked coup-v2-dev-stage' : ''}`}
+        dir="rtl"
+      >
         <img
           src={COUP_V2_BG_IMAGES.room}
           alt=""

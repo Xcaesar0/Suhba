@@ -106,6 +106,19 @@ const DRAWN_V2_6P_ANCHORS: Array<{ left: number; top: number }> = [
   { left: 99, top: 49.3 },
 ];
 
+function renderBidiSafeText(text: string) {
+  const parts = text.split(/([A-Za-z0-9_+-]+)/g);
+  return parts.map((part, idx) =>
+    /^[A-Za-z0-9_+-]+$/.test(part) ? (
+      <bdi key={idx} dir="ltr">
+        {part}
+      </bdi>
+    ) : (
+      part
+    ),
+  );
+}
+
 const V2_COMPACT_DENSE_COUNTS = new Set([5, 7, 9, 10]);
 
 export function CoupTable({
@@ -234,7 +247,7 @@ export function CoupTable({
             <div
               className={`coup-v2-table__log-pill coup-v2-rim ${logPillToneClass}`}
             >
-              {lastActionText}
+              {renderBidiSafeText(lastActionText)}
             </div>
           ) : null}
         </div>
