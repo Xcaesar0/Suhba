@@ -95,19 +95,35 @@ export function CoupReveal({
             onPointerUp={handleRelease}
             onPointerLeave={handleRelease}
             onPointerCancel={handleRelease}
+            onLostPointerCapture={handleRelease}
             onContextMenu={(e) => e.preventDefault()}
             role="button"
             tabIndex={0}
             aria-label={isHolding ? 'أفلت لإخفاء أوراقك' : 'اضغط مطولاً لكشف أوراقك'}
           >
             {(cards.length > 0 ? cards : (['back', 'back'] as const)).map((role, idx) => (
-              <CoupCard
-                key={`${role}-${idx}`}
-                role={isHolding ? role : 'back'}
-                revealed={isHolding}
-                size="lg"
-                className="coup-reveal__card"
-              />
+              <div
+                key={`slot-${idx}`}
+                className={`coup-flip-card${isHolding ? ' is-flipped' : ''}`}
+              >
+                <div className="coup-flip-card__inner">
+                  <div className="coup-flip-card__face coup-flip-card__face--back">
+                    <CoupCard
+                      role="back"
+                      size="lg"
+                      className="coup-reveal__card"
+                    />
+                  </div>
+                  <div className="coup-flip-card__face coup-flip-card__face--front">
+                    <CoupCard
+                      role={role}
+                      revealed
+                      size="lg"
+                      className="coup-reveal__card"
+                    />
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
 
@@ -118,6 +134,7 @@ export function CoupReveal({
             onPointerUp={handleRelease}
             onPointerLeave={handleRelease}
             onPointerCancel={handleRelease}
+            onLostPointerCapture={handleRelease}
             onContextMenu={(e) => e.preventDefault()}
           >
             <img

@@ -1,11 +1,11 @@
-import backCardImg from '../assets/images/coup-back.png';
-import dukeCardImg from '../assets/images/coup-duke.png';
-import assassinCardImg from '../assets/images/coup-assassin.png';
-import captainCardImg from '../assets/images/coup-captain.png';
-import ambassadorCardImg from '../assets/images/coup-ambassador.png';
-import contessaCardImg from '../assets/images/coup-contessa.png';
-import deckStackImg from '../assets/images/coup-deck-stack.png';
-import heroBannerImg from '../assets/images/coup-hero.png';
+import backCardImg from '../assets/images/coup-back.webp';
+import dukeCardImg from '../assets/images/coup-duke.webp';
+import assassinCardImg from '../assets/images/coup-assassin.webp';
+import captainCardImg from '../assets/images/coup-captain.webp';
+import ambassadorCardImg from '../assets/images/coup-ambassador.webp';
+import contessaCardImg from '../assets/images/coup-contessa.webp';
+import deckStackImg from '../assets/images/coup-deck-stack.webp';
+import heroBannerImg from '../assets/images/coup-hero.webp';
 import coinIconSvg from '../assets/icons/coup-coin.svg';
 
 export type CoupRole = 'duke' | 'assassin' | 'captain' | 'ambassador' | 'contessa';

@@ -185,7 +185,7 @@ export function CoupDevPreview() {
         isReady={false}
         readyCount={2}
         totalCount={5}
-        forceHolding={screen === 'reveal_holding'}
+        forceHolding={screen === 'reveal_holding' ? true : undefined}
         onOpenMenu={() => setCheatOpen(true)}
         onReady={noop}
       />

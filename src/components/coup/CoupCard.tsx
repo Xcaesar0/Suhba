@@ -63,6 +63,8 @@ export function CoupCard({
           alt={label}
           className="coup-card__img"
           style={imgStyle}
+          loading="eager"
+          decoding="async"
           draggable={false}
         />
       </div>

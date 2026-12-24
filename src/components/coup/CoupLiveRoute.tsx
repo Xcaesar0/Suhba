@@ -16,6 +16,8 @@ import {
   setSoundEnabledPref,
 } from '../../lib/preferences';
 import {
+  COUP_CARD_IMAGES,
+  COUP_DECK_STACK_IMAGE,
   formatCoupTimeoutLabel,
   type CoupRole,
 } from '../../lib/coupAssets';
@@ -84,8 +86,46 @@ export function CoupLiveRoute({
   const timeoutFiredVersionRef = useRef<number | null>(null);
   const prevPhaseRef = useRef<string | null>(null);
   const prevVersionRef = useRef<number | null>(null);
+  const prevPlayersRef = useRef<Map<string, string> | null>(null);
   const stateRef = useRef<CoupPublicState | null>(null);
   stateRef.current = state;
+
+  // Fix 1: preload all card faces & deck stack on mount for instantaneous reveals
+  useEffect(() => {
+    const urls = [...Object.values(COUP_CARD_IMAGES), COUP_DECK_STACK_IMAGE];
+    urls.forEach((src) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+    });
+  }, []);
+
+  // Fix 2: notify everyone when a player leaves or is kicked (ignore self, initial load, and transient empty snapshots)
+  useEffect(() => {
+    if (sideMenuPlayers.length === 0) return;
+
+    const currentMap = new Map<string, string>();
+    for (const p of sideMenuPlayers) {
+      if (p.isYou || p.id === currentUserId) continue;
+      currentMap.set(p.id, p.name);
+    }
+
+    const prevMap = prevPlayersRef.current;
+    prevPlayersRef.current = currentMap;
+    if (!prevMap) return;
+
+    const kickedSet = new Set(room.kicked_user_ids ?? []);
+    for (const [id, name] of prevMap.entries()) {
+      if (!currentMap.has(id)) {
+        if (kickedSet.has(id)) {
+          showToast(`تم طرد ${name} من الغرفة`, 'error');
+        } else {
+          showToast(`غادر ${name} الغرفة`, 'info');
+        }
+        break;
+      }
+    }
+  }, [sideMenuPlayers, room.kicked_user_ids, currentUserId, showToast]);
 
   const totalTimeoutSec =
     room.settings?.responseTimeoutSec === 15 ||

@@ -1408,8 +1408,71 @@
   width: 142px;
 }
 
+.coup-flip-card {
+  position: relative;
+  width: 142px;
+  aspect-ratio: 2 / 3;
+  perspective: 1000px;
+  flex-shrink: 0;
+}
+
+.coup-flip-card__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.coup-flip-card.is-flipped .coup-flip-card__inner {
+  transform: rotateY(180deg);
+}
+
+.coup-flip-card__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.coup-flip-card__face--back {
+  transform: rotateY(0deg);
+}
+
+.coup-flip-card__face--front {
+  transform: rotateY(180deg);
+}
+
+.coup-flip-card__face .coup-card {
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coup-flip-card__inner {
+    transition: none;
+    transform: none !important;
+  }
+
+  .coup-flip-card__face--front {
+    transform: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .coup-flip-card.is-flipped .coup-flip-card__face--front {
+    opacity: 1;
+  }
+
+  .coup-flip-card.is-flipped .coup-flip-card__face--back {
+    opacity: 0;
+  }
+}
+
 @media (min-width: 640px) {
-  .coup-reveal__card {
+  .coup-reveal__card,
+  .coup-flip-card {
     width: 168px;
   }
 }
@@ -2046,6 +2109,6 @@
   top: max(64px, env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 80;
+  z-index: 9999;
   pointer-events: none;
 }

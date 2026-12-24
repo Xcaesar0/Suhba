@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playCue } from '../lib/feedback';
 
-export type ToastType = 'success' | 'error';
+export type ToastType = 'success' | 'info' | 'error';
 
 export interface ToastState {
   type: ToastType;
