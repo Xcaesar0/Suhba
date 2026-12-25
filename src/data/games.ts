@@ -241,14 +241,16 @@ export interface NarratorVoicePack {
   available: boolean;
 }
 
-/** Extensible voice pack registry so Shop voice packs plug in without schema changes. */
+/** All 3 unlocked Secret Hitler narrator voice packs (no Shop gating). */
 export const NARRATOR_VOICE_PACKS: readonly NarratorVoicePack[] = [
-  { id: 'default', label: 'الراوي الافتراضي', available: true },
+  { id: 'default', label: 'المذيع الرسمي', available: true },
+  { id: 'ibnalbald', label: 'ابن البلد', available: true },
+  { id: 'original', label: 'الخطاب المزدوج', available: true },
 ] as const;
 
 export function getNarratorVoicePackLabel(packId?: string | null): string {
   const found = NARRATOR_VOICE_PACKS.find((p) => p.id === packId);
-  return found ? found.label : 'الراوي الافتراضي';
+  return found ? found.label : 'المذيع الرسمي';
 }
 
 export interface SecretHitlerGuideRole {

@@ -21,6 +21,12 @@ import {
   preloadSecretHitlerAssets,
 } from '../../lib/secretHitlerAssets';
 import {
+  getSavedShNarratorPack,
+  playShNarratorClip,
+  resolveShPhaseNarratorClip,
+  stopShNarrator,
+} from '../../lib/secretHitlerNarrator';
+import {
   fetchShPublicState,
   forceShSkipDisconnected,
   shCastVote,
@@ -404,15 +410,36 @@ export function SecretHitlerLiveRoute({
       } else if (state.phase === 'results') {
         playCue(state.winner === 'liberal' ? 'win-citizens' : 'win-spy');
       }
+
+      if (room.settings?.narratorEnabled) {
+        const clip = resolveShPhaseNarratorClip(state);
+        if (clip) {
+          playShNarratorClip(clip, {
+            packId: room.settings?.narratorVoicePack || getSavedShNarratorPack(),
+            narratorEnabled: true,
+          });
+        }
+      }
     }
   }, [
     state?.state_version,
     state?.phase,
     state?.liberal_policies,
     state?.fascist_policies,
+    state?.last_votes,
+    state?.last_policy,
     state?.winner,
+    room.settings?.narratorEnabled,
+    room.settings?.narratorVoicePack,
     loadPrivateState,
   ]);
+
+  // Stop any playing narrator clip on unmount
+  useEffect(() => {
+    return () => {
+      stopShNarrator();
+    };
+  }, []);
 
   // Clear newlyFilled pulse highlight shortly after triggering
   useEffect(() => {
@@ -455,6 +482,7 @@ export function SecretHitlerLiveRoute({
     const next = !soundEnabled;
     setSoundEnabledPref(next);
     setSoundEnabled(next);
+    if (!next) stopShNarrator();
     playCue(next ? 'toggle-on' : 'toggle-off', { skipSoundGate: next });
   };
 
@@ -574,6 +602,7 @@ export function SecretHitlerLiveRoute({
       onToggleSound={(enabled) => {
         setSoundEnabledPref(enabled);
         setSoundEnabled(enabled);
+        if (!enabled) stopShNarrator();
       }}
       onCopyCode={() => {
         void handleCopyCode();

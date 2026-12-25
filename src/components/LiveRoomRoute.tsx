@@ -13,6 +13,10 @@ import { SpyVoteResult } from '../pages/spy/SpyVoteResult';
 import { SpyResults, type SummaryPlayer } from '../pages/spy/SpyResults';
 import { startCoupRound } from '../lib/coupGame';
 import { startSecretHitlerRound } from '../lib/secretHitlerGame';
+import {
+  getSavedShNarratorPack,
+  normalizeShNarratorPack,
+} from '../lib/secretHitlerNarrator';
 
 const CoupLiveRoute = lazy(() =>
   import('./coup/CoupLiveRoute').then((m) => ({ default: m.CoupLiveRoute })),
@@ -1208,7 +1212,9 @@ export function LiveRoomRoute({
       }}
       liveSecretHitlerSettings={{
         narratorEnabled: Boolean(room.settings?.narratorEnabled),
-        narratorVoicePack: room.settings?.narratorVoicePack || 'default',
+        narratorVoicePack: normalizeShNarratorPack(
+          room.settings?.narratorVoicePack || getSavedShNarratorPack(),
+        ),
       }}
       onAddFriend={(targetId) => sendFriendRequest(targetId)}
       onToggleReady={(nextReady) => {
@@ -1240,7 +1246,10 @@ export function LiveRoomRoute({
       onSaveSecretHitlerSettings={async (nextSh) => {
         const res = await updateSecretHitlerRoomSettings(
           room.id,
-          nextSh,
+          {
+            narratorEnabled: nextSh.narratorEnabled,
+            narratorVoicePack: normalizeShNarratorPack(nextSh.narratorVoicePack),
+          },
           room.settings,
         );
         return res.error ? { ok: false, error: res.error.message } : { ok: true };

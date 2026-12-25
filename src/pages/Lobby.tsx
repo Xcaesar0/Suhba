@@ -22,6 +22,10 @@ import {
   formatCoupTimeoutLabel,
 } from '../lib/coupAssets';
 import { SH_COVER_IMAGE } from '../lib/secretHitlerAssets';
+import {
+  getSavedShNarratorPack,
+  setSavedShNarratorPack,
+} from '../lib/secretHitlerNarrator';
 import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
@@ -171,7 +175,7 @@ export function Lobby({
     () =>
       liveSecretHitlerSettings ?? {
         narratorEnabled: false,
-        narratorVoicePack: 'default',
+        narratorVoicePack: getSavedShNarratorPack(),
       },
   );
 
@@ -969,12 +973,16 @@ export function Lobby({
           }}
           onSaveSecretHitler={(next) => {
             void (async () => {
-              const res = await onSaveSecretHitlerSettings?.(next);
+              const normalizedNext: SecretHitlerGameSettings = {
+                narratorEnabled: next.narratorEnabled,
+                narratorVoicePack: setSavedShNarratorPack(next.narratorVoicePack),
+              };
+              const res = await onSaveSecretHitlerSettings?.(normalizedNext);
               if (res && !res.ok) {
                 showToast(res.error || 'تعذر حفظ الإعدادات، حاول مرة أخرى', 'error');
                 return;
               }
-              setShSettings(next);
+              setShSettings(normalizedNext);
               showToast('تم حفظ الإعدادات', 'success');
             })();
           }}

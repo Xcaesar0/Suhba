@@ -7,6 +7,13 @@ import {
   type CoupResponseTimeoutSec,
 } from '../../lib/coupAssets';
 import { NARRATOR_VOICE_PACKS } from '../../data/games';
+import {
+  getSavedShNarratorPack,
+  normalizeShNarratorPack,
+  playShNarratorClip,
+  setSavedShNarratorPack,
+  stopShNarrator,
+} from '../../lib/secretHitlerNarrator';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import '../../styles/coup.css';
 
@@ -73,8 +80,10 @@ export function GameSettingsSheet({
   const [shNarratorEnabled, setShNarratorEnabled] = useState<boolean>(
     initialSecretHitlerSettings?.narratorEnabled ?? false,
   );
-  const [shVoicePack, setShVoicePack] = useState<string>(
-    initialSecretHitlerSettings?.narratorVoicePack || 'default',
+  const [shVoicePack, setShVoicePack] = useState<string>(() =>
+    normalizeShNarratorPack(
+      initialSecretHitlerSettings?.narratorVoicePack || getSavedShNarratorPack(),
+    ),
   );
   const [isClosing, setIsClosing] = useState(false);
 
@@ -110,7 +119,11 @@ export function GameSettingsSheet({
     setQuestionRounds(Math.max(clampedSpies, initialSettings.questionRounds));
     setResponseTimeoutSec(initialCoupSettings?.responseTimeoutSec ?? null);
     setShNarratorEnabled(Boolean(initialSecretHitlerSettings?.narratorEnabled));
-    setShVoicePack(initialSecretHitlerSettings?.narratorVoicePack || 'default');
+    setShVoicePack(
+      normalizeShNarratorPack(
+        initialSecretHitlerSettings?.narratorVoicePack || getSavedShNarratorPack(),
+      ),
+    );
     setIsClosing(false);
   }, [open, initialSettings, initialCoupSettings, initialSecretHitlerSettings, maxSpies]);
 
@@ -127,6 +140,7 @@ export function GameSettingsSheet({
 
   const requestClose = () => {
     if (isClosing) return;
+    stopShNarrator();
     setIsClosing(true);
     setTimeout(() => {
       setIsClosing(false);
@@ -150,9 +164,10 @@ export function GameSettingsSheet({
     if (isCoup) {
       onSaveCoup?.({ responseTimeoutSec });
     } else if (isSecretHitler) {
+      const normalizedPack = setSavedShNarratorPack(shVoicePack);
       onSaveSecretHitler?.({
         narratorEnabled: shNarratorEnabled,
-        narratorVoicePack: shVoicePack,
+        narratorVoicePack: normalizedPack,
       });
     } else {
       onSave({ category, spiesCount, questionRounds });
@@ -210,7 +225,13 @@ export function GameSettingsSheet({
                 aria-checked={shNarratorEnabled}
                 aria-label="الراوي الصوتي"
                 className={`suhba-switch ${shNarratorEnabled ? 'suhba-switch--on' : 'suhba-switch--off'}`}
-                onClick={() => setShNarratorEnabled((prev) => !prev)}
+                onClick={() =>
+                  setShNarratorEnabled((prev) => {
+                    const next = !prev;
+                    if (!next) stopShNarrator();
+                    return next;
+                  })
+                }
               >
                 <span className="suhba-switch__thumb" aria-hidden="true" />
               </button>
@@ -233,11 +254,17 @@ export function GameSettingsSheet({
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      disabled={!pack.available}
                       className={`settings-chip ${
                         isSelected ? 'settings-chip--active' : 'rim-subtle'
                       }`}
-                      onClick={() => setShVoicePack(pack.id)}
+                      onClick={() => {
+                        const saved = setSavedShNarratorPack(pack.id);
+                        setShVoicePack(saved);
+                        playShNarratorClip('sh-reveal', {
+                          packId: saved,
+                          ignoreNarratorToggle: true,
+                        });
+                      }}
                     >
                       {pack.label}
                     </button>
@@ -245,7 +272,7 @@ export function GameSettingsSheet({
                 })}
               </div>
               <p className="settings-stepper-hint">
-                ستُضاف حزم أصوات جديدة لاحقاً من المتجر
+                اضغط على أي حزمة لسماع معاينة فورية
               </p>
             </div>
           </>

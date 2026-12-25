@@ -25,7 +25,7 @@ export interface LastElimination {
   at: string;
 }
 
-export type NarratorVoicePackId = 'default' | (string & {});
+export type NarratorVoicePackId = 'default' | 'ibnalbald' | 'original';
 
 export interface SecretHitlerRoomSettings {
   narratorEnabled: boolean;
