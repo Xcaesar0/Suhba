@@ -785,7 +785,8 @@ export default function App() {
   const isRoomRoute =
     pathname === '/lobby' ||
     pathname.startsWith('/game/spy/') ||
-    pathname.startsWith('/game/coup');
+    pathname.startsWith('/game/coup') ||
+    pathname.startsWith('/game/secret-hitler');
 
   if (isRoomRoute && liveCode.length === 6 && isSupabaseConfigured) {
     return (

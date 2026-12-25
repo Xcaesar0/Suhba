@@ -12,9 +12,15 @@ import { SpyGuess, type GuessRoleView } from '../pages/spy/SpyGuess';
 import { SpyVoteResult } from '../pages/spy/SpyVoteResult';
 import { SpyResults, type SummaryPlayer } from '../pages/spy/SpyResults';
 import { startCoupRound } from '../lib/coupGame';
+import { startSecretHitlerRound } from '../lib/secretHitlerGame';
 
 const CoupLiveRoute = lazy(() =>
   import('./coup/CoupLiveRoute').then((m) => ({ default: m.CoupLiveRoute })),
+);
+const SecretHitlerLiveRoute = lazy(() =>
+  import('./secret-hitler/SecretHitlerLiveRoute').then((m) => ({
+    default: m.SecretHitlerLiveRoute,
+  })),
 );
 import {
   clearStoredActiveRoom,
@@ -423,7 +429,9 @@ export function LiveRoomRoute({
 
   // Guarded Realtime transition sound cues (never fire on initial mount/reload)
   useEffect(() => {
-    if (loading || !room || room.game_id === 'coup') return;
+    if (loading || !room || room.game_id === 'coup' || room.game_id === 'secret-hitler') {
+      return;
+    }
     const prev = prevStatusRef.current;
     prevStatusRef.current = room.status;
     if (prev === null || prev === room.status) return;
@@ -540,7 +548,11 @@ export function LiveRoomRoute({
         ? room.status === 'lobby'
           ? `/lobby?code=${room.code}`
           : `/game/coup?code=${room.code}`
-        : pathForStatus(room.status, room.code);
+        : room.game_id === 'secret-hitler'
+          ? room.status === 'lobby'
+            ? `/lobby?code=${room.code}`
+            : `/game/secret-hitler?code=${room.code}`
+          : pathForStatus(room.status, room.code);
     const expectedPath = expected.split('?')[0];
     if (currentPath !== expectedPath) {
       latestRoomUrlRef.current = expected;
@@ -699,7 +711,8 @@ export function LiveRoomRoute({
         return res.ok ? { ok: true } : { ok: false, error: res.error || 'تعذر بدء الانقلاب' };
       }
       if (room.game_id === 'secret-hitler') {
-        return { ok: false, error: 'جولات هتلر السري قيد التجهيز — سيتم تفعيلها قريباً في المرحلة التالية' };
+        const res = await startSecretHitlerRound(room.id);
+        return res.ok ? { ok: true } : { ok: false, error: res.error || 'تعذر بدء هتلر السري' };
       }
       const res = await startSpyRound(room, players);
       return res.error ? { ok: false, error: res.error.message } : { ok: true };
@@ -848,6 +861,35 @@ export function LiveRoomRoute({
         {roomOverlays}
         <Suspense fallback={<div style={{ minHeight: '100dvh', backgroundColor: '#000000' }} />}>
           <CoupLiveRoute
+            room={room}
+            roomCodeFormatted={formattedCode}
+            currentUserId={currentUserId}
+            isHost={isHost}
+            isGuest={user.mode === 'guest'}
+            friendIds={friendIds}
+            sideMenuPlayers={sideMenuPlayers}
+            onlineUserIds={onlineUserIds}
+            onAddFriend={handleAddFriendLive}
+            onKickPlayer={handleKickLivePlayer}
+            onBackToLobby={() => {
+              void handleBackToLobby();
+            }}
+            onLeaveRoom={() => {
+              void handleLeave();
+            }}
+          />
+        </Suspense>
+      </>
+    );
+  }
+
+  if (room.game_id === 'secret-hitler' && room.status !== 'lobby') {
+    return (
+      <>
+        {reconnectingPill}
+        {roomOverlays}
+        <Suspense fallback={<div style={{ minHeight: '100dvh', backgroundColor: '#000000' }} />}>
+          <SecretHitlerLiveRoute
             room={room}
             roomCodeFormatted={formattedCode}
             currentUserId={currentUserId}

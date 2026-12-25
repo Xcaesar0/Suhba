@@ -32,6 +32,15 @@ export interface SecretHitlerBallotModalProps {
   animationKey?: number;
   /** Renders inline (non-fixed) inside DEV preview frames. */
   inline?: boolean;
+  /** False for eliminated spectators who cannot cast a ballot. */
+  canVote?: boolean;
+  /** Disables action buttons during an in-flight RPC. */
+  busy?: boolean;
+  /** Shows a manual continue button on result modals (President/Host or after timer). */
+  canContinue?: boolean;
+  onContinue?: () => void;
+  /** Optional custom countdown label below the progress bar. */
+  countdownLabelOverride?: string;
   className?: string;
 }
 
@@ -55,6 +64,11 @@ export function SecretHitlerBallotModal({
   countdownMs = 3000,
   animationKey = 0,
   inline = false,
+  canVote = true,
+  busy = false,
+  canContinue = false,
+  onContinue,
+  countdownLabelOverride,
   className = '',
 }: SecretHitlerBallotModalProps) {
   const resolvedYes = yesCount ?? voters.filter((v) => v.vote === 'yes').length;
@@ -108,24 +122,32 @@ export function SecretHitlerBallotModal({
                 {`حالة تصويت الأعضاء (${votedCount}/${totalPlayers})`}
               </div>
 
-              <div className="sh-ballot__actions">
-                <button
-                  type="button"
-                  className={`sh-vote-btn sh-vote-btn--yes sh-rim ${myVote === 'yes' ? 'sh-vote-btn--chosen' : ''}`.trim()}
-                  onClick={() => onVote?.('yes')}
-                  aria-pressed={myVote === 'yes'}
-                >
-                  نعم، موافق
-                </button>
-                <button
-                  type="button"
-                  className={`sh-vote-btn sh-vote-btn--no sh-rim ${myVote === 'no' ? 'sh-vote-btn--chosen' : ''}`.trim()}
-                  onClick={() => onVote?.('no')}
-                  aria-pressed={myVote === 'no'}
-                >
-                  لا، أرفض
-                </button>
-              </div>
+              {canVote ? (
+                <div className="sh-ballot__actions">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={`sh-vote-btn sh-vote-btn--yes sh-rim ${myVote === 'yes' ? 'sh-vote-btn--chosen' : ''}`.trim()}
+                    onClick={() => onVote?.('yes')}
+                    aria-pressed={myVote === 'yes'}
+                  >
+                    نعم، موافق
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={`sh-vote-btn sh-vote-btn--no sh-rim ${myVote === 'no' ? 'sh-vote-btn--chosen' : ''}`.trim()}
+                    onClick={() => onVote?.('no')}
+                    aria-pressed={myVote === 'no'}
+                  >
+                    لا، أرفض
+                  </button>
+                </div>
+              ) : (
+                <div className="sh-ballot__failure-pill">
+                  تم إقصاؤك — تتابع التصويت كمشاهد
+                </div>
+              )}
 
               <p className="sh-ballot__footnote">
                 صوتك سرّي ولن يُكشف إلا بعد انتهاء جميع الأعضاء من التصويت
@@ -215,10 +237,21 @@ export function SecretHitlerBallotModal({
                   />
                 </div>
                 <span className="sh-ballot__countdown-label">
-                  {mode === 'passed'
-                    ? `تبدأ الجلسة التشريعية بعد ${countdownSec} ث`
-                    : `انتقال الرئاسة للاعب التالي بعد ${countdownSec} ث`}
+                  {countdownLabelOverride ??
+                    (mode === 'passed'
+                      ? `تبدأ الجلسة التشريعية بعد ${countdownSec} ث`
+                      : `انتقال الرئاسة للاعب التالي بعد ${countdownSec} ث`)}
                 </span>
+                {canContinue && onContinue && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="sh-btn-paper-secondary sh-rim"
+                    onClick={onContinue}
+                  >
+                    {busy ? 'جارٍ المتابعة...' : 'متابعة'}
+                  </button>
+                )}
               </div>
             </>
           )}

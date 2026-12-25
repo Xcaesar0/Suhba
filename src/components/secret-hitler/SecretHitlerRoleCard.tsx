@@ -20,6 +20,8 @@ export interface SecretHitlerRoleCardProps {
   allies?: SecretHitlerAlly[];
   /** Optional custom intel note for the Secret Leader card. */
   intelNote?: string;
+  /** Fires whenever hold-to-reveal changes (for dynamic reveal subtitles). */
+  onHoldChange?: (holding: boolean) => void;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export function SecretHitlerRoleCard({
   onEnvelopeOpen,
   allies = [],
   intelNote = 'أنت لا تعرف هوية الفاشيين، لكنهم يعرفونك',
+  onHoldChange,
   className = '',
 }: SecretHitlerRoleCardProps) {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -53,19 +56,25 @@ export function SecretHitlerRoleCard({
     }, 320);
   }, [isOpened, isOpening, onEnvelopeOpen]);
 
-  const hideCard = useCallback(() => setIsRevealed(false), []);
-  const showCard = useCallback(() => setIsRevealed(true), []);
+  const hideCard = useCallback(() => {
+    setIsRevealed(false);
+    onHoldChange?.(false);
+  }, [onHoldChange]);
+  const showCard = useCallback(() => {
+    setIsRevealed(true);
+    onHoldChange?.(true);
+  }, [onHoldChange]);
 
   // Guarantee role never stays visible if user switches tab or window loses focus
   useEffect(() => {
-    const onBlur = () => setIsRevealed(false);
+    const onBlur = () => hideCard();
     window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onBlur);
     return () => {
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onBlur);
     };
-  }, []);
+  }, [hideCard]);
 
   if (!isOpened) {
     return (
@@ -130,9 +139,11 @@ export function SecretHitlerRoleCard({
               draggable={false}
             />
 
-            {role === 'fascist' && allies.length > 0 && (
+            {(role === 'fascist' || role === 'leader') && allies.length > 0 && (
               <div className="sh-card-allies">
-                <div className="sh-card-allies__label">حلفاؤك الفاشيون</div>
+                <div className="sh-card-allies__label">
+                  {role === 'leader' ? 'حليفك الفاشي' : 'حلفاؤك الفاشيون'}
+                </div>
                 <div className="sh-card-allies__list">
                   {allies.map((ally, i) => (
                     <span key={`${ally.name}-${i}`} className="sh-card-allies__chip">
@@ -143,7 +154,7 @@ export function SecretHitlerRoleCard({
               </div>
             )}
 
-            {role === 'leader' && intelNote && (
+            {role === 'leader' && allies.length === 0 && intelNote && (
               <div className="sh-card-intel">{intelNote}</div>
             )}
           </div>
@@ -169,7 +180,7 @@ export function SecretHitlerRoleCard({
           height={20}
           draggable={false}
         />
-        <span>{isRevealed ? 'ارفع يدك لإخفاء البطاقة' : 'اضغط مع الاستمرار لكشف دورك'}</span>
+        <span>{isRevealed ? 'أفلت للإخفاء' : 'اضغط مطولاً لكشف الهوية'}</span>
       </button>
     </div>
   );

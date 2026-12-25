@@ -10,6 +10,10 @@ export interface SecretHitlerPolicyBoardsProps {
   playerCount?: number;
   /** Failed-election tracker (0 to 3). Omit to hide tracker strip. */
   electionTracker?: number;
+  /** Optional draw pile count (when set with discardCount, shows 3-column dossier stats). */
+  drawCount?: number;
+  /** Optional discard pile count (when set with drawCount, shows 3-column dossier stats). */
+  discardCount?: number;
   /** Highlights a newly enacted slot with a single 320ms pulse. */
   newlyFilled?: { track: 'liberal' | 'fascist'; index: number } | null;
   showTopSecretStamp?: boolean;
@@ -34,6 +38,8 @@ export function SecretHitlerPolicyBoards({
   fascistCount,
   playerCount = 8,
   electionTracker,
+  drawCount,
+  discardCount,
   newlyFilled = null,
   showTopSecretStamp = true,
   className = '',
@@ -192,21 +198,40 @@ export function SecretHitlerPolicyBoards({
         </div>
       </div>
 
-      {typeof electionTracker === 'number' && (
-        <div className="sh-tracker" aria-label={`مؤشر الفشل ${electionTracker} من 3`}>
-          <span className="sh-tracker__label">مؤشر الفشل</span>
-          <div className="sh-tracker__pips">
-            {[0, 1, 2].map((pip) => (
-              <span
-                key={pip}
-                className={`sh-tracker__pip ${pip < electionTracker ? 'sh-tracker__pip--active' : ''}`.trim()}
-              />
-            ))}
+      {typeof drawCount === 'number' && typeof discardCount === 'number' ? (
+        <div className="sh-dossier-stats" aria-label="إحصاءات كومة السياسات">
+          <div className="sh-dossier-stats__cell">
+            <span className="sh-dossier-stats__label">السحب</span>
+            <span className="sh-dossier-stats__value">{drawCount}</span>
           </div>
-          <span className="sh-tracker__label" style={{ fontVariantNumeric: 'tabular-nums', direction: 'ltr' }}>
-            {`${Math.max(0, Math.min(3, electionTracker))}/3`}
-          </span>
+          <div className="sh-dossier-stats__cell">
+            <span className="sh-dossier-stats__label">المرفوضة</span>
+            <span className="sh-dossier-stats__value">{discardCount}</span>
+          </div>
+          <div className="sh-dossier-stats__cell">
+            <span className="sh-dossier-stats__label">مؤشر الفشل</span>
+            <span className="sh-dossier-stats__value" dir="ltr">
+              {`${Math.max(0, Math.min(3, electionTracker ?? 0))}/3`}
+            </span>
+          </div>
         </div>
+      ) : (
+        typeof electionTracker === 'number' && (
+          <div className="sh-tracker" aria-label={`مؤشر الفشل ${electionTracker} من 3`}>
+            <span className="sh-tracker__label">مؤشر الفشل</span>
+            <div className="sh-tracker__pips">
+              {[0, 1, 2].map((pip) => (
+                <span
+                  key={pip}
+                  className={`sh-tracker__pip ${pip < electionTracker ? 'sh-tracker__pip--active' : ''}`.trim()}
+                />
+              ))}
+            </div>
+            <span className="sh-tracker__label" style={{ fontVariantNumeric: 'tabular-nums', direction: 'ltr' }}>
+              {`${Math.max(0, Math.min(3, electionTracker))}/3`}
+            </span>
+          </div>
+        )
       )}
 
       {showTopSecretStamp && (

@@ -4,6 +4,7 @@ import {
   SecretHitlerPolicyBoards,
   SecretHitlerPolicyCard,
   SecretHitlerRoleCard,
+  SecretHitlerRulesSheet,
   SecretHitlerStamp,
   SecretHitlerTable,
   SecretHitlerTopBar,
@@ -18,6 +19,17 @@ import {
   type SecretHitlerRole,
   type SecretHitlerStampKey,
 } from '../../lib/secretHitlerAssets';
+import type {
+  ShPrivateState,
+  ShPublicPlayer,
+  ShPublicState,
+  ShRole,
+} from '../../lib/secretHitlerGame';
+import { SecretHitlerReveal } from './SecretHitlerReveal';
+import { SecretHitlerLegislative } from './SecretHitlerLegislative';
+import { SecretHitlerPeekScreen } from './SecretHitlerPowerOverlays';
+import { SecretHitlerTableScreen } from './SecretHitlerTableScreen';
+import { SecretHitlerResults } from './SecretHitlerResults';
 import '../../styles/secret-hitler.css';
 
 type PreviewTab =
@@ -30,9 +42,37 @@ type PreviewTab =
   | 'ballot_vote'
   | 'ballot_pass'
   | 'ballot_reject'
-  | 'gallery';
+  | 'gallery'
+  | 'live_reveal'
+  | 'live_nomination'
+  | 'leg_president'
+  | 'leg_chancellor'
+  | 'veto_popup'
+  | 'enact_liberal'
+  | 'enact_fascist'
+  | 'enact_chaos'
+  | 'power_investigate'
+  | 'power_peek'
+  | 'power_execution'
+  | 'results_liberal'
+  | 'results_fascist'
+  | 'rules_sheet';
 
 const TABS: { id: PreviewTab; label: string }[] = [
+  { id: 'live_reveal', label: 'Reveal حي' },
+  { id: 'live_nomination', label: 'ترشيح' },
+  { id: 'leg_president', label: 'تشريع 3' },
+  { id: 'leg_chancellor', label: 'تشريع 2 + نقض' },
+  { id: 'veto_popup', label: 'طلب النقض' },
+  { id: 'enact_liberal', label: 'إقرار ليبرالي' },
+  { id: 'enact_fascist', label: 'إقرار فاشي' },
+  { id: 'enact_chaos', label: 'فوضى' },
+  { id: 'power_investigate', label: 'تحقيق' },
+  { id: 'power_peek', label: 'كشف 3' },
+  { id: 'power_execution', label: 'إعدام' },
+  { id: 'results_liberal', label: 'فوز ليبرالي' },
+  { id: 'results_fascist', label: 'فوز فاشي' },
+  { id: 'rules_sheet', label: 'القواعد' },
   { id: 'table_8', label: 'طاولة 8' },
   { id: 'table_5', label: 'طاولة 5' },
   { id: 'table_10', label: 'طاولة 10' },
@@ -45,6 +85,28 @@ const TABS: { id: PreviewTab; label: string }[] = [
   { id: 'gallery', label: 'الأصول' },
 ];
 
+const MOCK_PLAYERS: ShPublicPlayer[] = [
+  { userId: 'me', displayName: 'فيصل', avatarUrl: null },
+  { userId: 'p1', displayName: 'فهد', avatarUrl: null },
+  { userId: 'p2', displayName: 'نورة', avatarUrl: null },
+  { userId: 'p3', displayName: 'خالد', avatarUrl: null },
+  { userId: 'p4', displayName: 'سعد', avatarUrl: null },
+  { userId: 'p5', displayName: 'ريم', avatarUrl: null },
+  { userId: 'p6', displayName: 'عمر', avatarUrl: null },
+  { userId: 'p7', displayName: 'سارة', avatarUrl: null },
+];
+
+const MOCK_ROLES: Record<string, ShRole> = {
+  me: 'liberal',
+  p1: 'liberal',
+  p2: 'liberal',
+  p3: 'fascist',
+  p4: 'leader',
+  p5: 'liberal',
+  p6: 'fascist',
+  p7: 'liberal',
+};
+
 const OPPONENTS_8: SecretHitlerSeatPlayer[] = [
   { id: 'p1', name: 'فهد', state: 'president', roleLabel: 'الرئيس' },
   { id: 'p2', name: 'نورة', state: 'nominee', roleLabel: 'مستشار؟', selectable: true },
@@ -52,7 +114,7 @@ const OPPONENTS_8: SecretHitlerSeatPlayer[] = [
   { id: 'p4', name: 'سعد', state: 'default' },
   { id: 'p5', name: 'ريم', state: 'eligible-target', selectable: true },
   { id: 'p6', name: 'عمر', state: 'target', roleLabel: 'مُستهدف' },
-  { id: 'p7', name: 'سارة', state: 'default', isEliminated: true, roleLabel: 'مُقصى' },
+  { id: 'p7', name: 'سارة', state: 'default', isEliminated: true, roleLabel: 'مُعدم' },
 ];
 
 const OPPONENTS_5: SecretHitlerSeatPlayer[] = [
@@ -109,6 +171,53 @@ const ALL_STAMPS: SecretHitlerStampKey[] = [
   'winFascist',
 ];
 
+function buildMockState(overrides: Partial<ShPublicState>): ShPublicState {
+  return {
+    room_id: 'dev-room',
+    state_version: 5,
+    phase: 'nomination',
+    round_number: 3,
+    player_order: MOCK_PLAYERS.map((p) => p.userId),
+    public_players: MOCK_PLAYERS,
+    alive_player_ids: MOCK_PLAYERS.filter((p) => p.userId !== 'p6').map((p) => p.userId),
+    president_id: 'me',
+    chancellor_id: 'p2',
+    nominee_id: 'p2',
+    prev_president_id: 'p1',
+    prev_chancellor_id: 'p7',
+    special_next_president_id: null,
+    liberal_policies: 2,
+    fascist_policies: 3,
+    election_tracker: 1,
+    draw_count: 11,
+    discard_count: 1,
+    ready_player_ids: ['me', 'p1', 'p2'],
+    voted_player_ids: ['me', 'p1', 'p2', 'p3'],
+    last_votes: null,
+    last_policy: 'fascist',
+    last_log: null,
+    veto_rejected: false,
+    deadline_at: null,
+    winner: null,
+    win_reason: null,
+    revealed_roles: null,
+    updated_at: new Date().toISOString(),
+    ...overrides,
+  };
+}
+
+const MOCK_PRIVATE_FASCIST: ShPrivateState = {
+  role: 'fascist',
+  knownAllies: [
+    { userId: 'p4', role: 'leader' },
+    { userId: 'p3', role: 'fascist' },
+  ],
+  legislativeHand: ['liberal', 'fascist', 'fascist'],
+  peekedCards: ['liberal', 'fascist', 'fascist'],
+  investigationResult: { targetId: 'p4', party: 'fascist' },
+  myVote: null,
+};
+
 export function SecretHitlerDevPreview() {
   const [tab, setTab] = useState<PreviewTab>(() => {
     const q = new URLSearchParams(window.location.search).get('tab') as PreviewTab | null;
@@ -127,11 +236,341 @@ export function SecretHitlerDevPreview() {
     track: 'liberal' | 'fascist';
     index: number;
   } | null>(null);
+  const [liveReady, setLiveReady] = useState(false);
 
   useEffect(() => {
     void preloadSecretHitlerAssets();
   }, []);
 
+  const noop = () => {};
+
+  const switcherBar = (
+    <nav
+      aria-label="تبديل معاينات هتلر السري"
+      style={{
+        position: 'fixed',
+        bottom: 8,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 100,
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        gap: 4,
+        padding: '6px 8px',
+        borderRadius: 12,
+        background: 'rgba(10, 8, 6, 0.9)',
+        maxWidth: 'min(96vw, 720px)',
+        maxHeight: 92,
+        overflowY: 'auto',
+      }}
+    >
+      {TABS.map((t) => {
+        const active = tab === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => {
+              setTab(t.id);
+              const u = new URL(window.location.href);
+              u.searchParams.set('tab', t.id);
+              window.history.replaceState({}, '', u.toString());
+              if (t.id === 'ballot_pass' || t.id === 'ballot_reject') {
+                setStampReplay((k) => k + 1);
+              }
+            }}
+            style={{
+              border: 0,
+              borderRadius: 99,
+              padding: '4px 8px',
+              fontSize: 10,
+              fontWeight: 700,
+              cursor: 'pointer',
+              background: active
+                ? 'linear-gradient(180deg, #ebd9a8 0%, #b98a3f 100%)'
+                : 'rgba(28, 22, 16, 0.9)',
+              color: active ? '#1d1408' : '#e6d8b4',
+            }}
+          >
+            {t.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  // --- Full Slice 4 Screen Previews ---
+  if (tab === 'live_reveal') {
+    return (
+      <>
+        <SecretHitlerReveal
+          role="fascist"
+          knownAllies={MOCK_PRIVATE_FASCIST.knownAllies}
+          players={MOCK_PLAYERS}
+          isReady={liveReady}
+          readyCount={liveReady ? 3 : 2}
+          totalCount={8}
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onReady={() => setLiveReady(true)}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'live_nomination') {
+    return (
+      <>
+        <SecretHitlerTableScreen
+          state={buildMockState({ phase: 'nomination', chancellor_id: null })}
+          privateState={MOCK_PRIVATE_FASCIST}
+          currentUserId="me"
+          onlineUserIds={new Set(['me', 'p1', 'p2', 'p3', 'p4', 'p5', 'p7'])}
+          presenceSynced
+          secondsLeft={24}
+          isHost
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onNominate={noop}
+          onVote={noop}
+          onContinuePhase={noop}
+          onRespondVeto={noop}
+          onExecutiveAction={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'leg_president') {
+    return (
+      <>
+        <SecretHitlerLegislative
+          mode="president"
+          cards={['liberal', 'fascist', 'fascist']}
+          presidentName="أنت"
+          fascistPolicies={2}
+          vetoRejected={false}
+          stateVersion={1}
+          secondsLeft={35}
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onSubmitCard={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'leg_chancellor') {
+    return (
+      <>
+        <SecretHitlerLegislative
+          mode="chancellor"
+          cards={['fascist', 'fascist']}
+          presidentName="فهد"
+          fascistPolicies={5}
+          vetoRejected={false}
+          stateVersion={2}
+          secondsLeft={28}
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onSubmitCard={noop}
+          onProposeVeto={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'veto_popup') {
+    return (
+      <>
+        <SecretHitlerTableScreen
+          state={buildMockState({
+            phase: 'veto_pending',
+            fascist_policies: 5,
+            election_tracker: 1,
+          })}
+          privateState={MOCK_PRIVATE_FASCIST}
+          currentUserId="me"
+          onlineUserIds={new Set(MOCK_PLAYERS.map((p) => p.userId))}
+          secondsLeft={null}
+          isHost
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onNominate={noop}
+          onVote={noop}
+          onContinuePhase={noop}
+          onRespondVeto={noop}
+          onExecutiveAction={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'enact_liberal' || tab === 'enact_fascist' || tab === 'enact_chaos') {
+    return (
+      <>
+        <SecretHitlerTableScreen
+          state={buildMockState({
+            phase: tab === 'enact_chaos' ? 'chaos' : 'policy_enacted',
+            last_policy: tab === 'enact_liberal' ? 'liberal' : 'fascist',
+            liberal_policies: tab === 'enact_liberal' ? 3 : 2,
+            fascist_policies: tab === 'enact_fascist' ? 3 : 2,
+            election_tracker: tab === 'enact_chaos' ? 0 : 1,
+          })}
+          privateState={MOCK_PRIVATE_FASCIST}
+          currentUserId="me"
+          onlineUserIds={new Set(MOCK_PLAYERS.map((p) => p.userId))}
+          secondsLeft={3}
+          isHost
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onNominate={noop}
+          onVote={noop}
+          onContinuePhase={noop}
+          onRespondVeto={noop}
+          onExecutiveAction={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'power_investigate') {
+    return (
+      <>
+        <SecretHitlerTableScreen
+          state={buildMockState({ phase: 'power_investigate_result' })}
+          privateState={MOCK_PRIVATE_FASCIST}
+          currentUserId="me"
+          onlineUserIds={new Set(MOCK_PLAYERS.map((p) => p.userId))}
+          secondsLeft={null}
+          isHost
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onNominate={noop}
+          onVote={noop}
+          onContinuePhase={noop}
+          onRespondVeto={noop}
+          onExecutiveAction={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'power_peek') {
+    return (
+      <>
+        <SecretHitlerPeekScreen
+          cards={['liberal', 'fascist', 'fascist']}
+          secondsLeft={20}
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onContinue={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'power_execution') {
+    return (
+      <>
+        <SecretHitlerTableScreen
+          state={buildMockState({
+            phase: 'power_execution',
+            fascist_policies: 4,
+            chancellor_id: null,
+          })}
+          privateState={MOCK_PRIVATE_FASCIST}
+          currentUserId="me"
+          onlineUserIds={new Set(MOCK_PLAYERS.map((p) => p.userId))}
+          secondsLeft={null}
+          isHost
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onNominate={noop}
+          onVote={noop}
+          onContinuePhase={noop}
+          onRespondVeto={noop}
+          onExecutiveAction={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'results_liberal' || tab === 'results_fascist') {
+    const isLib = tab === 'results_liberal';
+    return (
+      <>
+        <SecretHitlerResults
+          winner={isLib ? 'liberal' : 'fascist'}
+          winReason={isLib ? 'five_liberal_policies' : 'leader_elected_chancellor'}
+          liberalPolicies={isLib ? 5 : 2}
+          fascistPolicies={isLib ? 3 : 4}
+          players={MOCK_PLAYERS}
+          alivePlayerIds={MOCK_PLAYERS.filter((p) => p.userId !== 'p6').map((p) => p.userId)}
+          revealedRoles={MOCK_ROLES}
+          currentUserId="me"
+          isHost
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onPlayAgain={noop}
+          onBackToLobby={noop}
+          onLeaveRoom={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'rules_sheet') {
+    return (
+      <>
+        <SecretHitlerTableScreen
+          state={buildMockState({ phase: 'nomination', chancellor_id: null })}
+          privateState={MOCK_PRIVATE_FASCIST}
+          currentUserId="me"
+          onlineUserIds={new Set(MOCK_PLAYERS.map((p) => p.userId))}
+          secondsLeft={null}
+          isHost
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={noop}
+          onNominate={noop}
+          onVote={noop}
+          onContinuePhase={noop}
+          onRespondVeto={noop}
+          onExecutiveAction={noop}
+        />
+        <SecretHitlerRulesSheet
+          open
+          playerCount={8}
+          onClose={() => setTab('live_nomination')}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  // --- Original Slice 1 Primitive Previews ---
   const isDeskBg =
     tab === 'reveal_envelope' ||
     tab === 'reveal_card' ||
@@ -165,12 +604,11 @@ export function SecretHitlerDevPreview() {
 
   return (
     <div className="sh-root" dir="rtl">
-      {/* Full-bleed split background (279:3705) */}
       <div className="sh-bg" aria-hidden="true">
         <img src={bgSrc} alt="" className="sh-bg__img" draggable={false} />
       </div>
 
-      <div className="sh-screen">
+      <div className="sh-screen" style={{ paddingBottom: 108 }}>
         <SecretHitlerTopBar
           phaseLabel={phaseLabel}
           soundEnabled={sound}
@@ -178,56 +616,6 @@ export function SecretHitlerDevPreview() {
           onOpenMenu={() => setTab('gallery')}
         />
 
-        {/* Compact DEV-only switcher bar */}
-        <nav
-          aria-label="تبديل معاينات هتلر السري"
-          style={{
-            position: 'relative',
-            zIndex: 30,
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: 6,
-            padding: '4px 12px 10px',
-            maxWidth: 640,
-            marginInline: 'auto',
-          }}
-        >
-          {TABS.map((t) => {
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setTab(t.id);
-                  if (t.id === 'ballot_pass' || t.id === 'ballot_reject') {
-                    setStampReplay((k) => k + 1);
-                  }
-                }}
-                style={{
-                  border: 0,
-                  borderRadius: 99,
-                  padding: '5px 10px',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: active
-                    ? 'linear-gradient(180deg, #ebd9a8 0%, #b98a3f 100%)'
-                    : 'rgba(20, 15, 11, 0.85)',
-                  color: active ? '#1d1408' : '#e6d8b4',
-                  boxShadow: active
-                    ? '0 2px 10px rgba(224, 188, 115, 0.35)'
-                    : 'inset 0 1px 0 rgba(255, 241, 204, 0.14)',
-                }}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* TABLE 8 / 5 / 10 */}
         {(tab === 'table_8' || tab === 'table_5' || tab === 'table_10') && (
           <>
             <SecretHitlerTable
@@ -282,7 +670,6 @@ export function SecretHitlerDevPreview() {
           </>
         )}
 
-        {/* ENVELOPE STAGE */}
         {tab === 'reveal_envelope' && (
           <main style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18 }}>
             <div style={{ textAlign: 'center', paddingInline: 20 }}>
@@ -302,7 +689,6 @@ export function SecretHitlerDevPreview() {
           </main>
         )}
 
-        {/* ROLE CARD HOLD-TO-REVEAL STAGE */}
         {tab === 'reveal_card' && (
           <main style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 28, paddingBlock: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
@@ -328,15 +714,18 @@ export function SecretHitlerDevPreview() {
             <SecretHitlerRoleCard
               role={role}
               envelopeOpened
-              allies={[
-                { name: 'سعد', isLeader: true },
-                { name: 'خالد' },
-              ]}
+              allies={
+                role === 'fascist'
+                  ? [
+                      { name: 'سعد', isLeader: true },
+                      { name: 'خالد' },
+                    ]
+                  : []
+              }
             />
           </main>
         )}
 
-        {/* LEGISLATIVE POLICY CARDS */}
         {tab === 'policies' && (
           <main
             className="sh-zone"
@@ -395,7 +784,6 @@ export function SecretHitlerDevPreview() {
           </main>
         )}
 
-        {/* BALLOT MODALS */}
         {tab === 'ballot_vote' && (
           <main className="sh-zone" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <SecretHitlerBallotModal
@@ -458,7 +846,6 @@ export function SecretHitlerDevPreview() {
           </main>
         )}
 
-        {/* ASSETS & STAMPS GALLERY */}
         {tab === 'gallery' && (
           <main className="sh-zone" style={{ paddingBlock: 16, display: 'flex', flexDirection: 'column', gap: 22 }}>
             <section>
@@ -515,6 +902,8 @@ export function SecretHitlerDevPreview() {
           </main>
         )}
       </div>
+
+      {switcherBar}
     </div>
   );
 }

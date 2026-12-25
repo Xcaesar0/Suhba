@@ -25,6 +25,8 @@ export interface SecretHitlerSeatPlayer {
   state?: SecretHitlerSeatState;
   roleLabel?: string;
   isEliminated?: boolean;
+  isDisconnected?: boolean;
+  isIneligible?: boolean;
   selectable?: boolean;
 }
 
@@ -70,11 +72,17 @@ function SeatNode({
   onSelectSeat?: (playerId: string) => void;
 }) {
   const state = player.state ?? 'default';
-  const isInteractive = Boolean(player.selectable && onSelectSeat && !player.isEliminated);
+  const isInteractive = Boolean(
+    player.selectable &&
+      onSelectSeat &&
+      !player.isEliminated &&
+      !player.isIneligible,
+  );
   const classes = [
     'sh-seat',
     `sh-seat--${state}`,
     player.isEliminated ? 'sh-seat--eliminated' : '',
+    player.isIneligible ? 'sh-seat--ineligible' : '',
     isInteractive ? 'sh-seat--interactive' : '',
   ]
     .filter(Boolean)
@@ -94,6 +102,13 @@ function SeatNode({
           <span>{getInitial(player.name)}</span>
         )}
         <span className="sh-seat__ring-dashed" aria-hidden="true" />
+        {player.isDisconnected && (
+          <span
+            className="sh-seat__offline-dot"
+            title="منقطع"
+            aria-label="منقطع"
+          />
+        )}
       </span>
       <span className="sh-seat__plate">
         <span className="sh-seat__name">{player.name}</span>
