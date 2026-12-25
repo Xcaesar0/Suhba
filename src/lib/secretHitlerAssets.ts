@@ -7,6 +7,9 @@
 // (ready for Slice 2 without modifying Games.tsx in Slice 1).
 // =============================================================================
 
+// Approved cover artwork (3x composited WebP from Figma 319:9207 / 319:10035)
+import shCoverImg from '../assets/images/secret-hitler-cover.webp';
+
 // 1. Backgrounds & tablet split oval (3x full-bleed WebP, 3x alpha oval)
 import bgCouncilTableImg from '../assets/secret-hitler/bg-council-table.webp';
 import bgWoodDeskImg from '../assets/secret-hitler/bg-wood-desk.webp';
@@ -66,6 +69,8 @@ import iconEyeOffSvg from '../assets/secret-hitler/icons/eye-off.svg';
 export type SecretHitlerRole = 'liberal' | 'fascist' | 'leader';
 export type SecretHitlerPolicy = 'liberal' | 'fascist';
 export type SecretHitlerStampKey = keyof typeof SH_STAMPS;
+
+export const SH_COVER_IMAGE = shCoverImg;
 
 export const SH_BG_IMAGES = {
   councilTableMobile: bgCouncilTableImg,

@@ -1,7 +1,6 @@
 import { PrimaryCTA } from '../components/PrimaryCTA';
 import { SECRET_HITLER_GUIDEBOOK } from '../data/games';
-import { SH_BG_IMAGES } from '../lib/secretHitlerAssets';
-import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
+import { SH_COVER_IMAGE } from '../lib/secretHitlerAssets';
 import arrowBackIcon from '../assets/icons/arrow-back-rtl.svg';
 import gamepadDarkIcon from '../assets/icons/gamepad-dark.svg';
 
@@ -17,25 +16,17 @@ export function SecretHitlerGuidebook({
   return (
     <div className="guide-shell coup-guide-shell sh-guide-shell" dir="rtl">
       <div className="guide-page coup-guide-page sh-guide-page">
-        {/* 1940s Dossier Cover Hero Banner */}
+        {/* 1940s Dossier Cover Hero Banner (Figma 319:9492) */}
         <header className="coup-guide-hero sh-guide-hero">
           <img
-            src={SH_BG_IMAGES.woodDesk}
-            alt=""
-            aria-hidden="true"
-            className="coup-guide-hero__art"
+            src={SH_COVER_IMAGE}
+            alt="غلاف لعبة هتلر السري"
+            className="sh-guide-hero__cover"
             loading="eager"
             decoding="async"
           />
-          <span className="sh-guide-hero__glow" aria-hidden="true" />
-          <div className="sh-guide-hero__emblem" aria-hidden="true">
-            <img
-              src={hubSecretHitlerIcon}
-              alt="شعار لعبة هتلر السري"
-              className="sh-guide-hero__icon"
-            />
-          </div>
-          <span className="sh-guide-hero__scrim" aria-hidden="true" />
+          <span className="sh-guide-hero__top-fade" aria-hidden="true" />
+          <span className="sh-guide-hero__bottom-fade" aria-hidden="true" />
 
           <div className="guide-topbar coup-guide-topbar">
             <button
@@ -107,9 +98,6 @@ export function SecretHitlerGuidebook({
                   <div className="coup-guide-step__copy">
                     <h3 className="coup-guide-step__title sh-guide-step__title">{step.title}</h3>
                     <p className="coup-guide-step__desc">{step.description}</p>
-                    {step.note && (
-                      <p className="coup-guide-step__note sh-guide-step__note">{step.note}</p>
-                    )}
                   </div>
                 </div>
               </div>
@@ -159,7 +147,6 @@ export function SecretHitlerGuidebook({
             <PrimaryCTA
               label="العب الآن"
               variant="default"
-              className="sh-guide-play-cta"
               leadingIcon={
                 <img
                   src={gamepadDarkIcon}

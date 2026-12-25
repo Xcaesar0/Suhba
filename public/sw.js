@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'suhbav1-';
-const CACHE_NAME = `${CACHE_PREFIX}shell-v19`;
+const CACHE_NAME = `${CACHE_PREFIX}shell-v20`;
 
 const PRECACHE_URLS = [
   '/',

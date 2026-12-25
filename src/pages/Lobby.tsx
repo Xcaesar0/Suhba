@@ -21,8 +21,7 @@ import {
   COUP_HERO_IMAGE,
   formatCoupTimeoutLabel,
 } from '../lib/coupAssets';
-import { SH_BG_IMAGES } from '../lib/secretHitlerAssets';
-import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
+import { SH_COVER_IMAGE } from '../lib/secretHitlerAssets';
 import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
@@ -457,21 +456,12 @@ export function Lobby({
                 isCoup
                   ? COUP_HERO_IMAGE
                   : isSecretHitler
-                    ? SH_BG_IMAGES.woodDesk
+                    ? SH_COVER_IMAGE
                     : spyIllustration
               }
               alt={`شخصيات لعبة ${activeGameTitle}`}
-              className="lobby-hero__art"
+              className={`lobby-hero__art ${isSecretHitler ? 'lobby-hero__art--secret-hitler' : ''}`}
             />
-            {isSecretHitler && (
-              <div className="lobby-hero__sh-emblem" aria-hidden="true">
-                <img
-                  src={hubSecretHitlerIcon}
-                  alt=""
-                  className="lobby-hero__sh-icon"
-                />
-              </div>
-            )}
             <span
               className={`lobby-hero__scrim ${isSecretHitler ? 'lobby-hero__scrim--sh' : ''}`}
               aria-hidden="true"

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { COUP_HERO_IMAGE } from '../../lib/coupAssets';
+import { SH_COVER_IMAGE } from '../../lib/secretHitlerAssets';
 import spyIllustration from '../../assets/images/spy-hero-v2.webp';
-import hubSecretHitlerIcon from '../../assets/images/hub-secret-hitler-icon.webp';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import chevronLeftLobbyIcon from '../../assets/icons/chevron-left-lobby.svg';
 
@@ -203,9 +203,9 @@ export function SwitchGameSheet({
                 }`}
               >
                 <img
-                  src={hubSecretHitlerIcon}
+                  src={SH_COVER_IMAGE}
                   alt=""
-                  className="switch-game__thumb-img switch-game__thumb-img--contain"
+                  className="switch-game__thumb-img"
                 />
               </div>
               <div className="switch-game__copy">

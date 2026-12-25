@@ -4,6 +4,7 @@ import { PlayerAvatarImg } from '../PlayerAvatarImg';
 import { formatRoomCode } from '../../lib/rooms';
 import { getGameDisplayName } from '../../lib/social';
 import { COUP_HERO_IMAGE } from '../../lib/coupAssets';
+import { SH_COVER_IMAGE } from '../../lib/secretHitlerAssets';
 import spyIllustration from '../../assets/images/spy-hero-v2.webp';
 
 export interface IncomingRoomInviteModalProps {
@@ -54,15 +55,23 @@ export function IncomingRoomInviteModal({
   const initial = (inviterName || 'ص').trim().charAt(0);
   const formattedCode = formatRoomCode(roomCode);
   const isCoup = gameId === 'coup';
+  const isSecretHitler = gameId === 'secret-hitler';
   const gameTitle = getGameDisplayName(gameId);
-  const gameArt = isCoup ? COUP_HERO_IMAGE : spyIllustration;
+  const gameArt = isCoup
+    ? COUP_HERO_IMAGE
+    : isSecretHitler
+      ? SH_COVER_IMAGE
+      : spyIllustration;
   const playersLabel =
     playerCount === 1
       ? 'لاعب واحد في الغرفة'
       : playerCount === 2
         ? 'لاعبان في الغرفة'
         : `${playerCount} لاعبين في الغرفة`;
-  const gameMeta = isCoup ? playersLabel : `${categoryName || 'عشوائي'} • ${playersLabel}`;
+  const gameMeta =
+    isCoup || isSecretHitler
+      ? playersLabel
+      : `${categoryName || 'عشوائي'} • ${playersLabel}`;
 
   return (
     <div

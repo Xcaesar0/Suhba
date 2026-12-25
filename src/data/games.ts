@@ -25,6 +25,7 @@ export interface GameCatalogItem {
   meta: string;
   category: Exclude<GameCategoryId, 'all'>;
   status: 'live' | 'coming_soon';
+  addedOrder?: number;
   icon?: string;
   guideRoute?: string;
 }
@@ -59,6 +60,7 @@ export const FEATURED_SPY_GAME: GameCatalogItem = {
   meta: '3+ لاعبين • حضوري • خداع وتخفي',
   category: 'bluff',
   status: 'live',
+  addedOrder: 1,
 };
 
 export const FEATURED_COUP_GAME: GameCatalogItem = {
@@ -68,6 +70,7 @@ export const FEATURED_COUP_GAME: GameCatalogItem = {
   meta: '2–10 لاعبين • خداع واستراتيجية',
   category: 'bluff',
   status: 'live',
+  addedOrder: 2,
   icon: coupIcon,
   guideRoute: '/games/coup',
 };
@@ -75,12 +78,22 @@ export const FEATURED_COUP_GAME: GameCatalogItem = {
 export const FEATURED_SECRET_HITLER_GAME: GameCatalogItem = {
   id: 'secret-hitler',
   title: 'هتلر السري',
-  subtitle: 'اكشف المتآمرين قبل سقوط الجمهورية',
+  subtitle: 'اكشف الفاشيين والزعيم السري',
   meta: '5–10 لاعبين • خداع واستنتاج',
   category: 'bluff',
   status: 'live',
+  addedOrder: 3,
   guideRoute: '/games/secret-hitler',
 };
+
+export function getLatestAddedGameId(
+  games: readonly Pick<GameCatalogItem, 'id' | 'addedOrder' | 'status'>[] = ALL_GAMES,
+): string {
+  const live = games.filter((g) => g.status === 'live');
+  if (live.length === 0) return games[0]?.id ?? 'spy';
+  const sorted = [...live].sort((a, b) => (b.addedOrder ?? 0) - (a.addedOrder ?? 0));
+  return sorted[0].id;
+}
 
 export const UPCOMING_GAMES: GameCatalogItem[] = [
   {
@@ -249,35 +262,34 @@ export const SECRET_HITLER_GUIDEBOOK = {
   headerTitle: 'قواعد هتلر السري',
   playerRange: '5–10',
   playerRangeLabel: 'لاعبين',
-  metaTail: 'خداع واستنتاج • جلسة سرّية',
-  objectiveTitle: 'اكشف المتآمرين قبل إقرار 6 قوانين فاشية أو صعود الزعيم السري.',
+  metaTail: 'خداع واستنتاج • بدون مؤقت',
+  objectiveTitle: 'مرّر 5 قوانين ليبرالية أو اكشف الزعيم السري',
   objectiveBody:
-    'ينقسم اللاعبون سراً إلى فريق الليبراليين (الأغلبية) وفريق الفاشيين مع الزعيم السري.',
+    'أو ساعد الفاشيين على السيطرة بتمرير 6 قوانين فاشية أو تعيين الزعيم مستشاراً.',
   steps: [
     {
-      numeral: '1',
-      title: 'كشف الدور السري',
+      numeral: '١',
+      title: 'الأدوار السرية',
       description:
-        'يفتح كل لاعب ظرفه السري لمعرفة فريقه. الفاشيون يعرفون بعضهم والزعيم السري، بينما الليبراليون والزعيم السري (في 7–10 لاعبين) لا يعرفون أحداً.',
+        'يتوزع اللاعبون إلى ليبراليين (أغلبية) وفاشيين وزعيم سري واحد.',
     },
     {
-      numeral: '2',
-      title: 'ترشيح الحكومة والتصويت',
+      numeral: '٢',
+      title: 'انتخاب الحكومة',
       description:
-        'يرشّح الرئيس مستشاراً، ثم يصوّت الجميع سراً بـ «نعم، موافق» أو «لا، أرفض» قبل كشف النتائج معاً.',
+        'يرشّح الرئيس مستشاراً ويصوّت الجميع بـ «نعم، موافق» أو «لا، أرفض».',
     },
     {
-      numeral: '3',
+      numeral: '٣',
       title: 'الجلسة التشريعية',
       description:
-        'عند اعتماد الحكومة يسحب الرئيس 3 قوانين ويستبعد واحداً، ثم يمرّر 2 للمستشار ليختار قانوناً واحداً ويُقرّ.',
+        'يسحب الرئيس 3 أوراق ويستبعد 1، ثم يقرّ المستشار 1 من 2 (مع حق النقض عند 5 قوانين فاشية).',
     },
     {
-      numeral: '4',
-      title: 'الصلاحيات التنفيذية والفوز',
+      numeral: '٤',
+      title: 'الصلاحيات والنهاية',
       description:
-        'بعض القوانين الفاشية تمنح الرئيس صلاحيات كالتحقيق أو الإقصاء. يفوز الليبراليون بإقرار 5 قوانين ليبرالية أو إقصاء الزعيم السري، ويفوز الفاشيون بـ 6 قوانين فاشية أو انتخابه مستشاراً بعد القانون الـ 3.',
-      note: 'ثلاث حكومات مرفوضة متتالية تُشعل حالة الفوضى.',
+        'تمنح القوانين الفاشية صلاحيات للرئيس (تحقيق، كشف، انتخاب استثنائي، إعدام) حتى يحسم أحد الفريقين الجولة.',
     },
   ] satisfies GuidebookStep[],
   rolesTitle: 'الأدوار الثلاثة',
@@ -285,19 +297,19 @@ export const SECRET_HITLER_GUIDEBOOK = {
     {
       name: 'ليبرالي',
       team: 'liberal',
-      description: 'الأغلبية الصادقة — اكشف الفاشيين وأقرّ 5 قوانين ليبرالية أو أقصِ الزعيم السري.',
+      description: 'الأغلبية — لا يعرفون هوية الآخرين ويفوزون بـ 5 قوانين ليبرالية',
     },
     {
       name: 'فاشي',
       team: 'fascist',
-      description: 'يعرف حلفاءه والزعيم السري — ظلّل المجلس لتمرير 6 قوانين فاشية أو إيصال الزعيم للمستشارية.',
+      description: 'يعرف رفاقه والزعيم السري ويمرّر 6 قوانين فاشية',
     },
     {
       name: 'الزعيم السري',
       team: 'leader',
-      description: 'احمِ هويتك وتظاهر بالحياد — إذا انتُخبت مستشاراً بعد القانون الفاشي الـ 3 يفوز فريقك فوراً.',
+      description: 'يظهر كمجهول للفاشيين الكبار؛ فوزه بـ 3 قوانين فاشية ثم المستشارية',
     },
   ] satisfies SecretHitlerGuideRole[],
   proTip:
-    'تنبيه الفوضى: عند رفض 3 حكومات متتالية (3/3)، يُسحب القانون الأعلى من الكومة ويُقرّ عشوائياً فوراً!',
+    'تلميح: الفشل المتكرر 3 مرات في التصويت يمرّر قانوناً عشوائياً تلقائياً!',
 };

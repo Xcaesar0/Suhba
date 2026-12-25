@@ -10749,19 +10749,43 @@ a:focus:not(:focus-visible),
 }
 
 .games-hub-card__icon-box--secret-hitler {
-  width: 112px;
-  height: 108px;
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.52);
+}
+
+.games-hub-card__icon-box--secret-hitler::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(229, 184, 107, 0.58) 0%,
+    rgba(168, 71, 51, 0.28) 60%,
+    rgba(115, 56, 31, 0.14) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .games-hub-card__icon-img--secret-hitler {
   position: relative;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  object-fit: cover;
+  object-position: center;
 }
 
 .games-hub-card--secret-hitler .games-hub-card__title {
@@ -10796,47 +10820,39 @@ a:focus:not(:focus-visible),
   }
 
   .games-hub-card__icon-box--secret-hitler {
-    width: 98px;
-    height: 94px;
+    width: 88px;
+    height: 88px;
     margin-top: 6px;
   }
 }
 
-/* --- Home Carousel 3rd Slide (Secret Hitler) --- */
+/* --- Home Carousel 3rd Slide (Secret Hitler — Figma 319:9207) --- */
 .game-card--secret-hitler {
-  background: linear-gradient(
-    250.45deg,
-    #241914 12.38%,
-    #140d0a 38.71%,
-    #0a0706 66.56%,
-    #1c120d 87.62%
-  );
+  background: linear-gradient(180deg, #1f120d 0%, #140a08 60%, #0d0505 100%);
+  box-shadow: 0 16px 36px -6px rgba(184, 87, 41, 0.26);
 }
 
 .game-card--secret-hitler::before {
   background: linear-gradient(
-    135deg,
-    rgba(240, 215, 156, 0.62) 0%,
-    rgba(168, 72, 58, 0.36) 42%,
-    rgba(122, 89, 37, 0.32) 78%,
-    rgba(240, 215, 156, 0.38) 100%
+    180deg,
+    rgba(229, 184, 107, 0.72) 0%,
+    rgba(168, 71, 51, 0.35) 45%,
+    rgba(115, 56, 31, 0.1) 100%
   );
 }
 
 .game-card__stage--secret-hitler {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px 24px 36px;
+  position: relative;
+  display: block;
+  padding: 0;
+  background: linear-gradient(180deg, #240f0a 0%, #170a08 55%, #0a0504 100%);
 }
 
 .game-card__stage--secret-hitler::after {
   background: linear-gradient(
     180deg,
-    rgba(240, 215, 156, 0.06) 0%,
-    rgba(191, 91, 74, 0.16) 55%,
-    rgba(224, 188, 115, 0.36) 92%,
-    rgba(166, 124, 56, 0.28) 100%
+    rgba(229, 184, 107, 0.45) 0%,
+    rgba(168, 71, 51, 0.12) 100%
   );
 }
 
@@ -10844,12 +10860,65 @@ a:focus:not(:focus-visible),
   position: relative;
   inset: auto;
   transform: none;
-  margin: 0 auto;
-  width: 68%;
-  max-width: 204px;
-  height: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.72));
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.game-card__new-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(18, 12, 9, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f3e0b5;
+  font-family: 'Alexandria', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+.game-card__new-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(229, 184, 107, 0.68) 0%,
+    rgba(168, 71, 51, 0.24) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.game-card--secret-hitler .game-card__footer {
+  gap: 10px;
+}
+
+.game-card--secret-hitler .game-card__subtitle {
+  color: #d9c29e;
+  font-size: clamp(9.5px, 2.8vw, 11px);
+  line-height: 1.35;
 }
 
 .game-card--secret-hitler .game-card__guide-btn {
@@ -10857,105 +10926,95 @@ a:focus:not(:focus-visible),
   background-origin: border-box;
   background-clip: padding-box, border-box;
   background-image:
+    linear-gradient(180deg, #47291c 0%, #1f0f0a 100%),
     linear-gradient(
       180deg,
-      rgba(68, 30, 22, 0.96) 0%,
-      rgba(36, 18, 14, 0.96) 55%,
-      rgba(16, 10, 8, 0.98) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(240, 215, 156, 0.56) 0%,
-      rgba(199, 154, 75, 0.32) 55%,
-      rgba(92, 42, 33, 0.78) 100%
+      rgba(229, 184, 107, 0.65) 0%,
+      rgba(168, 71, 51, 0.2) 100%
     );
   box-shadow:
-    0px 2px 5px 0px rgba(224, 188, 115, 0.2),
-    0px 5px 12px 0px rgba(0, 0, 0, 0.68),
-    0px 2.5px 0px 0px rgba(16, 9, 6, 0.95),
+    0px 2px 5px -1px rgba(233, 194, 122, 0.17),
+    0px 5px 12px -1px rgba(0, 0, 0, 0.68),
+    0px 2.5px 0px 0px rgba(10, 7, 22, 0.95),
     inset 0px -1.5px 2px 0px rgba(0, 0, 0, 0.55),
-    inset 0px 0px 8px 0px rgba(199, 154, 75, 0.22),
-    inset 0px 1px 1px 0px rgba(240, 215, 156, 0.36);
+    inset 0px 0px 8px 0px rgba(201, 152, 76, 0.22),
+    inset 0px 1px 1px 0px rgba(255, 227, 166, 0.35);
 }
 
-/* --- Secret Hitler Guidebook (/games/secret-hitler) --- */
+/* --- Secret Hitler Guidebook (/games/secret-hitler — Figma 319:9491) --- */
 .sh-guide-shell {
   background-color: #000000;
 }
 
 .sh-guide-hero {
+  height: 276px;
   overflow: hidden;
-  background-color: #0b0806;
+  background: linear-gradient(180deg, #472417 0%, #290f0a 55%, #000000 100%);
 }
 
-.sh-guide-hero__glow {
+.sh-guide-hero__cover {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 36%;
   z-index: 0;
-  background: radial-gradient(
-    ellipse 70% 56% at 50% 42%,
-    rgba(168, 72, 58, 0.34) 0%,
-    rgba(168, 72, 58, 0) 72%
-  );
   pointer-events: none;
 }
 
-.sh-guide-hero__emblem {
+.sh-guide-hero__top-fade {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100px;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-top: 20px;
-  padding-bottom: 42px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0) 100%);
   pointer-events: none;
 }
 
-.sh-guide-hero__icon {
-  height: 68%;
-  max-height: 188px;
-  width: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.72));
-}
-
-.sh-guide-hero__scrim {
+.sh-guide-hero__bottom-fade {
   position: absolute;
-  inset: 0;
-  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 140px;
+  z-index: 1;
   background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0.14) 36%,
-    rgba(12, 8, 6, 0.72) 76%,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.85) 72%,
     #000000 100%
   );
   pointer-events: none;
 }
 
 .sh-guide-hero__title {
-  color: #f0e3c0;
+  color: #ffffff;
+}
+
+.sh-guide-hero .coup-guide-hero__meta {
+  color: #6ee7b7;
 }
 
 .sh-guide-objective__bar {
   width: 3px;
-  border-radius: 99px;
-  background: linear-gradient(180deg, #e0bc73 0%, #8b382c 100%);
+  border-radius: 2px;
+  background: #10b981;
   flex-shrink: 0;
 }
 
 .sh-guide-objective__title {
-  color: #f0e3c0;
+  color: #6ee7b7;
+}
+
+.sh-guide-objective .coup-guide-objective__body {
+  color: #a6aba8;
 }
 
 .sh-guide-divider {
-  background: linear-gradient(
-    90deg,
-    rgba(224, 188, 115, 0) 0%,
-    rgba(224, 188, 115, 0.24) 50%,
-    rgba(224, 188, 115, 0) 100%
-  );
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .sh-guide-timeline__line {
@@ -10964,38 +11023,21 @@ a:focus:not(:focus-visible),
   bottom: 20px;
   right: 13px;
   width: 1.5px;
-  background: linear-gradient(
-    180deg,
-    rgba(224, 188, 115, 0.45) 0%,
-    rgba(139, 56, 44, 0.35) 100%
-  );
+  background: #10b981;
   pointer-events: none;
 }
 
 .sh-guide-step__badge {
-  background: linear-gradient(180deg, #ebd9a8 0%, #b98a3f 100%);
-  color: #1f1408;
-  box-shadow: 0 2px 10px rgba(224, 188, 115, 0.32);
-}
-
-.sh-guide-step__title {
-  color: #f0e3c0;
-}
-
-.sh-guide-step__note {
-  color: #e09a89;
-}
-
-.sh-guide-roles__title {
-  color: #f0d79c;
-}
-
-.sh-guide-role-list {
-  background: linear-gradient(180deg, rgba(28, 20, 15, 0.92) 0%, rgba(14, 10, 8, 0.96) 100%);
   position: relative;
+  background: linear-gradient(180deg, #1d7c5e 0%, #094331 100%);
+  color: #ecfdf5;
+  box-shadow:
+    inset 0 1px 0.75px rgba(209, 250, 229, 0.42),
+    0 2px 0 #032017,
+    0 3px 5px -1px rgba(16, 185, 129, 0.24);
 }
 
-.sh-guide-role-list::before {
+.sh-guide-step__badge::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -11003,62 +11045,75 @@ a:focus:not(:focus-visible),
   border-radius: inherit;
   background: linear-gradient(
     180deg,
-    rgba(224, 188, 115, 0.38) 0%,
-    rgba(139, 56, 44, 0.16) 100%
+    rgba(134, 245, 207, 0.65) 0%,
+    rgba(6, 78, 59, 0.8) 100%
   );
-  pointer-events: none;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
+  pointer-events: none;
+}
+
+.sh-guide-step__title {
+  color: #f5f5f5;
+}
+
+.sh-guide-step__note {
+  color: #7d848d;
+}
+
+.sh-guide-roles__title {
+  color: #f5f5f5;
+}
+
+.sh-guide-role-list {
+  background: transparent;
+  position: relative;
+}
+
+.sh-guide-role-list::before {
+  display: none;
 }
 
 .sh-guide-role-dot {
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   flex-shrink: 0;
+  background: #10b981;
 }
 
-.sh-guide-role-dot--liberal {
-  background: #4f8f7b;
-  box-shadow: 0 0 8px rgba(79, 143, 123, 0.6);
-}
-
-.sh-guide-role-dot--fascist {
-  background: #bf5b4a;
-  box-shadow: 0 0 8px rgba(191, 91, 74, 0.6);
-}
-
+.sh-guide-role-dot--liberal,
+.sh-guide-role-dot--fascist,
 .sh-guide-role-dot--leader {
-  background: #e0bc73;
-  box-shadow: 0 0 8px rgba(224, 188, 115, 0.65);
+  background: #10b981;
+  box-shadow: none;
 }
 
 .sh-guide-tip {
-  background: rgba(58, 25, 20, 0.42);
+  background: transparent;
 }
 
 .sh-guide-tip__bar {
   width: 3px;
   border-radius: 99px;
-  background: linear-gradient(180deg, #bf5b4a 0%, #e0bc73 100%);
+  background: #10b981;
   flex-shrink: 0;
 }
 
 .sh-guide-tip__text {
-  color: #f0e3c0;
+  color: #6ee7b7;
 }
 
-.sh-guide-play-cta.suhba-cta--default {
-  background: linear-gradient(180deg, #ebd9a8 0%, #cdaa63 50%, #a98240 100%);
-  color: #211608;
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 248, 224, 0.6),
-    inset 0 -2.5px 3px rgba(90, 63, 24, 0.45),
-    0 3px 0 #5e431c,
-    0 8px 16px rgba(0, 0, 0, 0.65);
+.sh-guide-footer {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.9) 28%,
+    #000000 100%
+  );
 }
 
 /* --- SwitchGameSheet Secret Hitler Row --- */
@@ -11080,8 +11135,9 @@ a:focus:not(:focus-visible),
 }
 
 .switch-game__thumb--sh {
-  background: radial-gradient(circle at 50% 40%, #4b241b 0%, #160e0b 100%);
-  padding: 4px;
+  background: linear-gradient(180deg, #240f0a 0%, #170a08 55%, #0a0504 100%);
+  padding: 0;
+  overflow: hidden;
 }
 
 .switch-game__thumb-img--contain {
@@ -11128,26 +11184,9 @@ a:focus:not(:focus-visible),
   );
 }
 
-.lobby-hero__sh-emblem {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding-top: 10px;
-  padding-bottom: 46px;
-  padding-inline: 18px;
-  pointer-events: none;
-}
-
-.lobby-hero__sh-icon {
-  height: 100%;
-  max-height: 108px;
-  width: auto;
-  object-fit: contain;
-  margin-inline-start: auto;
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.65));
+.lobby-hero__art--secret-hitler {
+  object-fit: cover;
+  object-position: center 22%;
 }
 
 .lobby-hero__scrim--sh {

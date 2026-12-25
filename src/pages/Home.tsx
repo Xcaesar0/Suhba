@@ -10,10 +10,15 @@ import bookOpenGoldIcon from '../assets/icons/book-open-gold.svg';
 import arrowLeftIcon from '../assets/icons/arrow-left-submit.svg';
 import qrIcon from '../assets/icons/qr.svg';
 import plusIcon from '../assets/icons/plus.svg';
+import {
+  FEATURED_COUP_GAME,
+  FEATURED_SECRET_HITLER_GAME,
+  FEATURED_SPY_GAME,
+  getLatestAddedGameId,
+} from '../data/games';
 import spyIllustration from '../assets/images/spy-hero-v2.webp';
-import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
 import { COUP_HERO_IMAGE } from '../lib/coupAssets';
-import { SH_BG_IMAGES } from '../lib/secretHitlerAssets';
+import { SH_COVER_IMAGE } from '../lib/secretHitlerAssets';
 import footerAmbientGlow from '../assets/images/footer-ambient-glow.svg';
 import footerSheen from '../assets/images/footer-sheen.svg';
 import coupFooterAmbientGlow from '../assets/images/coup-footer-ambient-glow.svg';
@@ -51,34 +56,55 @@ interface GameSlide {
   imageAlt?: string;
   guideLabel?: string;
   comingSoon?: boolean;
+  addedOrder?: number;
 }
 
 const GAMES: GameSlide[] = [
   {
-    id: 'spy',
-    title: 'الجاسوس',
+    id: FEATURED_SPY_GAME.id,
+    title: FEATURED_SPY_GAME.title,
     subtitle: 'اكتشف من الجاسوس بينكم',
     image: spyIllustration,
     imageAlt: 'شخصيات لعبة الجاسوس',
     guideLabel: 'دليل لعبة الجاسوس',
+    addedOrder: FEATURED_SPY_GAME.addedOrder,
   },
   {
-    id: 'coup',
-    title: 'الانقلاب',
+    id: FEATURED_COUP_GAME.id,
+    title: FEATURED_COUP_GAME.title,
     subtitle: 'اخدع منافسيك',
     image: COUP_HERO_IMAGE,
     imageAlt: 'شخصيات لعبة الانقلاب',
     guideLabel: 'دليل لعبة الانقلاب',
+    addedOrder: FEATURED_COUP_GAME.addedOrder,
   },
   {
-    id: 'secret-hitler',
-    title: 'هتلر السري',
-    subtitle: 'اكشف المتآمرين قبل سقوط الجمهورية',
-    image: hubSecretHitlerIcon,
-    imageAlt: 'ملف لعبة هتلر السري',
+    id: FEATURED_SECRET_HITLER_GAME.id,
+    title: FEATURED_SECRET_HITLER_GAME.title,
+    subtitle: FEATURED_SECRET_HITLER_GAME.subtitle,
+    image: SH_COVER_IMAGE,
+    imageAlt: 'غلاف لعبة هتلر السري',
     guideLabel: 'دليل لعبة هتلر السري',
+    addedOrder: FEATURED_SECRET_HITLER_GAME.addedOrder,
   },
 ];
+
+const LATEST_GAME_ID = getLatestAddedGameId([
+  FEATURED_SPY_GAME,
+  FEATURED_COUP_GAME,
+  FEATURED_SECRET_HITLER_GAME,
+]);
+const REAL_GAME_COUNT = GAMES.length;
+const INITIAL_REAL_INDEX = Math.max(
+  0,
+  GAMES.findIndex((g) => g.id === LATEST_GAME_ID),
+);
+const VIRTUAL_GAMES = [
+  ...GAMES.map((game) => ({ game, copy: 0 })),
+  ...GAMES.map((game) => ({ game, copy: 1 })),
+  ...GAMES.map((game) => ({ game, copy: 2 })),
+];
+const INITIAL_VIRTUAL_INDEX = REAL_GAME_COUNT + INITIAL_REAL_INDEX;
 
 export function Home({
   username = 'زائر',
@@ -99,14 +125,19 @@ export function Home({
 }: HomeProps) {
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const previewNotifications = notifications.slice(0, 5);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeVirtualIndex, setActiveVirtualIndex] = useState(INITIAL_VIRTUAL_INDEX);
   const [roomCode, setRoomCode] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLDivElement | null>(null);
   const sliderRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const activeIndexRef = useRef(activeIndex);
-  activeIndexRef.current = activeIndex;
+  const activeVirtualRef = useRef(activeVirtualIndex);
+  const settleTimerRef = useRef<number | null>(null);
+  const isNormalizingRef = useRef(false);
+  activeVirtualRef.current = activeVirtualIndex;
+
+  const activeIndex =
+    ((activeVirtualIndex % REAL_GAME_COUNT) + REAL_GAME_COUNT) % REAL_GAME_COUNT;
 
   useEffect(() => {
     if (!notificationsOpen) return;
@@ -133,23 +164,27 @@ export function Home({
   const isComingSoonSelected = false;
   const isCodeComplete = roomCode.length === 6;
 
+  const centerVirtualSlide = (vIdx: number) => {
+    const slider = sliderRef.current;
+    const card = cardRefs.current[vIdx];
+    if (!slider || !card) return;
+    const targetOffset =
+      card.offsetLeft - (slider.clientWidth - card.offsetWidth) / 2;
+    const prevSnap = slider.style.scrollSnapType;
+    slider.style.scrollSnapType = 'none';
+    slider.scrollLeft = targetOffset;
+    requestAnimationFrame(() => {
+      if (sliderRef.current) {
+        sliderRef.current.style.scrollSnapType = prevSnap;
+      }
+      isNormalizingRef.current = false;
+    });
+  };
+
   // Keep the active card dead-center on mount and across viewport resizes
   useEffect(() => {
     const center = () => {
-      const slider = sliderRef.current;
-      const card = cardRefs.current[activeIndexRef.current];
-      if (!slider || !card) return;
-
-      const targetOffset =
-        card.offsetLeft - (slider.clientWidth - card.offsetWidth) / 2;
-      const prevSnap = slider.style.scrollSnapType;
-      slider.style.scrollSnapType = 'none';
-      slider.scrollLeft = targetOffset;
-      requestAnimationFrame(() => {
-        if (sliderRef.current) {
-          sliderRef.current.style.scrollSnapType = prevSnap;
-        }
-      });
+      centerVirtualSlide(activeVirtualRef.current);
     };
 
     const rafId = requestAnimationFrame(center);
@@ -157,14 +192,29 @@ export function Home({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', center);
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+      }
     };
   }, []);
 
+  const normalizeVirtualLoop = () => {
+    const vIdx = activeVirtualRef.current;
+    if (vIdx >= REAL_GAME_COUNT && vIdx < REAL_GAME_COUNT * 2) return;
+    const realIdx = ((vIdx % REAL_GAME_COUNT) + REAL_GAME_COUNT) % REAL_GAME_COUNT;
+    const targetVirtual = REAL_GAME_COUNT + realIdx;
+    isNormalizingRef.current = true;
+    activeVirtualRef.current = targetVirtual;
+    setActiveVirtualIndex(targetVirtual);
+    centerVirtualSlide(targetVirtual);
+  };
+
   const handleSliderScroll = () => {
+    if (isNormalizingRef.current) return;
     const slider = sliderRef.current;
     if (!slider) return;
     const sliderCenter = slider.scrollLeft + slider.clientWidth / 2;
-    let closestIdx = activeIndex;
+    let closestIdx = activeVirtualRef.current;
     let closestDist = Number.POSITIVE_INFINITY;
 
     cardRefs.current.forEach((card, idx) => {
@@ -177,19 +227,33 @@ export function Home({
       }
     });
 
-    if (closestIdx !== activeIndex) {
-      setActiveIndex(closestIdx);
+    if (closestIdx !== activeVirtualRef.current) {
+      activeVirtualRef.current = closestIdx;
+      setActiveVirtualIndex(closestIdx);
     }
+
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+    }
+    settleTimerRef.current = window.setTimeout(() => {
+      settleTimerRef.current = null;
+      normalizeVirtualLoop();
+    }, 140);
   };
 
-  const scrollToSlide = (idx: number) => {
+  const scrollToVirtualSlide = (vIdx: number) => {
     const slider = sliderRef.current;
-    const card = cardRefs.current[idx];
+    const card = cardRefs.current[vIdx];
     if (!slider || !card) return;
     const targetOffset =
       card.offsetLeft - (slider.clientWidth - card.offsetWidth) / 2;
     slider.scrollTo({ left: targetOffset, behavior: 'smooth' });
-    setActiveIndex(idx);
+    activeVirtualRef.current = vIdx;
+    setActiveVirtualIndex(vIdx);
+  };
+
+  const scrollToSlide = (realIdx: number) => {
+    scrollToVirtualSlide(REAL_GAME_COUNT + realIdx);
   };
 
   const handleCodeChange = (raw: string) => {
@@ -424,21 +488,23 @@ export function Home({
               onScroll={handleSliderScroll}
             >
               <div className="home-slider__spacer" aria-hidden="true" />
-              {GAMES.map((game, idx) => {
-                const isActive = idx === activeIndex;
+              {VIRTUAL_GAMES.map(({ game, copy }, vIdx) => {
+                const isActive = vIdx === activeVirtualIndex;
                 const isCoupCard = game.id === 'coup';
                 const isShCard = game.id === 'secret-hitler';
+                const isLatest = game.id === LATEST_GAME_ID;
                 const useGoldBook = isCoupCard || isShCard;
                 return (
                   <div
-                    key={game.id}
+                    key={`${copy}-${game.id}`}
                     ref={(el) => {
-                      cardRefs.current[idx] = el;
+                      cardRefs.current[vIdx] = el;
                     }}
                     className={`game-card game-card--featured ${isCoupCard ? 'game-card--coup' : ''} ${isShCard ? 'game-card--secret-hitler' : ''} ${isActive ? 'game-card--active' : 'game-card--inactive'}`}
                     dir="rtl"
+                    aria-hidden={copy !== 1 && !isActive ? true : undefined}
                     onClick={() => {
-                      if (!isActive) scrollToSlide(idx);
+                      if (!isActive) scrollToVirtualSlide(vIdx);
                     }}
                   >
                     <img
@@ -456,22 +522,16 @@ export function Home({
 
                     <div
                       className={`game-card__stage ${isShCard ? 'game-card__stage--secret-hitler' : ''}`}
-                      style={
-                        isShCard
-                          ? {
-                              backgroundImage: `radial-gradient(ellipse 75% 58% at 50% 42%, rgba(168, 72, 58, 0.28) 0%, rgba(168, 72, 58, 0) 72%), url(${SH_BG_IMAGES.woodDesk})`,
-                              backgroundSize: 'cover',
-                              backgroundPosition: 'center',
-                            }
-                          : undefined
-                      }
                     >
+                      {isLatest && (
+                        <span className="game-card__new-badge">أُضيفت حديثاً</span>
+                      )}
                       <img
                         src={game.image ?? spyIllustration}
                         alt={game.imageAlt ?? `شخصيات لعبة ${game.title}`}
                         className={`game-card__illustration ${isShCard ? 'game-card__illustration--secret-hitler' : ''}`}
                         style={
-                          isCoupCard
+                          isCoupCard || isShCard
                             ? { objectFit: 'cover', width: '100%', height: '100%' }
                             : undefined
                         }
@@ -488,7 +548,7 @@ export function Home({
                             </>
                           ) : isShCard ? (
                             <>
-                              <span dir="ltr">5–10</span> لاعبين • خداع واستنتاج
+                              {game.subtitle} • <span dir="ltr">5–10</span> لاعبين
                             </>
                           ) : (
                             game.subtitle
@@ -499,6 +559,7 @@ export function Home({
                       <button
                         type="button"
                         className="game-card__guide-btn"
+                        tabIndex={copy === 1 || isActive ? 0 : -1}
                         aria-label={game.guideLabel ?? `دليل لعبة ${game.title}`}
                         onClick={() => onOpenGuide?.(game.id)}
                       >
