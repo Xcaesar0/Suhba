@@ -471,6 +471,24 @@ export function SecretHitlerLiveRoute({
     return null;
   }, [isHost, state, presenceSynced, currentUserId, onlineUserIds]);
 
+  const effectivePrivateState = useMemo<ShPrivateState | null>(() => {
+    if (!state) return privateState;
+    if (privateState?.myVote !== null && privateState?.myVote !== undefined) {
+      return privateState;
+    }
+    if (optimisticVote && optimisticVote.version === state.state_version) {
+      return {
+        role: privateState?.role ?? null,
+        knownAllies: privateState?.knownAllies ?? [],
+        legislativeHand: privateState?.legislativeHand ?? null,
+        peekedCards: privateState?.peekedCards ?? null,
+        investigationResult: privateState?.investigationResult ?? null,
+        myVote: optimisticVote.vote === 'yes',
+      };
+    }
+    return privateState;
+  }, [state, privateState, optimisticVote]);
+
   const sideMenuNode = menuOpen ? (
     <InGameSideMenu
       role={isHost ? 'host' : 'player'}
@@ -594,24 +612,6 @@ export function SecretHitlerLiveRoute({
     isPresident &&
     Array.isArray(privateState?.peekedCards) &&
     privateState.peekedCards.length > 0;
-
-  const effectivePrivateState = useMemo<ShPrivateState | null>(() => {
-    if (!state) return privateState;
-    if (privateState?.myVote !== null && privateState?.myVote !== undefined) {
-      return privateState;
-    }
-    if (optimisticVote && optimisticVote.version === state.state_version) {
-      return {
-        role: privateState?.role ?? null,
-        knownAllies: privateState?.knownAllies ?? [],
-        legislativeHand: privateState?.legislativeHand ?? null,
-        peekedCards: privateState?.peekedCards ?? null,
-        investigationResult: privateState?.investigationResult ?? null,
-        myVote: optimisticVote.vote === 'yes',
-      };
-    }
-    return privateState;
-  }, [state, privateState, optimisticVote]);
 
   let activeScreen: React.ReactNode;
 
