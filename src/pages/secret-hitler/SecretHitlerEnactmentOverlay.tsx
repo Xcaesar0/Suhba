@@ -1,6 +1,10 @@
 import type { CSSProperties } from 'react';
 import { SecretHitlerStamp } from '../../components/secret-hitler';
-import { SH_MEDALLIONS } from '../../lib/secretHitlerAssets';
+import {
+  SH_ICONS,
+  SH_MEDALLIONS,
+  SH_POLICY_CARDS,
+} from '../../lib/secretHitlerAssets';
 import type { ShPolicy } from '../../lib/secretHitlerGame';
 
 export interface SecretHitlerEnactmentOverlayProps {
@@ -19,21 +23,25 @@ export interface SecretHitlerEnactmentOverlayProps {
   onContinue?: () => void;
 }
 
+type PowerIconKey = 'eye' | 'vote' | 'cross';
+
 function getTriggeredPowerCopy(
   playerCount: number,
   fascistCount: number,
-): { title: string; desc: string } | null {
+): { title: string; desc: string; icon: PowerIconKey } | null {
   if (playerCount <= 6) {
     if (fascistCount === 3) {
       return {
         title: 'صلاحية الرئيس مفعّلة',
         desc: 'كشف أول 3 أوراق من كومة السحب',
+        icon: 'eye',
       };
     }
     if (fascistCount === 4 || fascistCount === 5) {
       return {
         title: 'صلاحية الرئيس مفعّلة',
         desc: 'إعدام أحد اللاعبين وإقصاؤه من المجلس',
+        icon: 'cross',
       };
     }
     return null;
@@ -44,18 +52,21 @@ function getTriggeredPowerCopy(
       return {
         title: 'صلاحية الرئيس مفعّلة',
         desc: 'التحقيق السري في ولاء أحد اللاعبين',
+        icon: 'eye',
       };
     }
     if (fascistCount === 3) {
       return {
         title: 'صلاحية الرئيس مفعّلة',
         desc: 'انتخاب استثنائي لاختيار الرئيس التالي',
+        icon: 'vote',
       };
     }
     if (fascistCount === 4 || fascistCount === 5) {
       return {
         title: 'صلاحية الرئيس مفعّلة',
         desc: 'إعدام أحد اللاعبين وإقصاؤه من المجلس',
+        icon: 'cross',
       };
     }
     return null;
@@ -65,21 +76,36 @@ function getTriggeredPowerCopy(
     return {
       title: 'صلاحية الرئيس مفعّلة',
       desc: 'التحقيق السري في ولاء أحد اللاعبين',
+      icon: 'eye',
     };
   }
   if (fascistCount === 3) {
     return {
       title: 'صلاحية الرئيس مفعّلة',
       desc: 'انتخاب استثنائي لاختيار الرئيس التالي',
+      icon: 'vote',
     };
   }
   if (fascistCount === 4 || fascistCount === 5) {
     return {
       title: 'صلاحية الرئيس مفعّلة',
       desc: 'إعدام أحد اللاعبين وإقصاؤه من المجلس',
+      icon: 'cross',
     };
   }
   return null;
+}
+
+function getMiniFascistSlotIcon(
+  playerCount: number,
+  slotIndex: number,
+): 'crown' | 'cross' | 'vote' | 'eye' | 'num' {
+  if (slotIndex === 5) return 'crown';
+  if (slotIndex === 3 || slotIndex === 4) return 'cross';
+  if (slotIndex === 2) return playerCount <= 6 ? 'eye' : 'vote';
+  if (slotIndex === 1) return playerCount >= 7 ? 'eye' : 'num';
+  if (slotIndex === 0) return playerCount >= 9 ? 'eye' : 'num';
+  return 'num';
 }
 
 export function SecretHitlerEnactmentOverlay({
@@ -101,23 +127,22 @@ export function SecretHitlerEnactmentOverlay({
   const isFascist = mode === 'fascist';
   const isChaos = mode === 'chaos';
 
+  const safeLib = Math.max(0, Math.min(5, liberalCount));
+  const safeFas = Math.max(0, Math.min(6, fascistCount));
+
   const stampKey = isChaos
     ? 'chaos'
     : isLiberal
       ? 'decreeLiberal'
       : 'decreeFascist';
-  const medallionSrc = isChaos
-    ? SH_MEDALLIONS.randomDraw
-    : isLiberal
-      ? SH_MEDALLIONS.eagle
-      : SH_MEDALLIONS.skull;
+  const stampWidth = isLiberal ? 168 : isFascist ? 148 : 144;
 
   const powerCopy = isFascist
-    ? getTriggeredPowerCopy(playerCount, fascistCount)
+    ? getTriggeredPowerCopy(playerCount, safeFas)
     : null;
 
-  const remainingLiberal = Math.max(0, 5 - liberalCount);
-  const displaySec = secondsLeft ?? 4;
+  const remainingLiberal = Math.max(0, 5 - safeLib);
+  const displaySec = secondsLeft ?? 3;
 
   const countdownLabel = isChaos
     ? `العودة إلى الطاولة بعد ${displaySec} ث`
@@ -143,104 +168,304 @@ export function SecretHitlerEnactmentOverlay({
               : 'تم إقرار سياسة فاشية'
         }
       >
-        <div className="sh-ballot sh-rim">
-          <div className="sh-ballot__inner-frame sh-rim">
+        <div className="sh-ballot sh-enact-card sh-rim">
+          <div className="sh-ballot__inner-frame sh-enact-frame sh-rim">
+            <div className="sh-enact-ink-hairline sh-rim" aria-hidden="true" />
+
             <SecretHitlerStamp
               key={`enact-${mode}-${animationKey}`}
               stamp={stampKey}
               angle={-4}
               startAngle={-8}
-              opacity={0.88}
+              opacity={0.9}
               slam
-              width={isChaos ? 170 : 196}
+              width={stampWidth}
+              className="sh-enact-stamp"
             />
 
-            <img
-              src={medallionSrc}
-              alt=""
-              aria-hidden="true"
-              className="sh-medallion-hero"
-              draggable={false}
-            />
-
-            {isChaos ? (
+            {isLiberal && (
               <>
-                <span className="sh-ballot__kicker">مؤشر الفشل وصل إلى 3/3</span>
-                <h2 className="sh-ballot__title">إقرار قانون عشوائي</h2>
-                <p className="sh-ballot__subtitle">
-                  سُحبت الورقة العليا تلقائياً من الكومة بعد فشل 3 انتخابات متتالية
-                </p>
-                <span
-                  className={`sh-dossier-pill ${
-                    enactedPolicy === 'liberal'
-                      ? 'sh-dossier-pill--liberal'
-                      : 'sh-dossier-pill--fascist'
-                  }`.trim()}
-                >
-                  {enactedPolicy === 'liberal'
-                    ? 'السياسة المُقرّة: ليبرالية'
-                    : 'السياسة المُقرّة: فاشية'}
-                </span>
-                <div className="sh-chaos-badges">
-                  <span className="sh-dossier-pill sh-dossier-pill--neutral">
-                    لا توجد صلاحيات رئاسية
-                  </span>
-                  <span className="sh-dossier-pill sh-dossier-pill--neutral" dir="ltr">
-                    {'مؤشر الفشل: 0/3'}
-                  </span>
+                <img
+                  src={SH_MEDALLIONS.eagle}
+                  alt=""
+                  aria-hidden="true"
+                  className="sh-enact-medallion"
+                  draggable={false}
+                />
+
+                <div className="sh-enact-heading-group">
+                  <h2 className="sh-enact-title sh-enact-title--liberal">
+                    تم إقرار سياسة ليبرالية
+                  </h2>
+                  <p className="sh-enact-subtitle">
+                    {`أقرت حكومة ${presidentName} و${chancellorName} قانوناً ليبرالياً جديداً`}
+                  </p>
+                </div>
+
+                <div className="sh-enact-divider" aria-hidden="true" />
+
+                <div className="sh-enact-track">
+                  <div className="sh-enact-track-label">
+                    <span>سياسات ليبرالية: </span>
+                    <bdi dir="ltr">{`${safeLib}/5`}</bdi>
+                  </div>
+
+                  <div
+                    className="sh-enact-slots sh-enact-slots--5"
+                    aria-label={`مسار السياسات الليبرالية ${safeLib} من 5`}
+                  >
+                    {Array.from({ length: 5 }, (_, i) => {
+                      const filled = i < safeLib;
+                      const isLatest = filled && i === safeLib - 1;
+                      const isCrown = !filled && i === 4;
+                      return (
+                        <div
+                          key={i}
+                          className={[
+                            'sh-enact-slot',
+                            'sh-rim',
+                            filled
+                              ? 'sh-enact-slot--liberal-filled'
+                              : 'sh-enact-slot--liberal-empty',
+                            isLatest ? 'sh-enact-slot--latest' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                        >
+                          {filled ? (
+                            <img
+                              src={SH_ICONS.eagle}
+                              alt=""
+                              aria-hidden="true"
+                              className="sh-enact-slot__icon sh-enact-slot__icon--light"
+                              draggable={false}
+                            />
+                          ) : isCrown ? (
+                            <img
+                              src={SH_ICONS.crown}
+                              alt=""
+                              aria-hidden="true"
+                              className="sh-enact-slot__icon sh-enact-slot__icon--liberal"
+                              draggable={false}
+                            />
+                          ) : (
+                            <span className="sh-enact-slot__num">{i + 1}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="sh-enact-remaining-pill sh-rim">
+                  {remainingLiberal === 0
+                    ? 'اكتملت السياسات الليبرالية!'
+                    : remainingLiberal === 1
+                      ? 'متبقية سياسة واحدة لفوز الليبراليين'
+                      : remainingLiberal === 2
+                        ? 'متبقي سياستان لفوز الليبراليين'
+                        : `متبقي ${remainingLiberal} سياسات لفوز الليبراليين`}
                 </div>
               </>
-            ) : isLiberal ? (
+            )}
+
+            {isFascist && (
               <>
-                <h2 className="sh-ballot__title">تم إقرار سياسة ليبرالية</h2>
-                <p className="sh-ballot__subtitle">
-                  {`أقرت حكومة ${presidentName} و${chancellorName} قانوناً ليبرالياً جديداً`}
-                </p>
-                <span className="sh-dossier-pill sh-dossier-pill--liberal">
-                  {`سياسات ليبرالية: ${liberalCount}/5`}
-                </span>
-                <p className="sh-ballot__footnote">
-                  {remainingLiberal === 1
-                    ? 'متبقية سياسة واحدة لفوز الليبراليين'
-                    : remainingLiberal === 2
-                      ? 'متبقي سياستان لفوز الليبراليين'
-                      : `متبقي ${remainingLiberal} سياسات لفوز الليبراليين`}
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="sh-ballot__title">تم إقرار سياسة فاشية</h2>
-                <p className="sh-ballot__subtitle">
-                  {`أقرت حكومة ${presidentName} و${chancellorName} قانوناً فاشياً جديداً`}
-                </p>
-                <span className="sh-dossier-pill sh-dossier-pill--fascist">
-                  {`سياسات فاشية: ${fascistCount}/6`}
-                </span>
+                <img
+                  src={SH_MEDALLIONS.skull}
+                  alt=""
+                  aria-hidden="true"
+                  className="sh-enact-medallion"
+                  draggable={false}
+                />
+
+                <div className="sh-enact-heading-group">
+                  <h2 className="sh-enact-title sh-enact-title--fascist">
+                    تم إقرار سياسة فاشية
+                  </h2>
+                  <p className="sh-enact-subtitle">
+                    {`أقرت حكومة ${presidentName} و${chancellorName} قانوناً فاشياً جديداً`}
+                  </p>
+                </div>
+
+                <div className="sh-enact-divider" aria-hidden="true" />
+
+                <div className="sh-enact-track">
+                  <div className="sh-enact-track-label">
+                    <span>سياسات فاشية: </span>
+                    <bdi dir="ltr">{`${safeFas}/6`}</bdi>
+                  </div>
+
+                  <div
+                    className="sh-enact-slots sh-enact-slots--6"
+                    aria-label={`مسار السياسات الفاشية ${safeFas} من 6`}
+                  >
+                    {Array.from({ length: 6 }, (_, i) => {
+                      const filled = i < safeFas;
+                      const isLatest = filled && i === safeFas - 1;
+                      const slotIcon = getMiniFascistSlotIcon(playerCount, i);
+                      return (
+                        <div
+                          key={i}
+                          className={[
+                            'sh-enact-slot',
+                            'sh-rim',
+                            filled
+                              ? 'sh-enact-slot--fascist-filled'
+                              : 'sh-enact-slot--fascist-empty',
+                            isLatest ? 'sh-enact-slot--latest' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                        >
+                          {filled ? (
+                            <img
+                              src={SH_ICONS.skull}
+                              alt=""
+                              aria-hidden="true"
+                              className="sh-enact-slot__icon sh-enact-slot__icon--light"
+                              draggable={false}
+                            />
+                          ) : slotIcon === 'crown' ? (
+                            <img
+                              src={SH_ICONS.crown}
+                              alt=""
+                              aria-hidden="true"
+                              className="sh-enact-slot__icon sh-enact-slot__icon--fascist"
+                              draggable={false}
+                            />
+                          ) : slotIcon === 'cross' ? (
+                            <img
+                              src={SH_ICONS.cross}
+                              alt=""
+                              aria-hidden="true"
+                              className="sh-enact-slot__icon sh-enact-slot__icon--fascist"
+                              draggable={false}
+                            />
+                          ) : slotIcon === 'vote' ? (
+                            <img
+                              src={SH_ICONS.vote}
+                              alt=""
+                              aria-hidden="true"
+                              className="sh-enact-slot__icon sh-enact-slot__icon--fascist"
+                              draggable={false}
+                            />
+                          ) : slotIcon === 'eye' ? (
+                            <img
+                              src={SH_ICONS.eye}
+                              alt=""
+                              aria-hidden="true"
+                              className="sh-enact-slot__icon sh-enact-slot__icon--fascist"
+                              draggable={false}
+                            />
+                          ) : (
+                            <span className="sh-enact-slot__num">{i + 1}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {powerCopy && (
-                  <div className="sh-power-callout">
-                    <div className="sh-power-callout__title">{powerCopy.title}</div>
-                    <div className="sh-power-callout__desc">{powerCopy.desc}</div>
+                  <div className="sh-power-banner sh-rim">
+                    <div className="sh-power-banner__text">
+                      <div className="sh-power-banner__title">
+                        {powerCopy.title}
+                      </div>
+                      <div className="sh-power-banner__desc">
+                        {powerCopy.desc}
+                      </div>
+                    </div>
+                    <div
+                      className="sh-power-banner__icon-wrap sh-rim"
+                      aria-hidden="true"
+                    >
+                      <img
+                        src={SH_ICONS[powerCopy.icon]}
+                        alt=""
+                        className="sh-power-banner__icon"
+                        draggable={false}
+                      />
+                    </div>
                   </div>
                 )}
               </>
             )}
 
-            <div className="sh-ballot__footer">
-              <div className="sh-ballot__seal-divider" aria-hidden="true">
-                <span className="sh-ballot__seal-line" />
-                <img
-                  src={SH_MEDALLIONS.sealCouncil}
-                  alt=""
-                  className="sh-ballot__seal"
-                  draggable={false}
-                />
-                <span className="sh-ballot__seal-line" />
-              </div>
-              <div className="sh-countdown" aria-hidden="true">
+            {isChaos && (
+              <>
+                {enactedPolicy === 'fascist' ? (
+                  <img
+                    src={SH_MEDALLIONS.randomDraw}
+                    alt=""
+                    aria-hidden="true"
+                    className="sh-enact-random-draw"
+                    draggable={false}
+                  />
+                ) : (
+                  <div className="sh-enact-random-draw-row" aria-hidden="true">
+                    <div className="sh-enact-mini-deck sh-rim">
+                      <img
+                        src={SH_POLICY_CARDS.back}
+                        alt=""
+                        className="sh-enact-mini-deck__img"
+                        draggable={false}
+                      />
+                    </div>
+                    <span className="sh-enact-draw-arrow">←</span>
+                    <img
+                      src={SH_MEDALLIONS.eagle}
+                      alt=""
+                      className="sh-enact-medallion"
+                      draggable={false}
+                    />
+                  </div>
+                )}
+
+                <div className="sh-chaos-alert-pill sh-rim">
+                  <span>
+                    {'مؤشر الفشل وصل إلى '}
+                    <bdi dir="ltr">3/3</bdi>
+                  </span>
+                  <span className="sh-chaos-dots" aria-hidden="true">
+                    <span className="sh-chaos-dot" />
+                    <span className="sh-chaos-dot" />
+                    <span className="sh-chaos-dot" />
+                  </span>
+                </div>
+
+                <div className="sh-enact-heading-group">
+                  <h2 className="sh-enact-title sh-enact-title--chaos">
+                    إقرار قانون عشوائي
+                  </h2>
+                  <p className="sh-enact-subtitle sh-enact-subtitle--chaos">
+                    سُحبت الورقة العليا تلقائياً من الكومة بعد فشل 3 انتخابات متتالية
+                  </p>
+                </div>
+
+                <div className="sh-enact-divider" aria-hidden="true" />
+
+                <div className="sh-chaos-reset-row">
+                  <span className="sh-chaos-reset-pill sh-rim">
+                    <span>
+                      {'مؤشر الفشل: '}
+                      <bdi dir="ltr">0/3</bdi>
+                    </span>
+                  </span>
+                  <span className="sh-chaos-reset-pill sh-rim">
+                    لا توجد صلاحيات رئاسية
+                  </span>
+                </div>
+              </>
+            )}
+
+            <div className="sh-enact-footer">
+              <div className="sh-countdown sh-countdown--thin" aria-hidden="true">
                 <div
                   key={`enact-cd-${mode}-${animationKey}`}
-                  className="sh-countdown__fill"
-                  style={{ '--sh-countdown-ms': '4000ms' } as CSSProperties}
+                  className={`sh-countdown__fill sh-countdown__fill--${mode}`}
+                  style={{ '--sh-countdown-ms': '3000ms' } as CSSProperties}
                 />
               </div>
               <span className="sh-ballot__countdown-label">{countdownLabel}</span>
