@@ -507,18 +507,33 @@ export function Home({
                       if (!isActive) scrollToVirtualSlide(vIdx);
                     }}
                   >
-                    <img
-                      src={useGoldBook ? coupFooterAmbientGlow : footerAmbientGlow}
-                      alt=""
-                      aria-hidden="true"
-                      className="game-card__ambient-glow"
-                    />
-                    <img
-                      src={useGoldBook ? coupFooterSheen : footerSheen}
-                      alt=""
-                      aria-hidden="true"
-                      className="game-card__sheen"
-                    />
+                    {isShCard ? (
+                      <>
+                        <span
+                          className="game-card__sh-ambient-glow"
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="game-card__sh-sheen"
+                          aria-hidden="true"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <img
+                          src={isCoupCard ? coupFooterAmbientGlow : footerAmbientGlow}
+                          alt=""
+                          aria-hidden="true"
+                          className="game-card__ambient-glow"
+                        />
+                        <img
+                          src={isCoupCard ? coupFooterSheen : footerSheen}
+                          alt=""
+                          aria-hidden="true"
+                          className="game-card__sheen"
+                        />
+                      </>
+                    )}
 
                     <div
                       className={`game-card__stage ${isShCard ? 'game-card__stage--secret-hitler' : ''}`}

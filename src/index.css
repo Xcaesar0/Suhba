@@ -1712,6 +1712,8 @@ a:focus:not(:focus-visible),
 
 /* Featured Spy Card (fluid ratio matching Figma 13:42 — 279.44:367) */
 .game-card--featured {
+  display: flex;
+  flex-direction: column;
   border-radius: calc(var(--card-w) * 0.12);
   border: 0;
   background: linear-gradient(
@@ -1769,11 +1771,12 @@ a:focus:not(:focus-visible),
   z-index: 0;
 }
 
-/* Upper Glass Stage (exact 75.13% height split matching Figma I13:42;12:45) */
+/* Upper Glass Stage (flex-column so footer never clips on short viewports) */
 .game-card__stage {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   width: calc(100% - 2px);
-  height: 75.13%;
   margin-inline: auto;
   margin-top: 1px;
   border-radius: calc(var(--card-w) * 0.116) calc(var(--card-w) * 0.116)
@@ -1820,14 +1823,16 @@ a:focus:not(:focus-visible),
   pointer-events: none;
 }
 
-/* Footer Content (exact 24.87% height split) */
+/* Footer Content — always fully visible at every viewport height */
 .game-card__footer {
   position: relative;
-  height: 24.87%;
-  padding: 0 8%;
+  flex: 0 0 auto;
+  min-height: clamp(66px, 24%, 98px);
+  padding: 10px 7% 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   z-index: 2;
 }
 
@@ -1835,7 +1840,9 @@ a:focus:not(:focus-visible),
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(4px, 1.5vw, 9px);
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: clamp(3px, 1.2vw, 8px);
   text-align: right;
 }
 
@@ -10749,43 +10756,19 @@ a:focus:not(:focus-visible),
 }
 
 .games-hub-card__icon-box--secret-hitler {
-  width: 96px;
-  height: 96px;
-  border-radius: 22px;
-  overflow: hidden;
+  width: 112px;
+  height: 108px;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.52);
-}
-
-.games-hub-card__icon-box--secret-hitler::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    rgba(229, 184, 107, 0.58) 0%,
-    rgba(168, 71, 51, 0.28) 60%,
-    rgba(115, 56, 31, 0.14) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
 }
 
 .games-hub-card__icon-img--secret-hitler {
   position: relative;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
 }
 
 .games-hub-card--secret-hitler .games-hub-card__title {
@@ -10820,8 +10803,8 @@ a:focus:not(:focus-visible),
   }
 
   .games-hub-card__icon-box--secret-hitler {
-    width: 88px;
-    height: 88px;
+    width: 98px;
+    height: 94px;
     margin-top: 6px;
   }
 }
@@ -10830,6 +10813,40 @@ a:focus:not(:focus-visible),
 .game-card--secret-hitler {
   background: linear-gradient(180deg, #1f120d 0%, #140a08 60%, #0d0505 100%);
   box-shadow: 0 16px 36px -6px rgba(184, 87, 41, 0.26);
+}
+
+.game-card__sh-ambient-glow {
+  position: absolute;
+  left: 20%;
+  top: 72%;
+  width: 86%;
+  height: 36%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(194, 112, 51, 0.45) 0%,
+    rgba(0, 0, 0, 0) 72%
+  );
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.game-card__sh-sheen {
+  position: absolute;
+  left: -10%;
+  top: 82%;
+  width: 60%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(163, 56, 46, 0.32) 0%,
+    rgba(0, 0, 0, 0) 72%
+  );
+  filter: blur(22px);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .game-card--secret-hitler::before {
@@ -10857,28 +10874,28 @@ a:focus:not(:focus-visible),
 }
 
 .game-card__illustration--secret-hitler {
-  position: relative;
-  inset: auto;
+  position: absolute;
+  inset: 0;
   transform: none;
   width: 100%;
   height: 100%;
   max-width: none;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 22%;
   display: block;
 }
 
 .game-card__new-badge {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 12px;
+  right: 16px;
   z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(18, 12, 9, 0.78);
+  background: rgba(18, 12, 9, 0.82);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #f3e0b5;
@@ -10919,6 +10936,8 @@ a:focus:not(:focus-visible),
   color: #d9c29e;
   font-size: clamp(9.5px, 2.8vw, 11px);
   line-height: 1.35;
+  white-space: normal;
+  max-width: 100%;
 }
 
 .game-card--secret-hitler .game-card__guide-btn {

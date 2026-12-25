@@ -12,7 +12,7 @@ import chevronLeftBrownIcon from '../assets/icons/chevron-left-brown.svg';
 import chevronLeftForestIcon from '../assets/icons/chevron-left-forest.svg';
 import hubCoupIcon from '../assets/images/hub-coup-icon.webp';
 import hubSpyIcon from '../assets/images/hub-spy-icon.webp';
-import { SH_COVER_IMAGE } from '../lib/secretHitlerAssets';
+import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
 
 export interface GamesProps {
   onOpenGuide: (gameId: string) => void;
@@ -341,7 +341,7 @@ export function Games({ onOpenGuide }: GamesProps) {
                     <div className="games-hub-card__art-slot" aria-hidden="true">
                       <div className="games-hub-card__icon-box games-hub-card__icon-box--secret-hitler">
                         <img
-                          src={SH_COVER_IMAGE}
+                          src={hubSecretHitlerIcon}
                           alt=""
                           className="games-hub-card__icon-img games-hub-card__icon-img--secret-hitler"
                         />
