@@ -33,6 +33,7 @@ import {
   transferHost,
   updateCoupRoomSettings,
   updateRoomSettings,
+  updateSecretHitlerRoomSettings,
   type RoomPlayerRecord,
   type RoomRecord,
   type RoomStatus,
@@ -697,6 +698,9 @@ export function LiveRoomRoute({
         const res = await startCoupRound(room.id);
         return res.ok ? { ok: true } : { ok: false, error: res.error || 'تعذر بدء الانقلاب' };
       }
+      if (room.game_id === 'secret-hitler') {
+        return { ok: false, error: 'جولات هتلر السري قيد التجهيز — سيتم تفعيلها قريباً في المرحلة التالية' };
+      }
       const res = await startSpyRound(room, players);
       return res.error ? { ok: false, error: res.error.message } : { ok: true };
     } finally {
@@ -1137,7 +1141,13 @@ export function LiveRoomRoute({
     {roomOverlays}
     <Lobby
       role={isHost ? 'host' : 'player'}
-      gameId={room.game_id === 'coup' ? 'coup' : 'spy'}
+      gameId={
+        room.game_id === 'coup'
+          ? 'coup'
+          : room.game_id === 'secret-hitler'
+            ? 'secret-hitler'
+            : 'spy'
+      }
       roomId={room.id}
       roomCode={formattedCode}
       showInviteFriends={user.mode === 'google'}
@@ -1153,6 +1163,11 @@ export function LiveRoomRoute({
       }}
       liveCoupSettings={{
         responseTimeoutSec: room.settings?.responseTimeoutSec ?? null,
+      }}
+      liveSecretHitlerSettings={{
+        timerSeconds: room.settings?.timerSeconds ?? null,
+        narratorEnabled: Boolean(room.settings?.narratorEnabled),
+        narratorVoicePack: room.settings?.narratorVoicePack || 'default',
       }}
       onAddFriend={(targetId) => sendFriendRequest(targetId)}
       onToggleReady={(nextReady) => {
@@ -1180,6 +1195,17 @@ export function LiveRoomRoute({
           room.settings,
         );
         return res.error ? { ok: false, error: res.error.message } : { ok: true };
+      }}
+      onSaveSecretHitlerSettings={async (nextSh) => {
+        const res = await updateSecretHitlerRoomSettings(
+          room.id,
+          nextSh,
+          room.settings,
+        );
+        return res.error ? { ok: false, error: res.error.message } : { ok: true };
+      }}
+      onOpenGuide={(targetGameId) => {
+        onNavigate(`/games/${targetGameId}`);
       }}
       onSelectGame={(nextGame) =>
         switchRoomGame(room.id, nextGame, room.settings)

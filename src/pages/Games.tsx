@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FEATURED_COUP_GAME,
+  FEATURED_SECRET_HITLER_GAME,
   FEATURED_SPY_GAME,
   GAME_CATEGORIES,
   type GameCategoryId,
@@ -9,9 +10,9 @@ import searchIcon from '../assets/icons/search.svg';
 import closeAuthIcon from '../assets/icons/close-auth.svg';
 import chevronLeftBrownIcon from '../assets/icons/chevron-left-brown.svg';
 import chevronLeftForestIcon from '../assets/icons/chevron-left-forest.svg';
-import gamepadMutedIcon from '../assets/icons/gamepad-muted.svg';
 import hubCoupIcon from '../assets/images/hub-coup-icon.webp';
 import hubSpyIcon from '../assets/images/hub-spy-icon.webp';
+import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
 
 export interface GamesProps {
   onOpenGuide: (gameId: string) => void;
@@ -54,7 +55,18 @@ export function Games({ onOpenGuide }: GamesProps) {
     [selectedCategory, normalizedQuery],
   );
 
-  const hasResults = showSpyCard || showCoupCard;
+  const showSecretHitlerCard = useMemo(
+    () =>
+      matchesFilter(
+        FEATURED_SECRET_HITLER_GAME.title,
+        FEATURED_SECRET_HITLER_GAME.subtitle,
+        `${FEATURED_SECRET_HITLER_GAME.meta} خداع واستنتاج`,
+        FEATURED_SECRET_HITLER_GAME.category,
+      ),
+    [selectedCategory, normalizedQuery],
+  );
+
+  const hasResults = showSpyCard || showCoupCard || showSecretHitlerCard;
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -170,7 +182,7 @@ export function Games({ onOpenGuide }: GamesProps) {
           </div>
         </header>
 
-        {/* Scrollable Content — 2 Live Vertical Cards (Figma 290:332) */}
+        {/* Scrollable Content — 3 Live Vertical Cards */}
         <main className="games-content">
           {!hasResults ? (
             <div className="games-empty">
@@ -305,19 +317,68 @@ export function Games({ onOpenGuide }: GamesProps) {
                     <span className="games-hub-card__inner-sheen" aria-hidden="true" />
                   </article>
                 )}
-              </div>
 
-              {/* Note / More Games Coming Soon (Figma 292:356) */}
-              <div className="games-more-note" aria-live="polite">
-                <img
-                  src={gamepadMutedIcon}
-                  alt=""
-                  width={24}
-                  height={24}
-                  aria-hidden="true"
-                />
-                <p className="games-more-note__title">المزيد من الألعاب قادمة قريباً</p>
-                <p className="games-more-note__subtitle">نجهّز لكم ألعاباً جديدة</p>
+                {showSecretHitlerCard && (
+                  <article
+                    className="games-hub-card games-hub-card--secret-hitler"
+                    onClick={() => onOpenGuide(FEATURED_SECRET_HITLER_GAME.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenGuide(FEATURED_SECRET_HITLER_GAME.id);
+                      }
+                    }}
+                  >
+                    <div className="games-hub-card__top-meta">
+                      <span className="games-hub-card__live-badge">متاح الآن</span>
+                      <p className="games-hub-card__count">
+                        <span dir="ltr">5–10</span> لاعبين
+                      </p>
+                    </div>
+
+                    <div className="games-hub-card__art-slot" aria-hidden="true">
+                      <div className="games-hub-card__icon-box games-hub-card__icon-box--secret-hitler">
+                        <img
+                          src={hubSecretHitlerIcon}
+                          alt=""
+                          className="games-hub-card__icon-img games-hub-card__icon-img--secret-hitler"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="games-hub-card__footer">
+                      <h2 className="games-hub-card__title">
+                        {FEATURED_SECRET_HITLER_GAME.title}
+                      </h2>
+                      <span className="games-hub-card__pill games-hub-card__pill--secret-hitler">
+                        خداع واستنتاج
+                      </span>
+                      <div className="games-hub-card__btn-slot">
+                        <button
+                          type="button"
+                          className="games-hub-card__cta games-hub-card__cta--secret-hitler"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenGuide(FEATURED_SECRET_HITLER_GAME.id);
+                          }}
+                        >
+                          <span>اقرأ القواعد</span>
+                          <img
+                            src={chevronLeftBrownIcon}
+                            alt=""
+                            width={10}
+                            height={10}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </div>
+
+                    <span className="games-hub-card__inner-sheen" aria-hidden="true" />
+                  </article>
+                )}
               </div>
             </>
           )}

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { COUP_HERO_IMAGE } from '../../lib/coupAssets';
 import spyIllustration from '../../assets/images/spy-hero-v2.webp';
+import hubSecretHitlerIcon from '../../assets/images/hub-secret-hitler-icon.webp';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import chevronLeftLobbyIcon from '../../assets/icons/chevron-left-lobby.svg';
 
-export type PlayableGameId = 'spy' | 'coup';
+export type PlayableGameId = 'spy' | 'coup' | 'secret-hitler';
 
 export interface SwitchGameSheetProps {
   open: boolean;
@@ -12,6 +13,7 @@ export interface SwitchGameSheetProps {
   playerCount: number;
   onClose: () => void;
   onSelectGame: (gameId: PlayableGameId) => void;
+  onOpenGuide?: (gameId: PlayableGameId) => void;
 }
 
 export function SwitchGameSheet({
@@ -20,6 +22,7 @@ export function SwitchGameSheet({
   playerCount,
   onClose,
   onSelectGame,
+  onOpenGuide,
 }: SwitchGameSheetProps) {
   const [isClosing, setIsClosing] = useState(false);
 
@@ -184,6 +187,77 @@ export function SwitchGameSheet({
               </span>
             )}
           </button>
+
+          <div
+            className={`switch-game__row switch-game__row--composite ${
+              currentGameId === 'secret-hitler'
+                ? 'switch-game__row--sh-active'
+                : 'switch-game__row--idle rim-button'
+            }`}
+          >
+            <button
+              type="button"
+              className="switch-game__row-main"
+              onClick={() => handlePick('secret-hitler')}
+              aria-pressed={currentGameId === 'secret-hitler'}
+            >
+              <div className="switch-game__row-info">
+                <div
+                  className={`switch-game__thumb switch-game__thumb--sh ${
+                    currentGameId === 'secret-hitler' ? 'rim-sh' : 'rim-button'
+                  }`}
+                >
+                  <img
+                    src={hubSecretHitlerIcon}
+                    alt=""
+                    className="switch-game__thumb-img switch-game__thumb-img--contain"
+                  />
+                </div>
+                <div className="switch-game__copy">
+                  <span className="switch-game__name">هتلر السري</span>
+                  <span
+                    className={`switch-game__meta ${
+                      currentGameId === 'secret-hitler' ? 'switch-game__meta--sh-active' : ''
+                    }`}
+                  >
+                    <span dir="ltr">5–10</span> لاعبين • خداع واستنتاج
+                  </span>
+                </div>
+              </div>
+
+              {currentGameId === 'secret-hitler' ? (
+                <span className="switch-game__current-badge switch-game__current-badge--sh">
+                  الحالية ✓
+                </span>
+              ) : (
+                <span className="switch-game__pick">
+                  <span>اختيار</span>
+                  <img
+                    src={chevronLeftLobbyIcon}
+                    alt=""
+                    width={13}
+                    height={13}
+                    aria-hidden="true"
+                  />
+                </span>
+              )}
+            </button>
+
+            <a
+              href="/games/secret-hitler"
+              className="switch-game__guide-btn rim-button"
+              aria-label="قواعد هتلر السري"
+              onClick={(e) => {
+                if (onOpenGuide) {
+                  e.preventDefault();
+                  onOpenGuide('secret-hitler');
+                  requestClose();
+                }
+              }}
+            >
+              ؟
+            </a>
+          </div>
         </section>
 
         <p className="switch-game__footer-hint">

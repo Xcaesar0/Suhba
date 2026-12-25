@@ -10638,3 +10638,619 @@ a:focus:not(:focus-visible),
     padding: 28px 24px max(22px, env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ==========================================================================
+   Secret Hitler (هتلر السري) — Slice 2 Platform Integration Styles
+   1940s political dossier palette (antique brass / muted crimson / espresso)
+   Pure #000000 outer background | Directional gradient rims ONLY
+   ========================================================================== */
+
+/* Shared directional brass/crimson rim helper */
+.rim-sh {
+  position: relative;
+}
+
+.rim-sh::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(240, 215, 156, 0.72) 0%,
+    rgba(199, 154, 75, 0.28) 55%,
+    rgba(139, 56, 44, 0.22) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* --- Games Hub 3-card balanced layout --- */
+.games-hub-card--secret-hitler {
+  grid-column: 1 / -1;
+  min-height: 236px;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(240, 215, 156, 0.08) 0%,
+      rgba(255, 255, 255, 0.02) 16%,
+      rgba(0, 0, 0, 0) 40%
+    ),
+    radial-gradient(
+      ellipse 70% 42% at 50% 34%,
+      rgba(168, 72, 58, 0.34) 0%,
+      rgba(168, 72, 58, 0) 100%
+    ),
+    linear-gradient(
+      180deg,
+      #1d1510 0%,
+      #3a1914 38%,
+      #7c3926 74%,
+      #c9a25c 100%
+    );
+}
+
+.games-hub-card--secret-hitler::before {
+  background: linear-gradient(
+    180deg,
+    rgba(240, 215, 156, 0.62) 0%,
+    rgba(191, 91, 74, 0.34) 55%,
+    rgba(169, 130, 64, 0.2) 100%
+  );
+}
+
+.games-hub-card__top-meta {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 6px;
+}
+
+.games-hub-card__live-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(24, 15, 10, 0.72);
+  color: #f0d79c;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.games-hub-card__live-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(240, 215, 156, 0.56) 0%,
+    rgba(166, 124, 56, 0.2) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.games-hub-card__icon-box--secret-hitler {
+  width: 112px;
+  height: 108px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.games-hub-card__icon-img--secret-hitler {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+}
+
+.games-hub-card--secret-hitler .games-hub-card__title {
+  text-shadow:
+    0px 2px 0px rgba(28, 12, 8, 0.8),
+    0px 4px 10px rgba(28, 12, 8, 0.55);
+}
+
+.games-hub-card__pill--secret-hitler {
+  background-color: rgba(34, 14, 10, 0.72);
+  color: #f0e3c0;
+}
+
+.games-hub-card__cta--secret-hitler {
+  color: #2b160a;
+}
+
+@media (min-width: 640px) {
+  .games-showcase {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .games-hub-card--secret-hitler {
+    grid-column: auto;
+    min-height: 272px;
+  }
+
+  .games-hub-card__top-meta {
+    flex-direction: column-reverse;
+    gap: 5px;
+    padding-inline: 2px;
+  }
+
+  .games-hub-card__icon-box--secret-hitler {
+    width: 98px;
+    height: 94px;
+    margin-top: 6px;
+  }
+}
+
+/* --- Home Carousel 3rd Slide (Secret Hitler) --- */
+.game-card--secret-hitler {
+  background: linear-gradient(
+    250.45deg,
+    #241914 12.38%,
+    #140d0a 38.71%,
+    #0a0706 66.56%,
+    #1c120d 87.62%
+  );
+}
+
+.game-card--secret-hitler::before {
+  background: linear-gradient(
+    135deg,
+    rgba(240, 215, 156, 0.62) 0%,
+    rgba(168, 72, 58, 0.36) 42%,
+    rgba(122, 89, 37, 0.32) 78%,
+    rgba(240, 215, 156, 0.38) 100%
+  );
+}
+
+.game-card__stage--secret-hitler {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px 36px;
+}
+
+.game-card__stage--secret-hitler::after {
+  background: linear-gradient(
+    180deg,
+    rgba(240, 215, 156, 0.06) 0%,
+    rgba(191, 91, 74, 0.16) 55%,
+    rgba(224, 188, 115, 0.36) 92%,
+    rgba(166, 124, 56, 0.28) 100%
+  );
+}
+
+.game-card__illustration--secret-hitler {
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin: 0 auto;
+  width: 68%;
+  max-width: 204px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.72));
+}
+
+.game-card--secret-hitler .game-card__guide-btn {
+  border: 0.931px solid transparent;
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(68, 30, 22, 0.96) 0%,
+      rgba(36, 18, 14, 0.96) 55%,
+      rgba(16, 10, 8, 0.98) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(240, 215, 156, 0.56) 0%,
+      rgba(199, 154, 75, 0.32) 55%,
+      rgba(92, 42, 33, 0.78) 100%
+    );
+  box-shadow:
+    0px 2px 5px 0px rgba(224, 188, 115, 0.2),
+    0px 5px 12px 0px rgba(0, 0, 0, 0.68),
+    0px 2.5px 0px 0px rgba(16, 9, 6, 0.95),
+    inset 0px -1.5px 2px 0px rgba(0, 0, 0, 0.55),
+    inset 0px 0px 8px 0px rgba(199, 154, 75, 0.22),
+    inset 0px 1px 1px 0px rgba(240, 215, 156, 0.36);
+}
+
+/* --- Secret Hitler Guidebook (/games/secret-hitler) --- */
+.sh-guide-shell {
+  background-color: #000000;
+}
+
+.sh-guide-hero {
+  overflow: hidden;
+  background-color: #0b0806;
+}
+
+.sh-guide-hero__glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 70% 56% at 50% 42%,
+    rgba(168, 72, 58, 0.34) 0%,
+    rgba(168, 72, 58, 0) 72%
+  );
+  pointer-events: none;
+}
+
+.sh-guide-hero__emblem {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 20px;
+  padding-bottom: 42px;
+  pointer-events: none;
+}
+
+.sh-guide-hero__icon {
+  height: 68%;
+  max-height: 188px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.72));
+}
+
+.sh-guide-hero__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.14) 36%,
+    rgba(12, 8, 6, 0.72) 76%,
+    #000000 100%
+  );
+  pointer-events: none;
+}
+
+.sh-guide-hero__title {
+  color: #f0e3c0;
+}
+
+.sh-guide-objective__bar {
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #e0bc73 0%, #8b382c 100%);
+  flex-shrink: 0;
+}
+
+.sh-guide-objective__title {
+  color: #f0e3c0;
+}
+
+.sh-guide-divider {
+  background: linear-gradient(
+    90deg,
+    rgba(224, 188, 115, 0) 0%,
+    rgba(224, 188, 115, 0.24) 50%,
+    rgba(224, 188, 115, 0) 100%
+  );
+}
+
+.sh-guide-timeline__line {
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  right: 13px;
+  width: 1.5px;
+  background: linear-gradient(
+    180deg,
+    rgba(224, 188, 115, 0.45) 0%,
+    rgba(139, 56, 44, 0.35) 100%
+  );
+  pointer-events: none;
+}
+
+.sh-guide-step__badge {
+  background: linear-gradient(180deg, #ebd9a8 0%, #b98a3f 100%);
+  color: #1f1408;
+  box-shadow: 0 2px 10px rgba(224, 188, 115, 0.32);
+}
+
+.sh-guide-step__title {
+  color: #f0e3c0;
+}
+
+.sh-guide-step__note {
+  color: #e09a89;
+}
+
+.sh-guide-roles__title {
+  color: #f0d79c;
+}
+
+.sh-guide-role-list {
+  background: linear-gradient(180deg, rgba(28, 20, 15, 0.92) 0%, rgba(14, 10, 8, 0.96) 100%);
+  position: relative;
+}
+
+.sh-guide-role-list::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(224, 188, 115, 0.38) 0%,
+    rgba(139, 56, 44, 0.16) 100%
+  );
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.sh-guide-role-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sh-guide-role-dot--liberal {
+  background: #4f8f7b;
+  box-shadow: 0 0 8px rgba(79, 143, 123, 0.6);
+}
+
+.sh-guide-role-dot--fascist {
+  background: #bf5b4a;
+  box-shadow: 0 0 8px rgba(191, 91, 74, 0.6);
+}
+
+.sh-guide-role-dot--leader {
+  background: #e0bc73;
+  box-shadow: 0 0 8px rgba(224, 188, 115, 0.65);
+}
+
+.sh-guide-tip {
+  background: rgba(58, 25, 20, 0.42);
+}
+
+.sh-guide-tip__bar {
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #bf5b4a 0%, #e0bc73 100%);
+  flex-shrink: 0;
+}
+
+.sh-guide-tip__text {
+  color: #f0e3c0;
+}
+
+.sh-guide-play-cta.suhba-cta--default {
+  background: linear-gradient(180deg, #ebd9a8 0%, #cdaa63 50%, #a98240 100%);
+  color: #211608;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 248, 224, 0.6),
+    inset 0 -2.5px 3px rgba(90, 63, 24, 0.45),
+    0 3px 0 #5e431c,
+    0 8px 16px rgba(0, 0, 0, 0.65);
+}
+
+/* --- SwitchGameSheet Secret Hitler Row & ? Quick-Rules Button --- */
+.switch-game__row--composite {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.switch-game__row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px 11px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: right;
+}
+
+.switch-game__row--sh-active {
+  background: linear-gradient(
+    180deg,
+    rgba(199, 154, 75, 0.2) 0%,
+    rgba(92, 42, 33, 0.24) 100%
+  );
+}
+
+.switch-game__row--sh-active::before {
+  background: linear-gradient(
+    180deg,
+    rgba(240, 215, 156, 0.72) 0%,
+    rgba(168, 72, 58, 0.42) 100%
+  );
+}
+
+.switch-game__thumb--sh {
+  background: radial-gradient(circle at 50% 40%, #4b241b 0%, #160e0b 100%);
+  padding: 4px;
+}
+
+.switch-game__thumb-img--contain {
+  object-fit: contain;
+}
+
+.switch-game__meta--sh-active {
+  color: #f0d79c;
+}
+
+.switch-game__current-badge--sh {
+  background: rgba(24, 15, 10, 0.75);
+  color: #f0d79c;
+  position: relative;
+}
+
+.switch-game__current-badge--sh::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(240, 215, 156, 0.62) 0%,
+    rgba(166, 124, 56, 0.26) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.switch-game__guide-btn {
+  width: 30px;
+  height: 30px;
+  margin-left: 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f0d79c;
+  background: linear-gradient(180deg, #2d2018 0%, #140e0b 100%);
+}
+
+/* --- Lobby Hero Secret Hitler Variant --- */
+.lobby-hero--secret-hitler::before {
+  background: linear-gradient(
+    180deg,
+    rgba(240, 215, 156, 0.52) 0%,
+    rgba(168, 72, 58, 0.3) 55%,
+    rgba(122, 89, 37, 0.18) 100%
+  );
+}
+
+.lobby-hero__sh-emblem {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-top: 10px;
+  padding-bottom: 46px;
+  padding-inline: 18px;
+  pointer-events: none;
+}
+
+.lobby-hero__sh-icon {
+  height: 100%;
+  max-height: 108px;
+  width: auto;
+  object-fit: contain;
+  margin-inline-start: auto;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.65));
+}
+
+.lobby-hero__scrim--sh {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 7, 5, 0.2) 0%,
+    rgba(18, 11, 8, 0.62) 68%,
+    rgba(8, 5, 4, 0.94) 100%
+  );
+}
+
+/* --- GameSettingsSheet Secret Hitler Controls --- */
+.sh-settings-chip {
+  position: relative;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 0;
+  background: linear-gradient(180deg, #221b16 0%, #120e0b 100%);
+  color: #e6d8b4;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.sh-settings-chip:active {
+  transform: scale(0.97);
+}
+
+.sh-settings-chip--active {
+  background: linear-gradient(180deg, #ebd9a8 0%, #b98a3f 100%);
+  color: #1f1408;
+  font-weight: 700;
+  box-shadow: 0 3px 12px rgba(224, 188, 115, 0.3);
+}
+
+.sh-toggle {
+  position: relative;
+  width: 50px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 180ms ease;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sh-toggle--on {
+  background: linear-gradient(180deg, #cdaa63 0%, #8f6428 100%);
+  box-shadow: 0 0 12px rgba(224, 188, 115, 0.35);
+}
+
+.sh-toggle__thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #f5efe0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  transform: translateX(0);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sh-toggle--on .sh-toggle__thumb {
+  transform: translateX(-22px);
+}

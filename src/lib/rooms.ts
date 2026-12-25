@@ -25,11 +25,23 @@ export interface LastElimination {
   at: string;
 }
 
+export type SecretHitlerTimerSec = null | 30 | 45 | 60;
+export type NarratorVoicePackId = 'default' | (string & {});
+
+export interface SecretHitlerRoomSettings {
+  timerSeconds: SecretHitlerTimerSec;
+  narratorEnabled: boolean;
+  narratorVoicePack: NarratorVoicePackId;
+}
+
 export interface RoomSettings {
   category: string;
   spiesCount: number;
   rounds: number;
   responseTimeoutSec?: null | 15 | 20 | 30;
+  timerSeconds?: SecretHitlerTimerSec;
+  narratorEnabled?: boolean;
+  narratorVoicePack?: NarratorVoicePackId;
 }
 
 export interface ActiveRound {
@@ -180,6 +192,14 @@ export async function createRoom(
     category: 'الكل (عشوائي)',
     spiesCount: 1,
     rounds: 1,
+    ...(gameId === 'coup' ? { responseTimeoutSec: null } : {}),
+    ...(gameId === 'secret-hitler'
+      ? {
+          timerSeconds: null,
+          narratorEnabled: false,
+          narratorVoicePack: 'default',
+        }
+      : {}),
   };
 
   let createdRoom: RoomRecord | null = null;
@@ -677,9 +697,40 @@ export async function updateCoupRoomSettings(
   };
 }
 
+export async function updateSecretHitlerRoomSettings(
+  roomId: string,
+  nextSettings: SecretHitlerRoomSettings,
+  existingSettings?: RoomSettings | null,
+): Promise<{ settings: RoomSettings; error: Error | null }> {
+  const base: RoomSettings = existingSettings ?? {
+    category: 'الكل (عشوائي)',
+    spiesCount: 1,
+    rounds: 1,
+  };
+  const merged: RoomSettings = {
+    ...base,
+    timerSeconds: nextSettings.timerSeconds,
+    narratorEnabled: nextSettings.narratorEnabled,
+    narratorVoicePack: nextSettings.narratorVoicePack,
+  };
+  if (!isSupabaseConfigured || !supabase) {
+    return { settings: merged, error: null };
+  }
+
+  const { error } = await supabase
+    .from('rooms')
+    .update({ settings: merged })
+    .eq('id', roomId);
+
+  return {
+    settings: merged,
+    error: error ? new Error(error.message) : null,
+  };
+}
+
 export async function switchRoomGame(
   roomId: string,
-  gameId: 'spy' | 'coup',
+  gameId: 'spy' | 'coup' | 'secret-hitler',
   existingSettings?: RoomSettings | null,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured || !supabase) {
@@ -695,6 +746,14 @@ export async function switchRoomGame(
     ...base,
     ...(gameId === 'coup' && !('responseTimeoutSec' in base)
       ? { responseTimeoutSec: null }
+      : {}),
+    ...(gameId === 'secret-hitler'
+      ? {
+          timerSeconds: 'timerSeconds' in base ? (base.timerSeconds ?? null) : null,
+          narratorEnabled:
+            'narratorEnabled' in base ? Boolean(base.narratorEnabled) : false,
+          narratorVoicePack: base.narratorVoicePack || 'default',
+        }
       : {}),
   };
 

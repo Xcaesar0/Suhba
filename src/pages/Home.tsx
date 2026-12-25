@@ -11,7 +11,9 @@ import arrowLeftIcon from '../assets/icons/arrow-left-submit.svg';
 import qrIcon from '../assets/icons/qr.svg';
 import plusIcon from '../assets/icons/plus.svg';
 import spyIllustration from '../assets/images/spy-hero-v2.webp';
+import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
 import { COUP_HERO_IMAGE } from '../lib/coupAssets';
+import { SH_BG_IMAGES } from '../lib/secretHitlerAssets';
 import footerAmbientGlow from '../assets/images/footer-ambient-glow.svg';
 import footerSheen from '../assets/images/footer-sheen.svg';
 import coupFooterAmbientGlow from '../assets/images/coup-footer-ambient-glow.svg';
@@ -67,6 +69,14 @@ const GAMES: GameSlide[] = [
     image: COUP_HERO_IMAGE,
     imageAlt: 'شخصيات لعبة الانقلاب',
     guideLabel: 'دليل لعبة الانقلاب',
+  },
+  {
+    id: 'secret-hitler',
+    title: 'هتلر السري',
+    subtitle: 'اكشف المتآمرين قبل سقوط الجمهورية',
+    image: hubSecretHitlerIcon,
+    imageAlt: 'ملف لعبة هتلر السري',
+    guideLabel: 'دليل لعبة هتلر السري',
   },
 ];
 
@@ -417,37 +427,54 @@ export function Home({
               {GAMES.map((game, idx) => {
                 const isActive = idx === activeIndex;
                 const isCoupCard = game.id === 'coup';
+                const isShCard = game.id === 'secret-hitler';
+                const useGoldBook = isCoupCard || isShCard;
                 return (
                   <div
                     key={game.id}
                     ref={(el) => {
                       cardRefs.current[idx] = el;
                     }}
-                    className={`game-card game-card--featured ${isCoupCard ? 'game-card--coup' : ''} ${isActive ? 'game-card--active' : 'game-card--inactive'}`}
+                    className={`game-card game-card--featured ${isCoupCard ? 'game-card--coup' : ''} ${isShCard ? 'game-card--secret-hitler' : ''} ${isActive ? 'game-card--active' : 'game-card--inactive'}`}
                     dir="rtl"
                     onClick={() => {
                       if (!isActive) scrollToSlide(idx);
                     }}
                   >
                     <img
-                      src={isCoupCard ? coupFooterAmbientGlow : footerAmbientGlow}
+                      src={useGoldBook ? coupFooterAmbientGlow : footerAmbientGlow}
                       alt=""
                       aria-hidden="true"
                       className="game-card__ambient-glow"
                     />
                     <img
-                      src={isCoupCard ? coupFooterSheen : footerSheen}
+                      src={useGoldBook ? coupFooterSheen : footerSheen}
                       alt=""
                       aria-hidden="true"
                       className="game-card__sheen"
                     />
 
-                    <div className="game-card__stage">
+                    <div
+                      className={`game-card__stage ${isShCard ? 'game-card__stage--secret-hitler' : ''}`}
+                      style={
+                        isShCard
+                          ? {
+                              backgroundImage: `radial-gradient(ellipse 75% 58% at 50% 42%, rgba(168, 72, 58, 0.28) 0%, rgba(168, 72, 58, 0) 72%), url(${SH_BG_IMAGES.woodDesk})`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
+                            }
+                          : undefined
+                      }
+                    >
                       <img
                         src={game.image ?? spyIllustration}
                         alt={game.imageAlt ?? `شخصيات لعبة ${game.title}`}
-                        className="game-card__illustration"
-                        style={isCoupCard ? { objectFit: 'cover', width: '100%', height: '100%' } : undefined}
+                        className={`game-card__illustration ${isShCard ? 'game-card__illustration--secret-hitler' : ''}`}
+                        style={
+                          isCoupCard
+                            ? { objectFit: 'cover', width: '100%', height: '100%' }
+                            : undefined
+                        }
                       />
                     </div>
 
@@ -458,6 +485,10 @@ export function Home({
                           {isCoupCard ? (
                             <>
                               {game.subtitle} • <span dir="ltr">2–10</span> لاعبين
+                            </>
+                          ) : isShCard ? (
+                            <>
+                              <span dir="ltr">5–10</span> لاعبين • خداع واستنتاج
                             </>
                           ) : (
                             game.subtitle
@@ -472,7 +503,7 @@ export function Home({
                         onClick={() => onOpenGuide?.(game.id)}
                       >
                         <img
-                          src={isCoupCard ? bookOpenGoldIcon : bookOpenIcon}
+                          src={useGoldBook ? bookOpenGoldIcon : bookOpenIcon}
                           alt=""
                           width={19}
                           height={19}

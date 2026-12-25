@@ -25,7 +25,7 @@ export interface FriendItem {
 
 export interface InviteFriendsSheetProps {
   open: boolean;
-  gameId?: 'spy' | 'coup';
+  gameId?: 'spy' | 'coup' | 'secret-hitler';
   gameTitle?: string;
   roomId?: string;
   roomCode: string;

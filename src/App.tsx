@@ -62,6 +62,11 @@ const SpyGuidebook = lazy(() =>
 const CoupGuidebook = lazy(() =>
   import('./pages/CoupGuidebook').then((m) => ({ default: m.CoupGuidebook })),
 );
+const SecretHitlerGuidebook = lazy(() =>
+  import('./pages/SecretHitlerGuidebook').then((m) => ({
+    default: m.SecretHitlerGuidebook,
+  })),
+);
 const Lobby = lazy(() =>
   import('./pages/Lobby').then((m) => ({ default: m.Lobby })),
 );
@@ -949,7 +954,12 @@ export default function App() {
     const roleParam = params.get('role');
     const role: LobbyRole = roleParam === 'player' ? 'player' : 'host';
     const gameParam = params.get('game');
-    const gameId = gameParam === 'coup' ? 'coup' : 'spy';
+    const gameId =
+      gameParam === 'coup'
+        ? 'coup'
+        : gameParam === 'secret-hitler'
+          ? 'secret-hitler'
+          : 'spy';
     return (
       <Suspense fallback={RouteFallback}>
         <Lobby
@@ -957,6 +967,7 @@ export default function App() {
           gameId={gameId}
           onLeave={() => navigate('/')}
           onStartGame={() => navigate('/game/spy/reveal?role=citizen&host=true')}
+          onOpenGuide={(targetGameId) => navigate(`/games/${targetGameId}`)}
           onOpenSettings={() => {
             // Game Settings Sheet handled inside Lobby
           }}
@@ -998,6 +1009,23 @@ export default function App() {
     return (
       <Suspense fallback={RouteFallback}>
         <CoupGuidebook
+          onBack={() => {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              navigate('/games');
+            }
+          }}
+          onPlayNow={() => navigate('/')}
+        />
+      </Suspense>
+    );
+  }
+
+  if (pathname === '/games/secret-hitler') {
+    return (
+      <Suspense fallback={RouteFallback}>
+        <SecretHitlerGuidebook
           onBack={() => {
             if (window.history.length > 1) {
               window.history.back();
@@ -1130,6 +1158,7 @@ export default function App() {
             onOpenGuide={(gameId) => {
               if (gameId === 'spy') navigate('/games/spy');
               if (gameId === 'coup') navigate('/games/coup');
+              if (gameId === 'secret-hitler') navigate('/games/secret-hitler');
             }}
           />
         )}
@@ -1175,6 +1204,7 @@ export default function App() {
             onOpenGuide={(gameId) => {
               if (gameId === 'spy') navigate('/games/spy');
               if (gameId === 'coup') navigate('/games/coup');
+              if (gameId === 'secret-hitler') navigate('/games/secret-hitler');
             }}
             onScanQR={() => setQrOpen(true)}
             onJoinRoom={(code) => {
@@ -1287,6 +1317,7 @@ export default function App() {
         onOpenGuide={(gameId) => {
           if (gameId === 'spy') navigate('/games/spy');
           if (gameId === 'coup') navigate('/games/coup');
+          if (gameId === 'secret-hitler') navigate('/games/secret-hitler');
         }}
         onScanQR={() => setQrOpen(true)}
         onJoinRoom={(code) => {

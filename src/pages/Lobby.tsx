@@ -10,6 +10,7 @@ import { playCue } from '../lib/feedback';
 import {
   GameSettingsSheet,
   type CoupGameSettings,
+  type SecretHitlerGameSettings,
   type SpyGameSettings,
 } from '../components/lobby/GameSettingsSheet';
 import {
@@ -20,6 +21,9 @@ import {
   COUP_HERO_IMAGE,
   formatCoupTimeoutLabel,
 } from '../lib/coupAssets';
+import { SH_BG_IMAGES } from '../lib/secretHitlerAssets';
+import { formatSecretHitlerTimerLabel } from '../data/games';
+import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
 import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
 import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
@@ -76,13 +80,18 @@ export interface LobbyProps {
   /** Optional live Supabase settings override. */
   liveSettings?: SpyGameSettings;
   liveCoupSettings?: CoupGameSettings;
+  liveSecretHitlerSettings?: SecretHitlerGameSettings;
   onToggleReady?: (nextReady: boolean) => void;
   onAddFriend?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onKickPlayer?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onTransferHost?: (playerId: string) => Promise<{ ok: boolean; error?: string }> | void;
   onSaveSettings?: (settings: SpyGameSettings) => Promise<{ ok: boolean; error?: string }> | void;
   onSaveCoupSettings?: (settings: CoupGameSettings) => Promise<{ ok: boolean; error?: string }> | void;
+  onSaveSecretHitlerSettings?: (
+    settings: SecretHitlerGameSettings,
+  ) => Promise<{ ok: boolean; error?: string }> | void;
   onSelectGame?: (gameId: PlayableGameId) => Promise<{ ok: boolean; error?: string }> | void;
+  onOpenGuide?: (gameId: PlayableGameId) => void;
   onLeave: () => void;
   onOpenSettings?: () => void;
   onChangeGame?: () => void;
@@ -121,13 +130,16 @@ export function Lobby({
   livePlayers,
   liveSettings,
   liveCoupSettings,
+  liveSecretHitlerSettings,
   onToggleReady,
   onAddFriend,
   onKickPlayer,
   onTransferHost,
   onSaveSettings,
   onSaveCoupSettings,
+  onSaveSecretHitlerSettings,
   onSelectGame,
+  onOpenGuide,
   onLeave,
   onOpenSettings,
   onChangeGame,
@@ -166,6 +178,14 @@ export function Lobby({
   const [coupSettings, setCoupSettings] = useState<CoupGameSettings>(
     () => liveCoupSettings ?? { responseTimeoutSec: null },
   );
+  const [shSettings, setShSettings] = useState<SecretHitlerGameSettings>(
+    () =>
+      liveSecretHitlerSettings ?? {
+        timerSeconds: null,
+        narratorEnabled: false,
+        narratorVoicePack: 'default',
+      },
+  );
 
   useEffect(() => {
     setLocalGameId(gameId);
@@ -173,9 +193,11 @@ export function Lobby({
 
   const selectedGame: PlayableGameId = localGameId;
   const isCoup = selectedGame === 'coup';
+  const isSecretHitler = selectedGame === 'secret-hitler';
   const displayedPlayers = livePlayers ?? players;
   const activeSettings = liveSettings ?? settings;
   const activeCoupSettings = liveCoupSettings ?? coupSettings;
+  const activeShSettings = liveSecretHitlerSettings ?? shSettings;
 
   const shortCategory =
     activeSettings.category === 'الكل (عشوائي)' ? 'عشوائي' : activeSettings.category;
@@ -189,8 +211,14 @@ export function Lobby({
       ? gameSummary
       : computedSummary;
 
-  const activeGameTitle = isCoup ? 'الانقلاب' : gameTitle;
+  const activeGameTitle = isCoup
+    ? 'الانقلاب'
+    : isSecretHitler
+      ? 'هتلر السري'
+      : gameTitle;
   const coupTimeoutLabel = formatCoupTimeoutLabel(activeCoupSettings.responseTimeoutSec);
+  const shTimerLabel = formatSecretHitlerTimerLabel(activeShSettings.timerSeconds);
+  const shNarratorLabel = activeShSettings.narratorEnabled ? 'الراوي مفعّل' : 'الراوي معطّل';
 
   useEffect(() => {
     if (livePlayers) return;
@@ -216,7 +244,7 @@ export function Lobby({
   const readyCount = nonHostPlayers.filter((p) => p.ready).length;
   const totalNonHost = nonHostPlayers.length;
   const allReady = totalNonHost > 0 && readyCount === totalNonHost;
-  const minPlayers = isCoup ? 2 : 3;
+  const minPlayers = isSecretHitler ? 5 : isCoup ? 2 : 3;
   const hasMinPlayers = displayedPlayers.length >= minPlayers;
   const canStartGame = hasMinPlayers && allReady;
 
@@ -425,13 +453,34 @@ export function Lobby({
         {/* Scrollable Content */}
         <main className="lobby-content">
           {/* Selected Game Hero Banner */}
-          <section className="lobby-hero" aria-label={`اللعبة الحالية: ${activeGameTitle}`}>
+          <section
+            className={`lobby-hero ${isSecretHitler ? 'lobby-hero--secret-hitler' : ''}`}
+            aria-label={`اللعبة الحالية: ${activeGameTitle}`}
+          >
             <img
-              src={isCoup ? COUP_HERO_IMAGE : spyIllustration}
+              src={
+                isCoup
+                  ? COUP_HERO_IMAGE
+                  : isSecretHitler
+                    ? SH_BG_IMAGES.woodDesk
+                    : spyIllustration
+              }
               alt={`شخصيات لعبة ${activeGameTitle}`}
               className="lobby-hero__art"
             />
-            <span className="lobby-hero__scrim" aria-hidden="true" />
+            {isSecretHitler && (
+              <div className="lobby-hero__sh-emblem" aria-hidden="true">
+                <img
+                  src={hubSecretHitlerIcon}
+                  alt=""
+                  className="lobby-hero__sh-icon"
+                />
+              </div>
+            )}
+            <span
+              className={`lobby-hero__scrim ${isSecretHitler ? 'lobby-hero__scrim--sh' : ''}`}
+              aria-hidden="true"
+            />
 
             <span className="lobby-live-badge">
               <img src={dotLiveIcon} alt="" width={6} height={6} aria-hidden="true" />
@@ -445,6 +494,10 @@ export function Lobby({
                   {isCoup ? (
                     <>
                       <span dir="ltr">2–10</span> لاعبين • {coupTimeoutLabel}
+                    </>
+                  ) : isSecretHitler ? (
+                    <>
+                      <span dir="ltr">5–10</span> لاعبين • {shTimerLabel} • {shNarratorLabel}
                     </>
                   ) : (
                     displaySummary
@@ -822,6 +875,7 @@ export function Lobby({
           playerCount={displayedPlayers.length}
           initialSettings={activeSettings}
           initialCoupSettings={activeCoupSettings}
+          initialSecretHitlerSettings={activeShSettings}
           onClose={() => setSettingsOpen(false)}
           onSave={(next) => {
             void (async () => {
@@ -845,6 +899,17 @@ export function Lobby({
               showToast('تم حفظ الإعدادات', 'success');
             })();
           }}
+          onSaveSecretHitler={(next) => {
+            void (async () => {
+              const res = await onSaveSecretHitlerSettings?.(next);
+              if (res && !res.ok) {
+                showToast(res.error || 'تعذر حفظ الإعدادات، حاول مرة أخرى', 'error');
+                return;
+              }
+              setShSettings(next);
+              showToast('تم حفظ الإعدادات', 'success');
+            })();
+          }}
         />
       )}
 
@@ -854,6 +919,7 @@ export function Lobby({
           currentGameId={selectedGame}
           playerCount={displayedPlayers.length}
           onClose={() => setSwitchGameOpen(false)}
+          onOpenGuide={onOpenGuide}
           onSelectGame={(nextGame) => {
             void (async () => {
               const res = await onSelectGame?.(nextGame);
@@ -863,7 +929,11 @@ export function Lobby({
               }
               setLocalGameId(nextGame);
               showToast(
-                nextGame === 'coup' ? 'تم التبديل إلى الانقلاب' : 'تم التبديل إلى الجاسوس',
+                nextGame === 'coup'
+                  ? 'تم التبديل إلى الانقلاب'
+                  : nextGame === 'secret-hitler'
+                    ? 'تم التبديل إلى هتلر السري'
+                    : 'تم التبديل إلى الجاسوس',
                 'success',
               );
             })();

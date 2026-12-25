@@ -2,7 +2,9 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from './supabase';
 
 export function getGameDisplayName(gameId?: string | null): string {
-  return gameId === 'coup' ? 'الانقلاب' : 'الجاسوس';
+  if (gameId === 'coup') return 'الانقلاب';
+  if (gameId === 'secret-hitler') return 'هتلر السري';
+  return 'الجاسوس';
 }
 
 export interface SocialProfile {
