@@ -5,6 +5,11 @@ import { SecretHitlerRulesSheet } from './SecretHitlerRulesSheet';
 import { SecretHitlerReveal } from '../../pages/secret-hitler/SecretHitlerReveal';
 import { SecretHitlerTableScreen } from '../../pages/secret-hitler/SecretHitlerTableScreen';
 import { SecretHitlerLegislative } from '../../pages/secret-hitler/SecretHitlerLegislative';
+import { SecretHitlerDrawThree } from '../../pages/secret-hitler/SecretHitlerDrawThree';
+import {
+  SecretHitlerPowerGuard,
+  isShExecutivePowerPhase,
+} from '../../pages/secret-hitler/SecretHitlerPowerGuard';
 import { SecretHitlerPeekScreen } from '../../pages/secret-hitler/SecretHitlerPowerOverlays';
 import { SecretHitlerResults } from '../../pages/secret-hitler/SecretHitlerResults';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -93,6 +98,8 @@ export function SecretHitlerLiveRoute({
     vote: 'yes' | 'no';
   } | null>(null);
   const [previewNomineeId, setPreviewNomineeId] = useState<string | null>(null);
+  const [powerGuardDismissedKey, setPowerGuardDismissedKey] = useState<string | null>(null);
+  const [draw3CompletedKey, setDraw3CompletedKey] = useState<string | null>(null);
   const [newlyFilled, setNewlyFilled] = useState<{
     track: 'liberal' | 'fascist';
     index: number;
@@ -677,6 +684,16 @@ export function SecretHitlerLiveRoute({
     Array.isArray(privateState?.peekedCards) &&
     privateState.peekedCards.length > 0;
 
+  const powerKey = `${state.state_version}:${state.phase}`;
+  const isExecutivePower = isShExecutivePowerPhase(state.phase);
+  const showPresidentPowerGuard =
+    isExecutivePower && isPresident && powerGuardDismissedKey !== powerKey;
+  const showObserverPowerGuard = isExecutivePower && !isPresident;
+
+  const drawKey = `${state.state_version}:${state.round_number}`;
+  const showPresidentDraw3 =
+    isPresidentLegislating && draw3CompletedKey !== drawKey;
+
   let activeScreen: React.ReactNode;
 
   if (state.phase === 'reveal') {
@@ -700,6 +717,18 @@ export function SecretHitlerLiveRoute({
         onForceSkipDisconnected={(targetId) => {
           void runRpc(() => forceShSkipDisconnected(room.id, targetId));
         }}
+      />
+    );
+  } else if (showPresidentDraw3 && privateState?.legislativeHand) {
+    activeScreen = (
+      <SecretHitlerDrawThree
+        cards={privateState.legislativeHand}
+        roundNumber={state.round_number}
+        stateVersion={state.state_version}
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
+        onOpenMenu={() => setMenuOpen(true)}
+        onComplete={() => setDraw3CompletedKey(drawKey)}
       />
     );
   } else if (isPresidentLegislating && privateState?.legislativeHand) {
@@ -739,6 +768,17 @@ export function SecretHitlerLiveRoute({
         onProposeVeto={() => {
           void runRpc(() => shChancellorProposeVeto(room.id));
         }}
+      />
+    );
+  } else if (showPresidentPowerGuard && isShExecutivePowerPhase(state.phase)) {
+    activeScreen = (
+      <SecretHitlerPowerGuard
+        powerPhase={state.phase}
+        soundEnabled={soundEnabled}
+        busy={busy}
+        onToggleSound={toggleSound}
+        onOpenMenu={() => setMenuOpen(true)}
+        onActivate={() => setPowerGuardDismissedKey(powerKey)}
       />
     );
   } else if (isPresidentPeeking && privateState?.peekedCards) {
@@ -791,6 +831,7 @@ export function SecretHitlerLiveRoute({
         soundEnabled={soundEnabled}
         newlyFilled={newlyFilled}
         disconnectedTarget={disconnectedTarget}
+        isPowerGuardObserver={showObserverPowerGuard}
         previewNomineeId={
           state.phase === 'nomination' && !state.nominee_id
             ? previewNomineeId

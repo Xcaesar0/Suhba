@@ -15,6 +15,10 @@ import type {
 } from '../../lib/secretHitlerGame';
 import { SecretHitlerEnactmentOverlay } from './SecretHitlerEnactmentOverlay';
 import { SecretHitlerInvestigateOverlay } from './SecretHitlerPowerOverlays';
+import {
+  getShPowerMeta,
+  isShExecutivePowerPhase,
+} from './SecretHitlerPowerGuard';
 
 export interface SecretHitlerTableScreenProps {
   state: ShPublicState;
@@ -28,6 +32,7 @@ export interface SecretHitlerTableScreenProps {
   soundEnabled: boolean;
   newlyFilled?: { track: 'liberal' | 'fascist'; index: number } | null;
   disconnectedTarget?: { id: string; name: string } | null;
+  isPowerGuardObserver?: boolean;
   previewNomineeId?: string | null;
   onPreviewNominee?: (targetId: string | null) => void;
   onToggleSound: () => void;
@@ -80,6 +85,7 @@ export function SecretHitlerTableScreen({
   soundEnabled,
   newlyFilled = null,
   disconnectedTarget = null,
+  isPowerGuardObserver = false,
   previewNomineeId = null,
   onPreviewNominee,
   onToggleSound,
@@ -124,6 +130,10 @@ export function SecretHitlerTableScreen({
 
   const isPresident = state.president_id === currentUserId;
   const isAlive = aliveSet.has(currentUserId);
+  const observerPowerMeta =
+    isPowerGuardObserver && isShExecutivePowerPhase(state.phase)
+      ? getShPowerMeta(state.phase)
+      : null;
   const presidentName = playersById.get(state.president_id)?.displayName ?? 'الرئيس';
   const chancellorName =
     (state.chancellor_id && playersById.get(state.chancellor_id)?.displayName) ||
@@ -389,7 +399,7 @@ export function SecretHitlerTableScreen({
 
       <div className="sh-screen">
         <SecretHitlerTopBar
-          phaseLabel={getPhaseLabel(state.phase)}
+          phaseLabel={observerPowerMeta ? 'صلاحية رئاسية' : getPhaseLabel(state.phase)}
           soundEnabled={soundEnabled}
           onToggleSound={onToggleSound}
           onOpenMenu={onOpenMenu}
@@ -425,70 +435,83 @@ export function SecretHitlerTableScreen({
         />
 
         <div className="sh-table-bottom">
-          <div className="sh-peek-row">
-            {myRole && (
-              <>
-                <button
-                  type="button"
-                  className={`sh-peek-pill sh-rim ${peekHolding ? 'sh-peek-pill--active' : ''}`.trim()}
-                  onPointerDown={startPeek}
-                  onPointerUp={stopPeek}
-                  onPointerCancel={stopPeek}
-                  onPointerLeave={stopPeek}
-                  onContextMenu={(e) => e.preventDefault()}
-                  aria-pressed={peekHolding}
-                >
-                  <img
-                    src={peekHolding ? SH_ICONS.eyeOff : SH_ICONS.eye}
-                    alt=""
-                    aria-hidden="true"
-                    width={15}
-                    height={15}
-                    draggable={false}
-                  />
-                  <span>{peekHolding ? 'أفلت للإخفاء' : 'اضغط مطولاً لرؤية دورك'}</span>
-                </button>
-                {peekHolding && (
-                  <div className="sh-peek-popover sh-rim" role="status">
-                    <div
-                      className={`sh-peek-popover__role sh-peek-popover__role--${myRole}`}
-                    >
-                      {myRoleTitle}
-                    </div>
-                    {alliesText && (
-                      <div className="sh-peek-popover__note">
-                        {myRole === 'leader' ? `حليفك: ${alliesText}` : `الحلفاء: ${alliesText}`}
-                      </div>
-                    )}
-                    {myRole === 'leader' && !alliesText && (
-                      <div className="sh-peek-popover__note">
-                        أنت لا تعرف هوية الفاشيين، لكنهم يعرفونك
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {isTargetingPhase && (
-            <>
-              {targetHint && <p className="sh-action-hint">{targetHint}</p>}
-              <button
-                type="button"
-                className={`${state.phase === 'power_execution' ? 'sh-btn-danger' : 'sh-btn-primary'} sh-rim`}
-                disabled={!selectedTargetId || busy}
-                onClick={handlePrimaryTargetAction}
-              >
-                {busy ? 'جارٍ التنفيذ...' : targetCtaLabel}
-              </button>
-            </>
-          )}
-
-          {!isTargetingPhase && observerText && (
-            <div className="sh-observer-pill sh-rim" role="status">
-              {observerText}
+          {observerPowerMeta ? (
+            <div className="sh-observer-dock sh-rim" role="status" aria-live="polite">
+              <div className="sh-observer-dock__main">
+                {`الرئيس ${presidentName} يستعد لاستخدام صلاحية ${observerPowerMeta.title}...`}
+              </div>
+              <div className="sh-observer-dock__sub">
+                بانتظار الرئيس لتنفيذ الصلاحية
+              </div>
             </div>
+          ) : (
+            <>
+              <div className="sh-peek-row">
+                {myRole && (
+                  <>
+                    <button
+                      type="button"
+                      className={`sh-peek-pill sh-rim ${peekHolding ? 'sh-peek-pill--active' : ''}`.trim()}
+                      onPointerDown={startPeek}
+                      onPointerUp={stopPeek}
+                      onPointerCancel={stopPeek}
+                      onPointerLeave={stopPeek}
+                      onContextMenu={(e) => e.preventDefault()}
+                      aria-pressed={peekHolding}
+                    >
+                      <img
+                        src={peekHolding ? SH_ICONS.eyeOff : SH_ICONS.eye}
+                        alt=""
+                        aria-hidden="true"
+                        width={15}
+                        height={15}
+                        draggable={false}
+                      />
+                      <span>{peekHolding ? 'أفلت للإخفاء' : 'اضغط مطولاً لرؤية دورك'}</span>
+                    </button>
+                    {peekHolding && (
+                      <div className="sh-peek-popover sh-rim" role="status">
+                        <div
+                          className={`sh-peek-popover__role sh-peek-popover__role--${myRole}`}
+                        >
+                          {myRoleTitle}
+                        </div>
+                        {alliesText && (
+                          <div className="sh-peek-popover__note">
+                            {myRole === 'leader' ? `حليفك: ${alliesText}` : `الحلفاء: ${alliesText}`}
+                          </div>
+                        )}
+                        {myRole === 'leader' && !alliesText && (
+                          <div className="sh-peek-popover__note">
+                            أنت لا تعرف هوية الفاشيين، لكنهم يعرفونك
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {isTargetingPhase && (
+                <>
+                  {targetHint && <p className="sh-action-hint">{targetHint}</p>}
+                  <button
+                    type="button"
+                    className={`${state.phase === 'power_execution' ? 'sh-btn-danger' : 'sh-btn-primary'} sh-rim`}
+                    disabled={!selectedTargetId || busy}
+                    onClick={handlePrimaryTargetAction}
+                  >
+                    {busy ? 'جارٍ التنفيذ...' : targetCtaLabel}
+                  </button>
+                </>
+              )}
+
+              {!isTargetingPhase && observerText && (
+                <div className="sh-observer-pill sh-rim" role="status">
+                  {observerText}
+                </div>
+              )}
+            </>
           )}
 
           {disconnectedTarget && onForceSkipDisconnected && (

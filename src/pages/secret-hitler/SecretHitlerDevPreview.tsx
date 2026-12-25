@@ -27,6 +27,8 @@ import type {
 } from '../../lib/secretHitlerGame';
 import { SecretHitlerReveal } from './SecretHitlerReveal';
 import { SecretHitlerLegislative } from './SecretHitlerLegislative';
+import { SecretHitlerDrawThree } from './SecretHitlerDrawThree';
+import { SecretHitlerPowerGuard } from './SecretHitlerPowerGuard';
 import { SecretHitlerPeekScreen } from './SecretHitlerPowerOverlays';
 import { SecretHitlerTableScreen } from './SecretHitlerTableScreen';
 import { SecretHitlerResults } from './SecretHitlerResults';
@@ -45,12 +47,16 @@ type PreviewTab =
   | 'gallery'
   | 'live_reveal'
   | 'live_nomination'
+  | 'draw_3_ready'
+  | 'draw_3_interactive'
   | 'leg_president'
   | 'leg_chancellor'
   | 'veto_popup'
   | 'enact_liberal'
   | 'enact_fascist'
   | 'enact_chaos'
+  | 'power_guard_president'
+  | 'power_guard_observer'
   | 'power_investigate'
   | 'power_peek'
   | 'power_execution'
@@ -61,12 +67,16 @@ type PreviewTab =
 const TABS: { id: PreviewTab; label: string }[] = [
   { id: 'live_reveal', label: 'Reveal حي' },
   { id: 'live_nomination', label: 'ترشيح' },
+  { id: 'draw_3_ready', label: 'سحب 0/3' },
+  { id: 'draw_3_interactive', label: 'سحب 1/3' },
   { id: 'leg_president', label: 'تشريع 3' },
   { id: 'leg_chancellor', label: 'تشريع 2 + نقض' },
   { id: 'veto_popup', label: 'طلب النقض' },
   { id: 'enact_liberal', label: 'إقرار ليبرالي' },
   { id: 'enact_fascist', label: 'إقرار فاشي' },
   { id: 'enact_chaos', label: 'فوضى' },
+  { id: 'power_guard_president', label: 'حاجز الرئيس' },
+  { id: 'power_guard_observer', label: 'حاجز المراقب' },
   { id: 'power_investigate', label: 'تحقيق' },
   { id: 'power_peek', label: 'كشف 3' },
   { id: 'power_execution', label: 'إعدام' },
@@ -237,6 +247,7 @@ export function SecretHitlerDevPreview() {
     index: number;
   } | null>(null);
   const [liveReady, setLiveReady] = useState(false);
+  const [draw3PreviewVersion, setDraw3PreviewVersion] = useState(1);
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   useEffect(() => {
@@ -284,6 +295,9 @@ export function SecretHitlerDevPreview() {
                 onClick={() => {
                   setTab(t.id);
                   setSwitcherOpen(false);
+                  if (t.id === 'draw_3_ready' || t.id === 'draw_3_interactive') {
+                    setDraw3PreviewVersion((v) => v + 1);
+                  }
                   const u = new URL(window.location.href);
                   u.searchParams.set('tab', t.id);
                   window.history.replaceState({}, '', u.toString());
@@ -363,6 +377,94 @@ export function SecretHitlerDevPreview() {
           presenceSynced
           isHost
           secondsLeft={null}
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onNominate={noop}
+          onVote={noop}
+          onContinuePhase={noop}
+          onRespondVeto={noop}
+          onExecutiveAction={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'draw_3_ready') {
+    return (
+      <>
+        <SecretHitlerDrawThree
+          cards={['fascist', 'liberal', 'fascist']}
+          roundNumber={4}
+          stateVersion={draw3PreviewVersion}
+          initialDrawnCount={0}
+          autoAdvanceOnComplete={false}
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onComplete={noop}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'draw_3_interactive') {
+    return (
+      <>
+        <SecretHitlerDrawThree
+          cards={['fascist', 'liberal', 'fascist']}
+          roundNumber={4}
+          stateVersion={draw3PreviewVersion}
+          initialDrawnCount={1}
+          autoAdvanceOnComplete
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onComplete={() => setTab('leg_president')}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'power_guard_president') {
+    return (
+      <>
+        <SecretHitlerPowerGuard
+          powerPhase="power_peek"
+          soundEnabled={sound}
+          onToggleSound={() => setSound((s) => !s)}
+          onOpenMenu={() => setTab('rules_sheet')}
+          onActivate={() => setTab('power_peek')}
+        />
+        {switcherBar}
+      </>
+    );
+  }
+
+  if (tab === 'power_guard_observer') {
+    return (
+      <>
+        <SecretHitlerTableScreen
+          state={buildMockState({
+            phase: 'power_peek',
+            president_id: 'p1',
+            chancellor_id: 'p2',
+            nominee_id: 'p2',
+            liberal_policies: 2,
+            fascist_policies: 2,
+            election_tracker: 1,
+            draw_count: 11,
+            discard_count: 2,
+          })}
+          privateState={MOCK_PRIVATE_FASCIST}
+          currentUserId="me"
+          onlineUserIds={new Set(MOCK_PLAYERS.map((p) => p.userId))}
+          secondsLeft={null}
+          isHost={false}
+          isPowerGuardObserver
           soundEnabled={sound}
           onToggleSound={() => setSound((s) => !s)}
           onOpenMenu={() => setTab('rules_sheet')}
