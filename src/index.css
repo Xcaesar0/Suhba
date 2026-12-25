@@ -1483,17 +1483,18 @@ a:focus:not(:focus-visible),
   width: 100%;
 }
 
-/* Game Slider (fluid width/height with bulletproof flex spacers for exact centering) */
+/* Game Slider (fluid width/height with vertical padding so outer glows never clip) */
 .home-slider {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0;
-  height: calc(var(--card-h) + 8px);
-  padding-inline: 0;
+  height: auto;
+  padding: 28px 0 56px;
+  margin: -28px 0 -52px;
   scroll-padding-inline: calc((100% - var(--card-w)) / 2);
   overflow-x: auto;
-  overflow-y: visible;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -1971,6 +1972,8 @@ a:focus:not(:focus-visible),
 
 /* Pagination */
 .home-pagination {
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
