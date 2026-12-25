@@ -95,6 +95,11 @@ const Notifications = lazy(() =>
 const CoupDevPreview = lazy(() =>
   import('./pages/coup/CoupDevPreview').then((m) => ({ default: m.CoupDevPreview })),
 );
+const SecretHitlerDevPreview = lazy(() =>
+  import('./pages/secret-hitler/SecretHitlerDevPreview').then((m) => ({
+    default: m.SecretHitlerDevPreview,
+  })),
+);
 
 const RouteFallback = (
   <div style={{ minHeight: '100dvh', backgroundColor: '#000000' }} />
@@ -692,6 +697,14 @@ export default function App() {
     return (
       <Suspense fallback={RouteFallback}>
         <CoupDevPreview />
+      </Suspense>
+    );
+  }
+
+  if (import.meta.env.DEV && pathname === '/__dev/secret-hitler') {
+    return (
+      <Suspense fallback={RouteFallback}>
+        <SecretHitlerDevPreview />
       </Suspense>
     );
   }
