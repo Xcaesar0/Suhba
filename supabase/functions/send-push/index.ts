@@ -3,129 +3,114 @@ import webpush from 'npm:web-push@3.6.7';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-interface SendPushBody {
-  userId?: string;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface PushClaim {
+  allow: boolean;
+  status?: number;
+  reason?: string;
+  recipient_id?: string;
   title?: string;
   body?: string;
   url?: string;
   tag?: string;
-  type?: 'invite' | 'update';
+}
+
+function json(status: number, payload: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+// Callers may only name a row they created. Recipient, text and URL are always derived in the database.
+function parseRequest(input: unknown): { kind: string; refId: string } | null {
+  if (typeof input !== 'object' || input === null) return null;
+  const { type, inviteId, friendshipId } = input as Record<string, unknown>;
+  const refId =
+    type === 'room_invite' ? inviteId : type === 'friend_request' ? friendshipId : null;
+  if (typeof type !== 'string' || typeof refId !== 'string' || !UUID_RE.test(refId)) return null;
+  return { kind: type, refId };
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json(405, { ok: false, error: 'method_not_allowed' });
 
   try {
-    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
-    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
-    const vapidSubject =
-      Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@suhba.app';
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-
-    if (
-      !vapidPublicKey ||
-      !vapidPrivateKey ||
-      !supabaseUrl ||
-      !serviceRoleKey
-    ) {
-      return new Response(
-        JSON.stringify({ ok: false, error: 'Missing push or Supabase secrets' }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        },
-      );
+    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
+    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
+    const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@suhba.app';
+    if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
+      console.error('send-push: missing secrets');
+      return json(500, { ok: false, error: 'server_misconfigured' });
     }
 
-    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return json(401, { ok: false, error: 'unauthenticated' });
 
-    const payload = (await req.json()) as SendPushBody;
-    const {
-      userId,
-      title = 'صحبة',
-      body = '',
-      url = '/',
-      tag = 'suhbav1-push',
-      type = 'invite',
-    } = payload;
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
 
-    if (!userId) {
-      return new Response(
-        JSON.stringify({ ok: false, error: 'userId is required' }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        },
-      );
+    const { data: userData, error: userError } = await admin.auth.getUser(token);
+    const user = userData?.user;
+    if (userError || !user) return json(401, { ok: false, error: 'unauthenticated' });
+    if (user.is_anonymous === true) return json(403, { ok: false, error: 'guest_not_allowed' });
+
+    const parsed = parseRequest(await req.json().catch(() => null));
+    if (!parsed) return json(400, { ok: false, error: 'invalid_request' });
+
+    const { data, error: claimError } = await admin.rpc('claim_push_send', {
+      p_sender_id: user.id,
+      p_is_anonymous: user.is_anonymous ?? false,
+      p_kind: parsed.kind,
+      p_ref_id: parsed.refId,
+    });
+    if (claimError || !data) {
+      console.error('send-push: claim failed', claimError?.message);
+      return json(500, { ok: false, error: 'internal_error' });
     }
 
-    const admin = createClient(supabaseUrl, serviceRoleKey);
-
-    // Check target user's preference before sending
-    const { data: profile } = await admin
-      .from('profiles')
-      .select('notif_invites, notif_updates')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (type === 'invite' && profile?.notif_invites === false) {
-      return new Response(
-        JSON.stringify({ ok: true, skipped: 'invites_disabled', sent: 0 }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
-    }
-
-    if (type === 'update' && profile?.notif_updates === false) {
-      return new Response(
-        JSON.stringify({ ok: true, skipped: 'updates_disabled', sent: 0 }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
+    const claim = data as PushClaim;
+    if (!claim.allow) {
+      const status = claim.status ?? 403;
+      return status === 200
+        ? json(200, { ok: true, sent: 0, skipped: claim.reason })
+        : json(status, { ok: false, error: claim.reason });
     }
 
     const { data: subscriptions, error: subError } = await admin
       .from('push_subscriptions')
       .select('id, endpoint, p256dh, auth')
-      .eq('user_id', userId);
-
+      .eq('user_id', claim.recipient_id);
     if (subError) {
-      return new Response(
-        JSON.stringify({ ok: false, error: subError.message }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        },
-      );
+      console.error('send-push: subscriptions failed', subError.message);
+      return json(500, { ok: false, error: 'internal_error' });
     }
+    if (!subscriptions || subscriptions.length === 0) return json(200, { ok: true, sent: 0 });
 
-    if (!subscriptions || subscriptions.length === 0) {
-      return new Response(
-        JSON.stringify({ ok: true, sent: 0 }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
-    }
+    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+    const message = JSON.stringify({
+      title: claim.title,
+      body: claim.body,
+      url: claim.url,
+      tag: claim.tag,
+    });
 
-    const message = JSON.stringify({ title, body, url, tag });
     let sent = 0;
     const staleIds: string[] = [];
-
     await Promise.all(
       subscriptions.map(async (sub) => {
         try {
           await webpush.sendNotification(
-            {
-              endpoint: sub.endpoint,
-              keys: {
-                p256dh: sub.p256dh,
-                auth: sub.auth,
-              },
-            },
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
             message,
           );
           sent += 1;
@@ -134,9 +119,8 @@ Deno.serve(async (req) => {
             typeof err === 'object' && err !== null && 'statusCode' in err
               ? Number((err as { statusCode?: number }).statusCode)
               : 0;
-          if (statusCode === 404 || statusCode === 410) {
-            staleIds.push(sub.id);
-          }
+          if (statusCode === 404 || statusCode === 410) staleIds.push(sub.id);
+          else console.error('send-push: delivery failed', statusCode);
         }
       }),
     );
@@ -145,20 +129,9 @@ Deno.serve(async (req) => {
       await admin.from('push_subscriptions').delete().in('id', staleIds);
     }
 
-    return new Response(
-      JSON.stringify({ ok: true, sent, pruned: staleIds.length }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-    );
+    return json(200, { ok: true, sent });
   } catch (err) {
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        error: err instanceof Error ? err.message : 'Internal error',
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      },
-    );
+    console.error('send-push: unexpected', err instanceof Error ? err.message : err);
+    return json(500, { ok: false, error: 'internal_error' });
   }
 });
