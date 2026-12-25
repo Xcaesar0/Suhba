@@ -894,6 +894,7 @@ export function Lobby({
 
       <InviteFriendsSheet
         open={friendsOpen}
+        gameId={selectedGame}
         gameTitle={activeGameTitle}
         roomId={roomId}
         roomCode={roomCode}

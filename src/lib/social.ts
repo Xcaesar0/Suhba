@@ -297,6 +297,24 @@ export interface FriendLobbyPresence {
   has_pending_invite: boolean;
 }
 
+const LAST_SEEN_THROTTLE_MS = 2 * 60 * 1000;
+let lastSeenPingAt = 0;
+
+export async function touchProfileLastSeen(userId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase || !userId) return;
+  const now = Date.now();
+  if (now - lastSeenPingAt < LAST_SEEN_THROTTLE_MS) return;
+  lastSeenPingAt = now;
+  try {
+    await supabase
+      .from('profiles')
+      .update({ last_seen_at: new Date(now).toISOString() })
+      .eq('id', userId);
+  } catch {
+    // ignore non-fatal heartbeat failures
+  }
+}
+
 export async function fetchFriendsLobbyPresence(
   currentRoomId?: string | null,
 ): Promise<Map<string, FriendLobbyPresence>> {

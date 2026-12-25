@@ -25,6 +25,7 @@ export interface FriendItem {
 
 export interface InviteFriendsSheetProps {
   open: boolean;
+  gameId?: 'spy' | 'coup';
   gameTitle?: string;
   roomId?: string;
   roomCode: string;
@@ -61,6 +62,7 @@ const DOT_CLASS: Record<FriendLobbyStatus, string> = {
 
 export function InviteFriendsSheet({
   open,
+  gameId = 'spy',
   gameTitle = 'الجاسوس',
   roomId,
   roomCode,
@@ -181,7 +183,7 @@ export function InviteFriendsSheet({
         roomId,
         roomCode,
         inviteeId: friend.id,
-        gameId: 'spy',
+        gameId,
         categoryName: categoryName || 'عشوائي',
         playerCount,
       });

@@ -18,6 +18,7 @@ import {
   respondToRoomInvite,
   subscribeToFriendships,
   subscribeToIncomingRoomInvites,
+  touchProfileLastSeen,
   type RoomInviteRecord,
   type UnifiedNotificationItem,
 } from './lib/social';
@@ -233,6 +234,24 @@ export default function App() {
       cleanFeedback();
     };
   }, []);
+
+  // Throttled last_seen_at heartbeat for signed-in non-guest users (mount + visibility visible)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !user?.id || user.mode !== 'google') {
+      return;
+    }
+    const userId = user.id;
+    void touchProfileLastSeen(userId);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void touchProfileLastSeen(userId);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [user?.id, user?.mode]);
 
   // Global Realtime listener for incoming friend request browser notifications
   useEffect(() => {

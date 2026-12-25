@@ -2249,7 +2249,13 @@ begin
         join public.rooms r on r.id = rp.room_id
         where rp.user_id = mf.fid
           and (p_current_room_id is null or rp.room_id <> p_current_room_id)
-          and r.status in ('lobby', 'reveal', 'questioning', 'voting', 'tie_vote', 'vote_result', 'guess')
+          and (
+            (r.status = 'lobby' and coalesce(r.updated_at, r.created_at) > now() - interval '30 minutes')
+            or (
+              r.status in ('reveal', 'questioning', 'voting', 'tie_vote', 'vote_result', 'guess')
+              and coalesce(r.updated_at, r.created_at) > now() - interval '2 hours'
+            )
+          )
       ) then 'in_other_room'
       when exists (
         select 1 from public.profiles p
@@ -2350,6 +2356,15 @@ begin
   for update;
   if not found then raise exception 'لم يتم العثور على الغرفة'; end if;
   if v_uid = any(v_room.kicked_user_ids) then raise exception 'لا يمكنك الانضمام إلى هذه الغرفة'; end if;
+
+  -- Clean up caller's stale room_players rows in other abandoned lobby rooms
+  delete from public.room_players rp
+  using public.rooms r
+  where rp.room_id = r.id
+    and rp.user_id = v_uid
+    and rp.room_id <> v_room.id
+    and r.status = 'lobby'
+    and coalesce(r.updated_at, r.created_at) <= now() - interval '30 minutes';
 
   select exists (
     select 1 from public.room_players where room_id = v_room.id and user_id = v_uid
@@ -3668,7 +3683,7 @@ CREATE POLICY "room_invites_insert_friend" ON "public"."room_invites" FOR INSERT
    FROM "public"."rooms" "r"
   WHERE (("r"."id" = "room_invites"."room_id") AND ("r"."status" = 'lobby'::"text")))) AND (NOT (EXISTS ( SELECT 1
    FROM "public"."room_players" "rp"
-  WHERE (("rp"."room_id" = "rp"."room_id") AND ("rp"."user_id" = "room_invites"."invitee_id")))))));
+  WHERE (("rp"."room_id" = "room_invites"."room_id") AND ("rp"."user_id" = "room_invites"."invitee_id")))))));
 
 
 

@@ -218,6 +218,32 @@ export async function createRoom(
 
   const freshAvatarUrl = await resolveFreshAvatarUrl(user);
 
+  // Best-effort cleanup of stale lobby memberships (>30 min) so abandoned rows don't pile up
+  try {
+    const staleCutoff = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const { data: staleMemberships } = await supabase
+      .from('room_players')
+      .select('room_id, rooms!inner(id, status, updated_at, created_at)')
+      .eq('user_id', user.id)
+      .neq('room_id', createdRoom.id)
+      .eq('rooms.status', 'lobby')
+      .lte('rooms.updated_at', staleCutoff);
+
+    const staleRoomIds = (staleMemberships ?? [])
+      .map((row) => (row as { room_id?: string }).room_id)
+      .filter((id): id is string => Boolean(id));
+
+    if (staleRoomIds.length > 0) {
+      await supabase
+        .from('room_players')
+        .delete()
+        .eq('user_id', user.id)
+        .in('room_id', staleRoomIds);
+    }
+  } catch {
+    // non-fatal best-effort cleanup
+  }
+
   const { error: playerError } = await supabase.from('room_players').upsert(
     {
       room_id: createdRoom.id,
