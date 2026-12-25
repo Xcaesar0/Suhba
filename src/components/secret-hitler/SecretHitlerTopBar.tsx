@@ -1,5 +1,6 @@
 export interface SecretHitlerTopBarProps {
   phaseLabel: string;
+  phaseVariant?: 'default' | 'liberal' | 'fascist';
   soundEnabled?: boolean;
   onOpenMenu?: () => void;
   onToggleSound?: () => void;
@@ -8,11 +9,19 @@ export interface SecretHitlerTopBarProps {
 
 export function SecretHitlerTopBar({
   phaseLabel,
+  phaseVariant = 'default',
   soundEnabled = true,
   onOpenMenu,
   onToggleSound,
   className = '',
 }: SecretHitlerTopBarProps) {
+  const pillClasses = [
+    'sh-phase-pill',
+    phaseVariant !== 'default' ? `sh-phase-pill--${phaseVariant} sh-rim` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <header className={`sh-top-bar ${className}`.trim()}>
       {/* RTL first grid cell sits on the RIGHT edge: Menu button */}
@@ -33,7 +42,7 @@ export function SecretHitlerTopBar({
       </button>
 
       {/* Center: Phase Pill */}
-      <div className="sh-phase-pill" role="status" aria-live="polite">
+      <div className={pillClasses} role="status" aria-live="polite">
         <span>{phaseLabel}</span>
       </div>
 

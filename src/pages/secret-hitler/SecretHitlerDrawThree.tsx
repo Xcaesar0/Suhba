@@ -3,7 +3,6 @@ import { SecretHitlerTopBar } from '../../components/secret-hitler';
 import { playCue } from '../../lib/feedback';
 import {
   SH_BG_IMAGES,
-  SH_MEDALLIONS,
   SH_POLICY_CARDS,
 } from '../../lib/secretHitlerAssets';
 import type { ShPolicy } from '../../lib/secretHitlerGame';
@@ -128,7 +127,7 @@ export function SecretHitlerDrawThree({
     const start = pointerStartRef.current;
     if (!start || start.triggered) return;
     const deltaY = e.clientY - start.y;
-    if (deltaY <= -36) {
+    if (deltaY >= 36) {
       start.triggered = true;
       dealNextCard();
     }
@@ -249,15 +248,6 @@ export function SecretHitlerDrawThree({
                     className="sh-draw3__back-img"
                     draggable={false}
                   />
-                  <div className="sh-draw3__crest-plate sh-rim">
-                    <img
-                      src={SH_MEDALLIONS.sealCouncil}
-                      alt=""
-                      className="sh-draw3__seal"
-                      draggable={false}
-                    />
-                    <span className="sh-draw3__crest-label">قانون سري</span>
-                  </div>
                 </div>
               </div>
             </div>
@@ -269,7 +259,7 @@ export function SecretHitlerDrawThree({
               onClick={dealNextCard}
             >
               <span className="sh-draw3__cue-arrow" aria-hidden="true">
-                ↑
+                ↓
               </span>
               <span>
                 {isDone ? 'اكتمل السحب، جارٍ العرض...' : 'اضغط أو اسحب للسحب'}
