@@ -1,0 +1,432 @@
+-- ============================================================================
+-- Suhba (صحبة) — Supabase Schema, RLS Policies, Seed Data & Realtime Setup
+-- Paste into Supabase Dashboard → SQL Editor → Run
+-- Safe to re-run (idempotent where possible).
+-- ============================================================================
+
+create extension if not exists pgcrypto;
+
+-- ----------------------------------------------------------------------------
+-- 1. Helper: updated_at trigger function
+-- ----------------------------------------------------------------------------
+create or replace function public.handle_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 2. Tables
+-- ----------------------------------------------------------------------------
+
+-- 2.1 profiles
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  display_name text not null default '',
+  avatar_url text,
+  is_guest boolean not null default false,
+  games_played integer not null default 0 check (games_played >= 0),
+  wins integer not null default 0 check (wins >= 0),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists set_profiles_updated_at on public.profiles;
+create trigger set_profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.handle_updated_at();
+
+-- Auto-create profile row on auth.users signup (including anonymous guests)
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, display_name, avatar_url, is_guest)
+  values (
+    new.id,
+    coalesce(
+      new.raw_user_meta_data ->> 'display_name',
+      new.raw_user_meta_data ->> 'full_name',
+      new.raw_user_meta_data ->> 'name',
+      'لاعب'
+    ),
+    new.raw_user_meta_data ->> 'avatar_url',
+    coalesce(new.is_anonymous, false)
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 2.2 categories
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name_ar text not null,
+  is_active boolean not null default true
+);
+
+-- 2.3 words
+create table if not exists public.words (
+  id uuid primary key default gen_random_uuid(),
+  category_id uuid not null references public.categories (id) on delete cascade,
+  word_ar text not null,
+  is_active boolean not null default true,
+  unique (category_id, word_ar)
+);
+
+-- 2.4 rooms
+create table if not exists public.rooms (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[0-9]{6}$'),
+  host_id uuid not null references auth.users (id) on delete cascade,
+  game_id text not null default 'spy',
+  status text not null default 'lobby' check (
+    status in ('lobby', 'reveal', 'questioning', 'voting', 'tie_vote', 'guess', 'results')
+  ),
+  settings jsonb not null default '{"category":"أماكن","spiesCount":1,"rounds":2}'::jsonb,
+  active_round jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists set_rooms_updated_at on public.rooms;
+create trigger set_rooms_updated_at
+  before update on public.rooms
+  for each row execute function public.handle_updated_at();
+
+-- 2.5 room_players
+create table if not exists public.room_players (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references public.rooms (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  display_name text not null,
+  avatar_url text,
+  is_host boolean not null default false,
+  is_ready boolean not null default false,
+  joined_at timestamptz not null default now(),
+  unique (room_id, user_id)
+);
+
+-- 2.6 votes
+create table if not exists public.votes (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references public.rooms (id) on delete cascade,
+  round_number integer not null default 1 check (round_number >= 1),
+  voter_id uuid not null references auth.users (id) on delete cascade,
+  target_id uuid not null references auth.users (id) on delete cascade,
+  is_tie_revote boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (room_id, round_number, voter_id, is_tie_revote)
+);
+
+-- Helpful indexes
+create index if not exists idx_words_category_id on public.words (category_id);
+create index if not exists idx_rooms_code on public.rooms (code);
+create index if not exists idx_room_players_room_id on public.room_players (room_id);
+create index if not exists idx_room_players_user_id on public.room_players (user_id);
+create index if not exists idx_votes_room_round on public.votes (room_id, round_number);
+
+-- ----------------------------------------------------------------------------
+-- 3. Row Level Security (RLS)
+-- ----------------------------------------------------------------------------
+alter table public.profiles enable row level security;
+alter table public.categories enable row level security;
+alter table public.words enable row level security;
+alter table public.rooms enable row level security;
+alter table public.room_players enable row level security;
+alter table public.votes enable row level security;
+
+-- Helper: check if current user belongs to a room
+create or replace function public.is_room_member(target_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.room_players rp
+    where rp.room_id = target_room_id
+      and rp.user_id = auth.uid()
+  );
+$$;
+
+-- profiles policies
+drop policy if exists "profiles_select_authenticated" on public.profiles;
+create policy "profiles_select_authenticated"
+  on public.profiles for select
+  to authenticated
+  using (true);
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+  on public.profiles for insert
+  to authenticated
+  with check (auth.uid() = id);
+
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own"
+  on public.profiles for update
+  to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- categories policies (public read of active categories)
+drop policy if exists "categories_select_active" on public.categories;
+create policy "categories_select_active"
+  on public.categories for select
+  to anon, authenticated
+  using (is_active = true);
+
+-- words policies (public read of active words)
+drop policy if exists "words_select_active" on public.words;
+create policy "words_select_active"
+  on public.words for select
+  to anon, authenticated
+  using (is_active = true);
+
+-- rooms policies
+drop policy if exists "rooms_select_authenticated" on public.rooms;
+create policy "rooms_select_authenticated"
+  on public.rooms for select
+  to authenticated
+  using (true);
+
+drop policy if exists "rooms_insert_host" on public.rooms;
+create policy "rooms_insert_host"
+  on public.rooms for insert
+  to authenticated
+  with check (auth.uid() = host_id);
+
+drop policy if exists "rooms_update_host" on public.rooms;
+create policy "rooms_update_host"
+  on public.rooms for update
+  to authenticated
+  using (auth.uid() = host_id)
+  with check (auth.uid() = host_id);
+
+drop policy if exists "rooms_delete_host" on public.rooms;
+create policy "rooms_delete_host"
+  on public.rooms for delete
+  to authenticated
+  using (auth.uid() = host_id);
+
+-- room_players policies
+drop policy if exists "room_players_select_authenticated" on public.room_players;
+create policy "room_players_select_authenticated"
+  on public.room_players for select
+  to authenticated
+  using (true);
+
+drop policy if exists "room_players_insert_self" on public.room_players;
+create policy "room_players_insert_self"
+  on public.room_players for insert
+  to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists "room_players_update_self_or_host" on public.room_players;
+create policy "room_players_update_self_or_host"
+  on public.room_players for update
+  to authenticated
+  using (
+    auth.uid() = user_id
+    or exists (
+      select 1 from public.rooms r
+      where r.id = room_id and r.host_id = auth.uid()
+    )
+  );
+
+drop policy if exists "room_players_delete_self_or_host" on public.room_players;
+create policy "room_players_delete_self_or_host"
+  on public.room_players for delete
+  to authenticated
+  using (
+    auth.uid() = user_id
+    or exists (
+      select 1 from public.rooms r
+      where r.id = room_id and r.host_id = auth.uid()
+    )
+  );
+
+-- votes policies
+drop policy if exists "votes_select_room_member" on public.votes;
+create policy "votes_select_room_member"
+  on public.votes for select
+  to authenticated
+  using (public.is_room_member(room_id));
+
+drop policy if exists "votes_insert_self_in_room" on public.votes;
+create policy "votes_insert_self_in_room"
+  on public.votes for insert
+  to authenticated
+  with check (
+    auth.uid() = voter_id
+    and public.is_room_member(room_id)
+  );
+
+drop policy if exists "votes_update_self" on public.votes;
+create policy "votes_update_self"
+  on public.votes for update
+  to authenticated
+  using (auth.uid() = voter_id)
+  with check (auth.uid() = voter_id);
+
+drop policy if exists "votes_delete_self_or_host" on public.votes;
+create policy "votes_delete_self_or_host"
+  on public.votes for delete
+  to authenticated
+  using (
+    auth.uid() = voter_id
+    or exists (
+      select 1 from public.rooms r
+      where r.id = room_id and r.host_id = auth.uid()
+    )
+  );
+
+-- ----------------------------------------------------------------------------
+-- 4. Seed Categories (5) & Starter Arabic Words (~10 each = 50 words)
+-- ----------------------------------------------------------------------------
+insert into public.categories (slug, name_ar, is_active) values
+  ('places', 'أماكن', true),
+  ('foods', 'أكلات', true),
+  ('jobs', 'مهن', true),
+  ('animals', 'حيوانات', true),
+  ('celebrities', 'مشاهير', true)
+on conflict (slug) do update
+  set name_ar = excluded.name_ar,
+      is_active = excluded.is_active;
+
+-- أماكن (places)
+insert into public.words (category_id, word_ar)
+select c.id, w.word_ar
+from public.categories c
+cross join (values
+  ('المطار'),
+  ('المستشفى'),
+  ('المدرسة'),
+  ('الشاطئ'),
+  ('المول'),
+  ('المطعم'),
+  ('السينما'),
+  ('الحديقة'),
+  ('المتحف'),
+  ('المكتبة')
+) as w(word_ar)
+where c.slug = 'places'
+on conflict (category_id, word_ar) do nothing;
+
+-- أكلات (foods)
+insert into public.words (category_id, word_ar)
+select c.id, w.word_ar
+from public.categories c
+cross join (values
+  ('كبسة'),
+  ('شاورما'),
+  ('بيتزا'),
+  ('برجر'),
+  ('فلافل'),
+  ('كشري'),
+  ('سوشي'),
+  ('مندي'),
+  ('ورق عنب'),
+  ('كنافة')
+) as w(word_ar)
+where c.slug = 'foods'
+on conflict (category_id, word_ar) do nothing;
+
+-- مهن (jobs)
+insert into public.words (category_id, word_ar)
+select c.id, w.word_ar
+from public.categories c
+cross join (values
+  ('طبيب'),
+  ('مهندس'),
+  ('معلم'),
+  ('طيار'),
+  ('محامي'),
+  ('طباخ'),
+  ('شرطي'),
+  ('مصمم'),
+  ('صحفي'),
+  ('صيدلي')
+) as w(word_ar)
+where c.slug = 'jobs'
+on conflict (category_id, word_ar) do nothing;
+
+-- حيوانات (animals)
+insert into public.words (category_id, word_ar)
+select c.id, w.word_ar
+from public.categories c
+cross join (values
+  ('أسد'),
+  ('فيل'),
+  ('زرافة'),
+  ('دلفين'),
+  ('صقر'),
+  ('جمل'),
+  ('باندا'),
+  ('بطريق'),
+  ('ذئب'),
+  ('حصان')
+) as w(word_ar)
+where c.slug = 'animals'
+on conflict (category_id, word_ar) do nothing;
+
+-- مشاهير (celebrities)
+insert into public.words (category_id, word_ar)
+select c.id, w.word_ar
+from public.categories c
+cross join (values
+  ('محمد صلاح'),
+  ('كريستيانو رونالدو'),
+  ('ليونيل ميسي'),
+  ('عمرو دياب'),
+  ('فيروز'),
+  ('توم كروز'),
+  ('ويل سميث'),
+  ('أحمد حلمي'),
+  ('محمد رمضان'),
+  ('نيمار')
+) as w(word_ar)
+where c.slug = 'celebrities'
+on conflict (category_id, word_ar) do nothing;
+
+-- ----------------------------------------------------------------------------
+-- 5. Enable Supabase Realtime on rooms, room_players, votes
+-- ----------------------------------------------------------------------------
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'rooms'
+  ) then
+    alter publication supabase_realtime add table public.rooms;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'room_players'
+  ) then
+    alter publication supabase_realtime add table public.room_players;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'votes'
+  ) then
+    alter publication supabase_realtime add table public.votes;
+  end if;
+end $$;
