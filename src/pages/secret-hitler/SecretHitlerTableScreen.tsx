@@ -28,6 +28,8 @@ export interface SecretHitlerTableScreenProps {
   soundEnabled: boolean;
   newlyFilled?: { track: 'liberal' | 'fascist'; index: number } | null;
   disconnectedTarget?: { id: string; name: string } | null;
+  previewNomineeId?: string | null;
+  onPreviewNominee?: (targetId: string | null) => void;
   onToggleSound: () => void;
   onOpenMenu: () => void;
   onNominate: (nomineeId: string) => void;
@@ -78,6 +80,8 @@ export function SecretHitlerTableScreen({
   soundEnabled,
   newlyFilled = null,
   disconnectedTarget = null,
+  previewNomineeId = null,
+  onPreviewNominee,
   onToggleSound,
   onOpenMenu,
   onNominate,
@@ -186,6 +190,14 @@ export function SecretHitlerTableScreen({
       } else if (uid === state.nominee_id && (state.phase === 'voting' || state.phase === 'vote_result')) {
         seatState = 'nominee';
         roleLabel = 'مستشار؟';
+      } else if (
+        !isPresident &&
+        state.phase === 'nomination' &&
+        !state.nominee_id &&
+        previewNomineeId === uid
+      ) {
+        seatState = 'nominee';
+        roleLabel = 'مستشار؟';
       } else if (ineligible) {
         roleLabel = 'غير مؤهل';
       }
@@ -234,6 +246,8 @@ export function SecretHitlerTableScreen({
     onlineUserIds,
     isTargetingPhase,
     selectedTargetId,
+    previewNomineeId,
+    isPresident,
     isIneligibleForNomination,
   ]);
 
@@ -355,7 +369,9 @@ export function SecretHitlerTableScreen({
 
   const activeChancellorId =
     state.phase === 'nomination'
-      ? selectedTargetId
+      ? isPresident
+        ? selectedTargetId
+        : state.nominee_id ?? previewNomineeId ?? null
       : state.chancellor_id ?? state.nominee_id;
 
   const canContinueTimed = isPresident || isHost || secondsLeft === 0;
@@ -387,7 +403,11 @@ export function SecretHitlerTableScreen({
           onSelectSeat={
             isTargetingPhase
               ? (id) => {
-                  setSelectedTargetId((prev) => (prev === id ? null : id));
+                  const next = selectedTargetId === id ? null : id;
+                  setSelectedTargetId(next);
+                  if (state.phase === 'nomination') {
+                    onPreviewNominee?.(next);
+                  }
                 }
               : undefined
           }

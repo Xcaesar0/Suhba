@@ -30,7 +30,9 @@ import {
   shPresidentRespondVeto,
   shResolveTimeout,
   startSecretHitlerRound,
+  subscribeToShNominationPreview,
   subscribeToShRoom,
+  type ShNominationPreviewPayload,
   type ShPrivateState,
   type ShPublicState,
 } from '../../lib/secretHitlerGame';
@@ -90,6 +92,7 @@ export function SecretHitlerLiveRoute({
     version: number;
     vote: 'yes' | 'no';
   } | null>(null);
+  const [previewNomineeId, setPreviewNomineeId] = useState<string | null>(null);
   const [newlyFilled, setNewlyFilled] = useState<{
     track: 'liberal' | 'fascist';
     index: number;
@@ -110,8 +113,53 @@ export function SecretHitlerLiveRoute({
   const prevVersionRef = useRef<number | null>(null);
   const prevPlayersRef = useRef<Map<string, string> | null>(null);
   const prevCountsRef = useRef<{ lib: number; fas: number } | null>(null);
+  const previewSenderRef = useRef<((payload: ShNominationPreviewPayload) => void) | null>(null);
   const stateRef = useRef<ShPublicState | null>(null);
   stateRef.current = state;
+
+  // Ephemeral Realtime Broadcast subscription for public nomination candidate preview
+  useEffect(() => {
+    const handle = subscribeToShNominationPreview(room.id, (payload) => {
+      const cur = stateRef.current;
+      if (
+        !cur ||
+        cur.phase !== 'nomination' ||
+        cur.nominee_id !== null ||
+        payload.presidentId !== cur.president_id
+      ) {
+        return;
+      }
+      if (
+        payload.targetId !== null &&
+        (!cur.alive_player_ids.includes(payload.targetId) ||
+          payload.targetId === cur.president_id)
+      ) {
+        return;
+      }
+      setPreviewNomineeId(payload.targetId);
+    });
+    previewSenderRef.current = handle.sendPreview;
+    return () => {
+      previewSenderRef.current = null;
+      handle.unsubscribe();
+    };
+  }, [room.id]);
+
+  // Clear preview whenever nomination closes, a nominee commits, or turn rotates
+  useEffect(() => {
+    setPreviewNomineeId(null);
+  }, [state?.phase, state?.nominee_id, state?.president_id, state?.state_version]);
+
+  const handlePreviewNominee = useCallback(
+    (targetId: string | null) => {
+      const cur = stateRef.current;
+      if (!cur || cur.phase !== 'nomination' || cur.president_id !== currentUserId) {
+        return;
+      }
+      previewSenderRef.current?.({ presidentId: currentUserId, targetId });
+    },
+    [currentUserId],
+  );
 
   // Preload all 40 Secret Hitler assets on mount
   useEffect(() => {
@@ -743,6 +791,12 @@ export function SecretHitlerLiveRoute({
         soundEnabled={soundEnabled}
         newlyFilled={newlyFilled}
         disconnectedTarget={disconnectedTarget}
+        previewNomineeId={
+          state.phase === 'nomination' && !state.nominee_id
+            ? previewNomineeId
+            : null
+        }
+        onPreviewNominee={handlePreviewNominee}
         onToggleSound={toggleSound}
         onOpenMenu={() => setMenuOpen(true)}
         onNominate={(nomineeId) => {

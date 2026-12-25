@@ -283,3 +283,74 @@ export function subscribeToShRoom(
     void supabase?.removeChannel(channel);
   };
 }
+
+export interface ShNominationPreviewPayload {
+  presidentId: string;
+  targetId: string | null;
+}
+
+export interface ShNominationPreviewHandle {
+  sendPreview: (payload: ShNominationPreviewPayload) => void;
+  unsubscribe: () => void;
+}
+
+/**
+ * Ephemeral Realtime Broadcast channel for the public nomination candidate preview.
+ * Strictly NEVER used for secret actions (votes, legislative cards, peek, investigations).
+ */
+export function subscribeToShNominationPreview(
+  roomId: string,
+  onPreview: (payload: ShNominationPreviewPayload) => void,
+): ShNominationPreviewHandle {
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      sendPreview: () => {},
+      unsubscribe: () => {},
+    };
+  }
+
+  let isSubscribed = false;
+  const channel: RealtimeChannel = supabase
+    .channel(`suhbav1_sh_preview_${roomId}`, {
+      config: {
+        broadcast: { self: false },
+      },
+    })
+    .on(
+      'broadcast',
+      { event: 'sh_nomination_preview' },
+      (msg: { payload?: unknown }) => {
+        const raw = msg?.payload;
+        if (!raw || typeof raw !== 'object') return;
+        const { presidentId, targetId } = raw as {
+          presidentId?: unknown;
+          targetId?: unknown;
+        };
+        if (
+          typeof presidentId !== 'string' ||
+          !(targetId === null || typeof targetId === 'string')
+        ) {
+          return;
+        }
+        onPreview({ presidentId, targetId });
+      },
+    )
+    .subscribe((status) => {
+      isSubscribed = status === 'SUBSCRIBED';
+    });
+
+  return {
+    sendPreview: (payload) => {
+      if (!isSubscribed) return;
+      void channel.send({
+        type: 'broadcast',
+        event: 'sh_nomination_preview',
+        payload,
+      });
+    },
+    unsubscribe: () => {
+      isSubscribed = false;
+      void supabase?.removeChannel(channel);
+    },
+  };
+}
