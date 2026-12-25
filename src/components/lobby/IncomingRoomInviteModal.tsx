@@ -2,10 +2,13 @@ import { useEffect } from 'react';
 import { PrimaryCTA } from '../PrimaryCTA';
 import { PlayerAvatarImg } from '../PlayerAvatarImg';
 import { formatRoomCode } from '../../lib/rooms';
+import { getGameDisplayName } from '../../lib/social';
+import { COUP_HERO_IMAGE } from '../../lib/coupAssets';
 import spyIllustration from '../../assets/images/spy-hero-v2.webp';
 
 export interface IncomingRoomInviteModalProps {
   open: boolean;
+  gameId?: string | null;
   inviterName: string;
   inviterAvatarUrl?: string | null;
   roomCode: string;
@@ -18,6 +21,7 @@ export interface IncomingRoomInviteModalProps {
 
 export function IncomingRoomInviteModal({
   open,
+  gameId = 'spy',
   inviterName,
   inviterAvatarUrl,
   roomCode,
@@ -49,19 +53,23 @@ export function IncomingRoomInviteModal({
 
   const initial = (inviterName || 'ص').trim().charAt(0);
   const formattedCode = formatRoomCode(roomCode);
+  const isCoup = gameId === 'coup';
+  const gameTitle = getGameDisplayName(gameId);
+  const gameArt = isCoup ? COUP_HERO_IMAGE : spyIllustration;
   const playersLabel =
     playerCount === 1
       ? 'لاعب واحد في الغرفة'
       : playerCount === 2
         ? 'لاعبان في الغرفة'
         : `${playerCount} لاعبين في الغرفة`;
+  const gameMeta = isCoup ? playersLabel : `${categoryName || 'عشوائي'} • ${playersLabel}`;
 
   return (
     <div
       className="auth-backdrop incoming-invite-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={`${inviterName} يدعوك للعب الجاسوس`}
+      aria-label={`${inviterName} يدعوك للعب ${gameTitle}`}
       dir="rtl"
       onClick={(e) => {
         if (e.target === e.currentTarget && !joining) onDecline();
@@ -85,7 +93,7 @@ export function IncomingRoomInviteModal({
           <span className="incoming-invite__badge rim-emerald">دعوة إلى غرفة</span>
 
           <h2 className="incoming-invite__headline">
-            {inviterName} يدعوك للعب الجاسوس!
+            {inviterName} يدعوك للعب {gameTitle}!
           </h2>
         </div>
 
@@ -93,15 +101,13 @@ export function IncomingRoomInviteModal({
         <div className="incoming-invite__strip rim-subtle">
           <div className="incoming-invite__game">
             <img
-              src={spyIllustration}
-              alt="الجاسوس"
+              src={gameArt}
+              alt={gameTitle}
               className="incoming-invite__art"
             />
             <div className="incoming-invite__game-labels">
-              <span className="incoming-invite__game-title">الجاسوس</span>
-              <span className="incoming-invite__game-meta">
-                {categoryName || 'عشوائي'} • {playersLabel}
-              </span>
+              <span className="incoming-invite__game-title">{gameTitle}</span>
+              <span className="incoming-invite__game-meta">{gameMeta}</span>
             </div>
           </div>
 

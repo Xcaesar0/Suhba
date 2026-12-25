@@ -1224,6 +1224,7 @@ export default function App() {
 
         <IncomingRoomInviteModal
           open={Boolean(incomingInvite)}
+          gameId={incomingInvite?.invite.game_id}
           inviterName={incomingInvite?.inviterName ?? 'صديقك'}
           inviterAvatarUrl={incomingInvite?.inviterAvatarUrl}
           roomCode={incomingInvite?.invite.room_code ?? ''}
