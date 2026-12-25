@@ -140,8 +140,8 @@ const MOCK_VOTERS_PASS: BallotVoterRow[] = [
   { id: 'v1', name: 'فهد', vote: 'yes' },
   { id: 'v2', name: 'نورة', vote: 'yes' },
   { id: 'v3', name: 'سارة', vote: 'yes' },
-  { id: 'v4', name: 'خالد', vote: 'yes' },
-  { id: 'v5', name: 'أنت', vote: 'yes' },
+  { id: 'v4', name: 'عبدالرحمن', vote: 'yes' },
+  { id: 'v5', name: 'فيصل', vote: 'yes' },
   { id: 'v6', name: 'عمر', vote: 'no' },
   { id: 'v7', name: 'سعد', vote: 'no' },
   { id: 'v8', name: 'ريم', vote: 'no' },
@@ -150,12 +150,12 @@ const MOCK_VOTERS_PASS: BallotVoterRow[] = [
 const MOCK_VOTERS_REJECT: BallotVoterRow[] = [
   { id: 'v1', name: 'فهد', vote: 'yes' },
   { id: 'v2', name: 'نورة', vote: 'yes' },
-  { id: 'v3', name: 'خالد', vote: 'yes' },
+  { id: 'v3', name: 'عبدالرحمن', vote: 'yes' },
   { id: 'v4', name: 'عمر', vote: 'no' },
   { id: 'v5', name: 'سارة', vote: 'no' },
   { id: 'v6', name: 'سعد', vote: 'no' },
   { id: 'v7', name: 'ريم', vote: 'no' },
-  { id: 'v8', name: 'أنت', vote: 'no' },
+  { id: 'v8', name: 'فيصل', vote: 'no' },
 ];
 
 const ALL_STAMPS: SecretHitlerStampKey[] = [
@@ -237,6 +237,7 @@ export function SecretHitlerDevPreview() {
     index: number;
   } | null>(null);
   const [liveReady, setLiveReady] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
 
   useEffect(() => {
     void preloadSecretHitlerAssets();
@@ -245,59 +246,89 @@ export function SecretHitlerDevPreview() {
   const noop = () => {};
 
   const switcherBar = (
-    <nav
-      aria-label="تبديل معاينات هتلر السري"
+    <div
       style={{
         position: 'fixed',
         bottom: 8,
-        left: '50%',
-        transform: 'translateX(-50%)',
+        left: 8,
         zIndex: 100,
         display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        gap: 4,
-        padding: '6px 8px',
-        borderRadius: 12,
-        background: 'rgba(10, 8, 6, 0.9)',
-        maxWidth: 'min(96vw, 720px)',
-        maxHeight: 92,
-        overflowY: 'auto',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: 6,
       }}
     >
-      {TABS.map((t) => {
-        const active = tab === t.id;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => {
-              setTab(t.id);
-              const u = new URL(window.location.href);
-              u.searchParams.set('tab', t.id);
-              window.history.replaceState({}, '', u.toString());
-              if (t.id === 'ballot_pass' || t.id === 'ballot_reject') {
-                setStampReplay((k) => k + 1);
-              }
-            }}
-            style={{
-              border: 0,
-              borderRadius: 99,
-              padding: '4px 8px',
-              fontSize: 10,
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: active
-                ? 'linear-gradient(180deg, #ebd9a8 0%, #b98a3f 100%)'
-                : 'rgba(28, 22, 16, 0.9)',
-              color: active ? '#1d1408' : '#e6d8b4',
-            }}
-          >
-            {t.label}
-          </button>
-        );
-      })}
-    </nav>
+      {switcherOpen && (
+        <nav
+          aria-label="تبديل معاينات هتلر السري"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: 4,
+            padding: '8px',
+            borderRadius: 12,
+            background: 'rgba(10, 8, 6, 0.94)',
+            maxWidth: 'min(92vw, 520px)',
+            maxHeight: '42dvh',
+            overflowY: 'auto',
+            boxShadow: '0 8px 28px rgba(0, 0, 0, 0.78)',
+          }}
+        >
+          {TABS.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTab(t.id);
+                  setSwitcherOpen(false);
+                  const u = new URL(window.location.href);
+                  u.searchParams.set('tab', t.id);
+                  window.history.replaceState({}, '', u.toString());
+                  if (t.id === 'ballot_pass' || t.id === 'ballot_reject') {
+                    setStampReplay((k) => k + 1);
+                  }
+                }}
+                style={{
+                  border: 0,
+                  borderRadius: 99,
+                  padding: '5px 9px',
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: active
+                    ? 'linear-gradient(180deg, #ebd9a8 0%, #b98a3f 100%)'
+                    : 'rgba(28, 22, 16, 0.9)',
+                  color: active ? '#1d1408' : '#e6d8b4',
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+      <button
+        type="button"
+        onClick={() => setSwitcherOpen((o) => !o)}
+        style={{
+          border: 0,
+          borderRadius: 99,
+          padding: '4px 10px',
+          fontSize: 10,
+          fontWeight: 700,
+          cursor: 'pointer',
+          background: 'rgba(14, 11, 8, 0.72)',
+          color: '#e0bc73',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+        }}
+      >
+        {switcherOpen ? 'إغلاق ▾' : 'معاينة ▴'}
+      </button>
+    </div>
   );
 
   // --- Full Slice 4 Screen Previews ---
@@ -603,12 +634,15 @@ export function SecretHitlerDevPreview() {
   };
 
   return (
-    <div className="sh-root" dir="rtl">
+    <div
+      className={`sh-root ${tab === 'gallery' ? 'sh-root--scrollable' : ''}`.trim()}
+      dir="rtl"
+    >
       <div className="sh-bg" aria-hidden="true">
         <img src={bgSrc} alt="" className="sh-bg__img" draggable={false} />
       </div>
 
-      <div className="sh-screen" style={{ paddingBottom: 108 }}>
+      <div className="sh-screen">
         <SecretHitlerTopBar
           phaseLabel={phaseLabel}
           soundEnabled={sound}

@@ -116,7 +116,28 @@ export function SecretHitlerRoleCard({
 
   return (
     <div className={`sh-reveal-wrap ${className}`.trim()}>
-      <div className="sh-card-scene">
+      <div
+        className="sh-card-scene"
+        role="button"
+        tabIndex={0}
+        aria-label={isRevealed ? 'أفلت لإخفاء البطاقة' : 'اضغط مع الاستمرار على البطاقة لكشف الهوية'}
+        aria-pressed={isRevealed}
+        onPointerDown={showCard}
+        onPointerUp={hideCard}
+        onPointerCancel={hideCard}
+        onPointerLeave={hideCard}
+        onKeyDown={(e) => {
+          if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+            e.preventDefault();
+            showCard();
+          }
+        }}
+        onKeyUp={(e) => {
+          if (e.key === ' ' || e.key === 'Enter') hideCard();
+        }}
+        onBlur={hideCard}
+        onContextMenu={(e) => e.preventDefault()}
+      >
         <div
           className={`sh-card-flipper ${isRevealed ? 'sh-card-flipper--revealed' : ''}`.trim()}
         >

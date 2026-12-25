@@ -84,6 +84,10 @@ export function SecretHitlerLiveRoute({
   const [rulesOpen, setRulesOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => isSoundEnabled());
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [optimisticVote, setOptimisticVote] = useState<{
+    version: number;
+    vote: 'yes' | 'no';
+  } | null>(null);
   const [newlyFilled, setNewlyFilled] = useState<{
     track: 'liberal' | 'fascist';
     index: number;
@@ -304,6 +308,7 @@ export function SecretHitlerLiveRoute({
         timeoutFiredVersionRef.current = null;
         timeoutNextAttemptAtRef.current = 0;
       }
+      setOptimisticVote(null);
       void loadPrivateState();
     }
 
@@ -385,8 +390,8 @@ export function SecretHitlerLiveRoute({
   // Synchronous double-tap guard wrapper for all mutating RPCs
   const runRpc = async (
     fn: () => Promise<{ ok: boolean; error?: string }>,
-  ): Promise<void> => {
-    if (busyRef.current) return;
+  ): Promise<boolean> => {
+    if (busyRef.current) return false;
     busyRef.current = true;
     setBusy(true);
     try {
@@ -394,7 +399,9 @@ export function SecretHitlerLiveRoute({
       if (!res.ok) {
         showToast(res.error || 'تعذر تنفيذ الإجراء', 'error');
         playCue('error');
+        return false;
       }
+      return true;
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -588,6 +595,24 @@ export function SecretHitlerLiveRoute({
     Array.isArray(privateState?.peekedCards) &&
     privateState.peekedCards.length > 0;
 
+  const effectivePrivateState = useMemo<ShPrivateState | null>(() => {
+    if (!state) return privateState;
+    if (privateState?.myVote !== null && privateState?.myVote !== undefined) {
+      return privateState;
+    }
+    if (optimisticVote && optimisticVote.version === state.state_version) {
+      return {
+        role: privateState?.role ?? null,
+        knownAllies: privateState?.knownAllies ?? [],
+        legislativeHand: privateState?.legislativeHand ?? null,
+        peekedCards: privateState?.peekedCards ?? null,
+        investigationResult: privateState?.investigationResult ?? null,
+        myVote: optimisticVote.vote === 'yes',
+      };
+    }
+    return privateState;
+  }, [state, privateState, optimisticVote]);
+
   let activeScreen: React.ReactNode;
 
   if (state.phase === 'reveal') {
@@ -695,7 +720,7 @@ export function SecretHitlerLiveRoute({
     activeScreen = (
       <SecretHitlerTableScreen
         state={state}
-        privateState={privateState}
+        privateState={effectivePrivateState}
         currentUserId={currentUserId}
         onlineUserIds={onlineUserIds}
         presenceSynced={presenceSynced}
@@ -711,8 +736,19 @@ export function SecretHitlerLiveRoute({
           void runRpc(() => shNominateChancellor(room.id, nomineeId));
         }}
         onVote={(approve) => {
+          const voteVersion = state.state_version;
+          setOptimisticVote({
+            version: voteVersion,
+            vote: approve ? 'yes' : 'no',
+          });
           playCue('vote-cast');
-          void runRpc(() => shCastVote(room.id, approve));
+          void runRpc(() => shCastVote(room.id, approve)).then((ok) => {
+            if (!ok) {
+              setOptimisticVote((prev) =>
+                prev && prev.version === voteVersion ? null : prev,
+              );
+            }
+          });
         }}
         onContinuePhase={() => {
           void runRpc(() => shContinuePhase(room.id));

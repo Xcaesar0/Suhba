@@ -199,20 +199,67 @@ export function SecretHitlerPolicyBoards({
       </div>
 
       {typeof drawCount === 'number' && typeof discardCount === 'number' ? (
-        <div className="sh-dossier-stats" aria-label="إحصاءات كومة السياسات">
-          <div className="sh-dossier-stats__cell">
-            <span className="sh-dossier-stats__label">السحب</span>
-            <span className="sh-dossier-stats__value">{drawCount}</span>
+        <div className="sh-counters-row" aria-label="إحصاءات كومة السياسات ومؤشر الفشل">
+          {/* RTL order right -> left: مؤشر الفشل | السحب | المرفوضة (Figma 237:601) */}
+          <div className="sh-counters-col">
+            <span className="sh-counters-label">مؤشر الفشل</span>
+            <div className="sh-counters-val">
+              <div className="sh-counters-pips" aria-hidden="true">
+                {[0, 1, 2].map((pip) => {
+                  const active = pip < Math.max(0, Math.min(3, electionTracker ?? 0));
+                  return (
+                    <span
+                      key={pip}
+                      className={`sh-counters-pip ${active ? 'sh-counters-pip--active' : ''}`.trim()}
+                    />
+                  );
+                })}
+              </div>
+              <span className="sh-counters-count" dir="ltr">
+                {`${Math.max(0, Math.min(3, electionTracker ?? 0))}/3`}
+              </span>
+            </div>
           </div>
-          <div className="sh-dossier-stats__cell">
-            <span className="sh-dossier-stats__label">المرفوضة</span>
-            <span className="sh-dossier-stats__value">{discardCount}</span>
+
+          <span className="sh-counters-divider" aria-hidden="true" />
+
+          <div className="sh-counters-col">
+            <span className="sh-counters-label">السحب</span>
+            <div className="sh-counters-val">
+              <svg
+                className="sh-counters-stack"
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect x="4" y="0.5" width="9.5" height="12.5" rx="1.5" fill="#bfa976" stroke="rgba(42,33,24,0.8)" strokeWidth="0.75" />
+                <rect x="2.2" y="0.5" width="9.5" height="12.5" rx="1.5" fill="#bfa976" stroke="rgba(42,33,24,0.8)" strokeWidth="0.75" />
+                <rect x="0.4" y="0.5" width="9.5" height="12.5" rx="1.5" fill="#d3c093" stroke="rgba(42,33,24,0.8)" strokeWidth="0.75" />
+              </svg>
+              <span className="sh-counters-count">{drawCount}</span>
+            </div>
           </div>
-          <div className="sh-dossier-stats__cell">
-            <span className="sh-dossier-stats__label">مؤشر الفشل</span>
-            <span className="sh-dossier-stats__value" dir="ltr">
-              {`${Math.max(0, Math.min(3, electionTracker ?? 0))}/3`}
-            </span>
+
+          <span className="sh-counters-divider" aria-hidden="true" />
+
+          <div className="sh-counters-col">
+            <span className="sh-counters-label">المرفوضة</span>
+            <div className="sh-counters-val">
+              <svg
+                className="sh-counters-stack"
+                width="12"
+                height="14"
+                viewBox="0 0 12 14"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect x="2.1" y="0.5" width="9.5" height="12.5" rx="1.5" fill="#bfa976" stroke="rgba(42,33,24,0.8)" strokeWidth="0.75" />
+                <rect x="0.4" y="0.5" width="9.5" height="12.5" rx="1.5" fill="#d3c093" stroke="rgba(42,33,24,0.8)" strokeWidth="0.75" />
+              </svg>
+              <span className="sh-counters-count">{discardCount}</span>
+            </div>
           </div>
         </div>
       ) : (

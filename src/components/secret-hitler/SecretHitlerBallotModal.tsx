@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { SH_MEDALLIONS } from '../../lib/secretHitlerAssets';
 import { SecretHitlerStamp } from './SecretHitlerStamp';
 
@@ -71,9 +71,22 @@ export function SecretHitlerBallotModal({
   countdownLabelOverride,
   className = '',
 }: SecretHitlerBallotModalProps) {
+  const [localVote, setLocalVote] = useState<'yes' | 'no' | null>(null);
+
+  useEffect(() => {
+    setLocalVote(null);
+  }, [mode, presidentName, chancellorName]);
+
+  const activeVote = myVote ?? localVote;
   const resolvedYes = yesCount ?? voters.filter((v) => v.vote === 'yes').length;
   const resolvedNo = noCount ?? voters.filter((v) => v.vote === 'no').length;
   const countdownSec = Math.max(1, Math.round(countdownMs / 1000));
+
+  const handleVoteClick = (choice: 'yes' | 'no') => {
+    if (busy || activeVote !== null) return;
+    setLocalVote(choice);
+    onVote?.(choice);
+  };
 
   return (
     <div
@@ -123,26 +136,49 @@ export function SecretHitlerBallotModal({
               </div>
 
               {canVote ? (
-                <div className="sh-ballot__actions">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={`sh-vote-btn sh-vote-btn--yes sh-rim ${myVote === 'yes' ? 'sh-vote-btn--chosen' : ''}`.trim()}
-                    onClick={() => onVote?.('yes')}
-                    aria-pressed={myVote === 'yes'}
-                  >
-                    نعم، موافق
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={`sh-vote-btn sh-vote-btn--no sh-rim ${myVote === 'no' ? 'sh-vote-btn--chosen' : ''}`.trim()}
-                    onClick={() => onVote?.('no')}
-                    aria-pressed={myVote === 'no'}
-                  >
-                    لا، أرفض
-                  </button>
-                </div>
+                <>
+                  <div className="sh-ballot__actions">
+                    <button
+                      type="button"
+                      disabled={busy || activeVote !== null}
+                      className={[
+                        'sh-vote-btn',
+                        'sh-vote-btn--yes',
+                        'sh-rim',
+                        activeVote === 'yes' ? 'sh-vote-btn--chosen' : '',
+                        activeVote === 'no' ? 'sh-vote-btn--unchosen' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => handleVoteClick('yes')}
+                      aria-pressed={activeVote === 'yes'}
+                    >
+                      {activeVote === 'yes' ? '✓ تم تسجيل: موافق' : 'نعم، موافق'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || activeVote !== null}
+                      className={[
+                        'sh-vote-btn',
+                        'sh-vote-btn--no',
+                        'sh-rim',
+                        activeVote === 'no' ? 'sh-vote-btn--chosen' : '',
+                        activeVote === 'yes' ? 'sh-vote-btn--unchosen' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => handleVoteClick('no')}
+                      aria-pressed={activeVote === 'no'}
+                    >
+                      {activeVote === 'no' ? '✓ تم تسجيل: رفض' : 'لا، أرفض'}
+                    </button>
+                  </div>
+                  {activeVote !== null && (
+                    <div className="sh-ballot__voted-pill" role="status">
+                      تم تسجيل صوتك سراً — بانتظار باقي الأعضاء
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="sh-ballot__failure-pill">
                   تم إقصاؤك — تتابع التصويت كمشاهد
@@ -195,7 +231,7 @@ export function SecretHitlerBallotModal({
                         <span className="sh-ballot__voter-mini" aria-hidden="true">
                           {getInitial(voter.name)}
                         </span>
-                        <span>{voter.name}</span>
+                        <span className="sh-ballot__voter-name">{voter.name}</span>
                       </span>
                       <span
                         className={`sh-ballot__voter-badge sh-ballot__voter-badge--${voter.vote}`}

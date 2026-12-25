@@ -353,10 +353,10 @@ export function SecretHitlerTableScreen({
       .join('، ');
   }, [privateState, playersById]);
 
-  const showHighlightRail =
-    state.phase === 'nomination' ||
-    state.phase === 'voting' ||
-    state.phase === 'vote_result';
+  const activeChancellorId =
+    state.phase === 'nomination'
+      ? selectedTargetId
+      : state.chancellor_id ?? state.nominee_id;
 
   const canContinueTimed = isPresident || isHost || secondsLeft === 0;
 
@@ -382,7 +382,8 @@ export function SecretHitlerTableScreen({
         <SecretHitlerTable
           opponents={opponents}
           selfPlayer={selfPlayer}
-          highlightRailSegment={showHighlightRail}
+          presidentId={state.president_id}
+          chancellorId={activeChancellorId}
           onSelectSeat={
             isTargetingPhase
               ? (id) => {
