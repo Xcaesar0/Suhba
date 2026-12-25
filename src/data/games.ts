@@ -222,8 +222,6 @@ export const COUP_GUIDEBOOK = {
   ] satisfies CoupRoleRow[],
 };
 
-export type SecretHitlerTimerOption = null | 30 | 45 | 60;
-
 export interface NarratorVoicePack {
   id: string;
   label: string;
@@ -234,20 +232,6 @@ export interface NarratorVoicePack {
 export const NARRATOR_VOICE_PACKS: readonly NarratorVoicePack[] = [
   { id: 'default', label: 'الراوي الافتراضي', available: true },
 ] as const;
-
-export const SECRET_HITLER_TIMER_OPTIONS: readonly SecretHitlerTimerOption[] = [
-  null,
-  30,
-  45,
-  60,
-] as const;
-
-export function formatSecretHitlerTimerLabel(timerSeconds?: SecretHitlerTimerOption): string {
-  if (timerSeconds === 30 || timerSeconds === 45 || timerSeconds === 60) {
-    return `${timerSeconds} ثانية`;
-  }
-  return 'بدون مؤقت';
-}
 
 export function getNarratorVoicePackLabel(packId?: string | null): string {
   const found = NARRATOR_VOICE_PACKS.find((p) => p.id === packId);

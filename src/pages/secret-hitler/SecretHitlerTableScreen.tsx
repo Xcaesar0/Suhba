@@ -449,14 +449,6 @@ export function SecretHitlerTableScreen({
                 )}
               </>
             )}
-
-            {secondsLeft !== null && (
-              <span
-                className={`sh-timer-chip sh-rim ${secondsLeft <= 10 ? 'sh-timer-chip--urgent' : ''}`.trim()}
-              >
-                {`${secondsLeft} ث`}
-              </span>
-            )}
           </div>
 
           {isTargetingPhase && (

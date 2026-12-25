@@ -361,8 +361,8 @@ export function SecretHitlerDevPreview() {
           currentUserId="me"
           onlineUserIds={new Set(['me', 'p1', 'p2', 'p3', 'p4', 'p5', 'p7'])}
           presenceSynced
-          secondsLeft={24}
           isHost
+          secondsLeft={null}
           soundEnabled={sound}
           onToggleSound={() => setSound((s) => !s)}
           onOpenMenu={() => setTab('rules_sheet')}
@@ -387,7 +387,6 @@ export function SecretHitlerDevPreview() {
           fascistPolicies={2}
           vetoRejected={false}
           stateVersion={1}
-          secondsLeft={35}
           soundEnabled={sound}
           onToggleSound={() => setSound((s) => !s)}
           onOpenMenu={() => setTab('rules_sheet')}
@@ -408,7 +407,6 @@ export function SecretHitlerDevPreview() {
           fascistPolicies={5}
           vetoRejected={false}
           stateVersion={2}
-          secondsLeft={28}
           soundEnabled={sound}
           onToggleSound={() => setSound((s) => !s)}
           onOpenMenu={() => setTab('rules_sheet')}
@@ -507,7 +505,6 @@ export function SecretHitlerDevPreview() {
       <>
         <SecretHitlerPeekScreen
           cards={['liberal', 'fascist', 'fascist']}
-          secondsLeft={20}
           soundEnabled={sound}
           onToggleSound={() => setSound((s) => !s)}
           onOpenMenu={() => setTab('rules_sheet')}

@@ -25,11 +25,9 @@ export interface LastElimination {
   at: string;
 }
 
-export type SecretHitlerTimerSec = null | 30 | 45 | 60;
 export type NarratorVoicePackId = 'default' | (string & {});
 
 export interface SecretHitlerRoomSettings {
-  timerSeconds: SecretHitlerTimerSec;
   narratorEnabled: boolean;
   narratorVoicePack: NarratorVoicePackId;
 }
@@ -39,7 +37,6 @@ export interface RoomSettings {
   spiesCount: number;
   rounds: number;
   responseTimeoutSec?: null | 15 | 20 | 30;
-  timerSeconds?: SecretHitlerTimerSec;
   narratorEnabled?: boolean;
   narratorVoicePack?: NarratorVoicePackId;
 }
@@ -195,7 +192,6 @@ export async function createRoom(
     ...(gameId === 'coup' ? { responseTimeoutSec: null } : {}),
     ...(gameId === 'secret-hitler'
       ? {
-          timerSeconds: null,
           narratorEnabled: false,
           narratorVoicePack: 'default',
         }
@@ -709,7 +705,6 @@ export async function updateSecretHitlerRoomSettings(
   };
   const merged: RoomSettings = {
     ...base,
-    timerSeconds: nextSettings.timerSeconds,
     narratorEnabled: nextSettings.narratorEnabled,
     narratorVoicePack: nextSettings.narratorVoicePack,
   };
@@ -749,7 +744,6 @@ export async function switchRoomGame(
       : {}),
     ...(gameId === 'secret-hitler'
       ? {
-          timerSeconds: 'timerSeconds' in base ? (base.timerSeconds ?? null) : null,
           narratorEnabled:
             'narratorEnabled' in base ? Boolean(base.narratorEnabled) : false,
           narratorVoicePack: base.narratorVoicePack || 'default',

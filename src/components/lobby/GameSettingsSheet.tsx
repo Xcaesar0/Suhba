@@ -6,12 +6,7 @@ import {
   getCoupDeckSize,
   type CoupResponseTimeoutSec,
 } from '../../lib/coupAssets';
-import {
-  NARRATOR_VOICE_PACKS,
-  SECRET_HITLER_TIMER_OPTIONS,
-  formatSecretHitlerTimerLabel,
-  type SecretHitlerTimerOption,
-} from '../../data/games';
+import { NARRATOR_VOICE_PACKS } from '../../data/games';
 import closeAuthIcon from '../../assets/icons/close-auth.svg';
 import '../../styles/coup.css';
 
@@ -26,7 +21,6 @@ export interface CoupGameSettings {
 }
 
 export interface SecretHitlerGameSettings {
-  timerSeconds: SecretHitlerTimerOption;
   narratorEnabled: boolean;
   narratorVoicePack: string;
 }
@@ -76,9 +70,6 @@ export function GameSettingsSheet({
   const [responseTimeoutSec, setResponseTimeoutSec] = useState<CoupResponseTimeoutSec>(
     initialCoupSettings?.responseTimeoutSec ?? null,
   );
-  const [shTimerSeconds, setShTimerSeconds] = useState<SecretHitlerTimerOption>(
-    initialSecretHitlerSettings?.timerSeconds ?? null,
-  );
   const [shNarratorEnabled, setShNarratorEnabled] = useState<boolean>(
     initialSecretHitlerSettings?.narratorEnabled ?? false,
   );
@@ -118,7 +109,6 @@ export function GameSettingsSheet({
     setSpiesCount(clampedSpies);
     setQuestionRounds(Math.max(clampedSpies, initialSettings.questionRounds));
     setResponseTimeoutSec(initialCoupSettings?.responseTimeoutSec ?? null);
-    setShTimerSeconds(initialSecretHitlerSettings?.timerSeconds ?? null);
     setShNarratorEnabled(Boolean(initialSecretHitlerSettings?.narratorEnabled));
     setShVoicePack(initialSecretHitlerSettings?.narratorVoicePack || 'default');
     setIsClosing(false);
@@ -161,7 +151,6 @@ export function GameSettingsSheet({
       onSaveCoup?.({ responseTimeoutSec });
     } else if (isSecretHitler) {
       onSaveSecretHitler?.({
-        timerSeconds: shTimerSeconds,
         narratorEnabled: shNarratorEnabled,
         narratorVoicePack: shVoicePack,
       });
@@ -188,7 +177,7 @@ export function GameSettingsSheet({
       aria-label={sheetTitle}
       dir="rtl"
     >
-      <div className={`auth-sheet rim-card ${isSecretHitler ? 'sh-settings-sheet' : ''} ${isClosing ? 'auth-sheet--closing' : ''}`}>
+      <div className={`auth-sheet rim-card ${isClosing ? 'auth-sheet--closing' : ''}`}>
         <div className="auth-sheet__handle-wrap" aria-hidden="true">
           <span className="auth-sheet__handle" />
         </div>
@@ -207,38 +196,6 @@ export function GameSettingsSheet({
 
         {isSecretHitler ? (
           <>
-            <div className="settings-section">
-              <p className="settings-label">مدة التصويت/الدور</p>
-              <p className="settings-stepper-hint" style={{ marginTop: -4 }}>
-                افتراضياً بدون مؤقت — يمكنك تحديد وقت للتصويت أو الدور عند الحاجة
-              </p>
-              <div
-                className="coup-settings-chips"
-                role="radiogroup"
-                aria-label="مدة التصويت أو الدور"
-              >
-                {SECRET_HITLER_TIMER_OPTIONS.map((opt) => {
-                  const isSelected = opt === shTimerSeconds;
-                  return (
-                    <button
-                      key={opt === null ? 'none' : String(opt)}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      className={`sh-settings-chip ${
-                        isSelected ? 'sh-settings-chip--active' : 'rim-button'
-                      }`}
-                      onClick={() => setShTimerSeconds(opt)}
-                    >
-                      {formatSecretHitlerTimerLabel(opt)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="overlay-hairline" aria-hidden="true" />
-
             <div className="settings-stepper-row">
               <div className="settings-stepper-info">
                 <p className="settings-stepper-title">الراوي الصوتي</p>
@@ -251,10 +208,10 @@ export function GameSettingsSheet({
                 role="switch"
                 aria-checked={shNarratorEnabled}
                 aria-label="الراوي الصوتي"
-                className={`sh-toggle ${shNarratorEnabled ? 'sh-toggle--on' : ''}`}
+                className={`suhba-switch ${shNarratorEnabled ? 'suhba-switch--on' : 'suhba-switch--off'}`}
                 onClick={() => setShNarratorEnabled((prev) => !prev)}
               >
-                <span className="sh-toggle__thumb" aria-hidden="true" />
+                <span className="suhba-switch__thumb" aria-hidden="true" />
               </button>
             </div>
 
@@ -263,7 +220,7 @@ export function GameSettingsSheet({
             <div className="settings-section">
               <p className="settings-label">صوت الراوي</p>
               <div
-                className="coup-settings-chips"
+                className="settings-chips"
                 role="radiogroup"
                 aria-label="صوت الراوي"
               >
@@ -276,8 +233,8 @@ export function GameSettingsSheet({
                       role="radio"
                       aria-checked={isSelected}
                       disabled={!pack.available}
-                      className={`sh-settings-chip ${
-                        isSelected ? 'sh-settings-chip--active' : 'rim-button'
+                      className={`settings-chip ${
+                        isSelected ? 'settings-chip--active' : 'rim-subtle'
                       }`}
                       onClick={() => setShVoicePack(pack.id)}
                     >

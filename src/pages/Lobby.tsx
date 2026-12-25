@@ -22,7 +22,6 @@ import {
   formatCoupTimeoutLabel,
 } from '../lib/coupAssets';
 import { SH_BG_IMAGES } from '../lib/secretHitlerAssets';
-import { formatSecretHitlerTimerLabel } from '../data/games';
 import hubSecretHitlerIcon from '../assets/images/hub-secret-hitler-icon.webp';
 import { RoomInviteModal } from '../components/lobby/RoomInviteModal';
 import { ConfirmExitModal } from '../components/lobby/ConfirmExitModal';
@@ -91,7 +90,6 @@ export interface LobbyProps {
     settings: SecretHitlerGameSettings,
   ) => Promise<{ ok: boolean; error?: string }> | void;
   onSelectGame?: (gameId: PlayableGameId) => Promise<{ ok: boolean; error?: string }> | void;
-  onOpenGuide?: (gameId: PlayableGameId) => void;
   onLeave: () => void;
   onOpenSettings?: () => void;
   onChangeGame?: () => void;
@@ -139,7 +137,6 @@ export function Lobby({
   onSaveCoupSettings,
   onSaveSecretHitlerSettings,
   onSelectGame,
-  onOpenGuide,
   onLeave,
   onOpenSettings,
   onChangeGame,
@@ -181,7 +178,6 @@ export function Lobby({
   const [shSettings, setShSettings] = useState<SecretHitlerGameSettings>(
     () =>
       liveSecretHitlerSettings ?? {
-        timerSeconds: null,
         narratorEnabled: false,
         narratorVoicePack: 'default',
       },
@@ -217,7 +213,6 @@ export function Lobby({
       ? 'هتلر السري'
       : gameTitle;
   const coupTimeoutLabel = formatCoupTimeoutLabel(activeCoupSettings.responseTimeoutSec);
-  const shTimerLabel = formatSecretHitlerTimerLabel(activeShSettings.timerSeconds);
   const shNarratorLabel = activeShSettings.narratorEnabled ? 'الراوي مفعّل' : 'الراوي معطّل';
 
   useEffect(() => {
@@ -497,7 +492,7 @@ export function Lobby({
                     </>
                   ) : isSecretHitler ? (
                     <>
-                      <span dir="ltr">5–10</span> لاعبين • {shTimerLabel} • {shNarratorLabel}
+                      <span dir="ltr">5–10</span> لاعبين • {shNarratorLabel}
                     </>
                   ) : (
                     displaySummary
@@ -919,7 +914,6 @@ export function Lobby({
           currentGameId={selectedGame}
           playerCount={displayedPlayers.length}
           onClose={() => setSwitchGameOpen(false)}
-          onOpenGuide={onOpenGuide}
           onSelectGame={(nextGame) => {
             void (async () => {
               const res = await onSelectGame?.(nextGame);

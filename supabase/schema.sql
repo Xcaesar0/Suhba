@@ -2980,9 +2980,7 @@ begin
   end if;
 
   if p_game_id = 'secret-hitler' then
-    if not (v_next_settings ? 'timerSeconds') then
-      v_next_settings := v_next_settings || '{"timerSeconds": null}'::jsonb;
-    end if;
+    v_next_settings := v_next_settings - 'timerSeconds';
     if not (v_next_settings ? 'narratorEnabled') then
       v_next_settings := v_next_settings || '{"narratorEnabled": false}'::jsonb;
     end if;
@@ -4542,29 +4540,12 @@ $$;
 
 create or replace function public._sh_phase_deadline(p_room_id uuid)
 returns timestamptz
-language plpgsql
+language sql
+stable
 security definer
 set search_path = public
 as $$
-declare
-  v_raw text;
-  v_sec int;
-begin
-  select settings ->> 'timerSeconds' into v_raw
-  from public.rooms
-  where id = p_room_id;
-
-  if v_raw is null or v_raw !~ '^[0-9]+$' then
-    return null;
-  end if;
-
-  v_sec := v_raw::int;
-  if v_sec in (30, 45, 60) then
-    return now() + make_interval(secs => v_sec);
-  end if;
-
-  return null;
-end;
+  select null::timestamptz;
 $$;
 
 create or replace function public._sh_next_alive_clockwise(
@@ -6183,9 +6164,6 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_pub public.sh_public_state%rowtype;
-  v_priv public.sh_private_state%rowtype;
-  v_pid uuid;
-  v_target uuid;
   v_res jsonb;
 begin
   if v_uid is null then raise exception 'Not authenticated'; end if;
@@ -6195,52 +6173,17 @@ begin
   if not found then
     return jsonb_build_object('resolved', false, 'reason', 'not_found');
   end if;
+
+  if v_pub.phase not in ('vote_result', 'policy_enacted', 'chaos') then
+    return jsonb_build_object('resolved', false, 'phase', v_pub.phase, 'reason', 'not_transient_phase');
+  end if;
+
   if v_pub.deadline_at is null or now() < v_pub.deadline_at then
     return jsonb_build_object('resolved', false, 'reason', 'not_expired');
   end if;
 
-  if v_pub.phase in ('vote_result', 'policy_enacted', 'chaos', 'power_investigate_result', 'power_peek') then
-    v_res := public._sh_continue_phase_internal(p_room_id);
-    return jsonb_build_object('resolved', true) || v_res;
-
-  elsif v_pub.phase = 'voting' then
-    for v_pid in
-      select u from unnest(v_pub.alive_player_ids) as u
-      where not (u = any(v_pub.voted_player_ids))
-    loop
-      perform public._sh_cast_vote_for(p_room_id, v_pid, false);
-    end loop;
-    return jsonb_build_object('resolved', true, 'phase', 'vote_result');
-
-  elsif v_pub.phase = 'nomination' then
-    v_target := public._sh_first_eligible_nominee(v_pub);
-    v_res := public._sh_nominate_internal(p_room_id, v_target);
-    return jsonb_build_object('resolved', true) || v_res;
-
-  elsif v_pub.phase = 'legislative_president' then
-    v_res := public._sh_president_discard_internal(p_room_id, 0);
-    return jsonb_build_object('resolved', true) || v_res;
-
-  elsif v_pub.phase = 'legislative_chancellor' then
-    v_res := public._sh_chancellor_enact_internal(p_room_id, 0);
-    return jsonb_build_object('resolved', true) || v_res;
-
-  elsif v_pub.phase = 'veto_pending' then
-    v_res := public._sh_respond_veto_internal(p_room_id, false);
-    return jsonb_build_object('resolved', true) || v_res;
-
-  elsif v_pub.phase in ('power_investigate', 'power_special_election', 'power_execution') then
-    select * into v_priv from public.sh_private_state where room_id = p_room_id for update;
-    v_target := public._sh_first_eligible_power_target(v_pub, v_priv);
-    if v_target is null then
-      perform public._sh_advance_president(p_room_id);
-      return jsonb_build_object('resolved', true, 'phase', 'nomination');
-    end if;
-    v_res := public._sh_executive_action_internal(p_room_id, v_target);
-    return jsonb_build_object('resolved', true) || v_res;
-  end if;
-
-  return jsonb_build_object('resolved', false, 'phase', v_pub.phase);
+  v_res := public._sh_continue_phase_internal(p_room_id);
+  return jsonb_build_object('resolved', true) || v_res;
 end;
 $$;
 

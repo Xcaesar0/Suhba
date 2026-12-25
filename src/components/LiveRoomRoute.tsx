@@ -1207,7 +1207,6 @@ export function LiveRoomRoute({
         responseTimeoutSec: room.settings?.responseTimeoutSec ?? null,
       }}
       liveSecretHitlerSettings={{
-        timerSeconds: room.settings?.timerSeconds ?? null,
         narratorEnabled: Boolean(room.settings?.narratorEnabled),
         narratorVoicePack: room.settings?.narratorVoicePack || 'default',
       }}
@@ -1245,9 +1244,6 @@ export function LiveRoomRoute({
           room.settings,
         );
         return res.error ? { ok: false, error: res.error.message } : { ok: true };
-      }}
-      onOpenGuide={(targetGameId) => {
-        onNavigate(`/games/${targetGameId}`);
       }}
       onSelectGame={(nextGame) =>
         switchRoomGame(room.id, nextGame, room.settings)

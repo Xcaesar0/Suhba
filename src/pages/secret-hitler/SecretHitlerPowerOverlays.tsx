@@ -86,7 +86,6 @@ export function SecretHitlerInvestigateOverlay({
 
 export interface SecretHitlerPeekScreenProps {
   cards: ShPolicy[];
-  secondsLeft?: number | null;
   busy?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -96,7 +95,6 @@ export interface SecretHitlerPeekScreenProps {
 
 export function SecretHitlerPeekScreen({
   cards,
-  secondsLeft = null,
   busy = false,
   soundEnabled,
   onToggleSound,
@@ -131,13 +129,6 @@ export function SecretHitlerPeekScreen({
             <p className="sh-legislative__subtitle">
               هذا هو ترتيب السحب القادم من اليمين إلى اليسار (تُعاد للكومة بنفس الترتيب)
             </p>
-            {secondsLeft !== null && (
-              <span
-                className={`sh-timer-chip sh-rim ${secondsLeft <= 10 ? 'sh-timer-chip--urgent' : ''}`.trim()}
-              >
-                {`${secondsLeft} ث`}
-              </span>
-            )}
           </div>
 
           <div className="sh-policy-stage">

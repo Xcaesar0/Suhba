@@ -13,7 +13,6 @@ export interface SecretHitlerLegislativeProps {
   fascistPolicies: number;
   vetoRejected: boolean;
   stateVersion: number;
-  secondsLeft?: number | null;
   busy?: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -29,7 +28,6 @@ export function SecretHitlerLegislative({
   fascistPolicies,
   vetoRejected,
   stateVersion,
-  secondsLeft = null,
   busy = false,
   soundEnabled,
   onToggleSound,
@@ -107,13 +105,6 @@ export function SecretHitlerLegislative({
             </span>
             <h1 className="sh-legislative__title">{title}</h1>
             <p className="sh-legislative__subtitle">{subtitle}</p>
-            {secondsLeft !== null && (
-              <span
-                className={`sh-timer-chip sh-rim ${secondsLeft <= 10 ? 'sh-timer-chip--urgent' : ''}`.trim()}
-              >
-                {`${secondsLeft} ث`}
-              </span>
-            )}
           </div>
 
           <div className="sh-policy-stage">

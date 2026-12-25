@@ -63,7 +63,7 @@ begin
   select settings into v_settings from public.rooms where id = v_r5;
   if (v_settings ->> 'category') <> 'أماكن'
      or (v_settings ->> 'responseTimeoutSec')::int <> 15
-     or not (v_settings ? 'timerSeconds')
+     or (v_settings ? 'timerSeconds')
      or (v_settings ->> 'narratorEnabled')::boolean <> false
      or (v_settings ->> 'narratorVoicePack') <> 'default' then
     raise exception 'T1 FAIL: switch_room_game settings merge bad: %', v_settings;
@@ -128,7 +128,7 @@ begin
   -- 4. 7p & 9p role counts and knowledge (Leader does NOT know Fascists)
   -- =========================================================================
   insert into public.rooms (code, host_id, game_id, status, settings)
-  values ('910007', v_users[1], 'secret-hitler', 'lobby', '{"timerSeconds":null,"narratorEnabled":false,"narratorVoicePack":"default"}'::jsonb)
+  values ('910007', v_users[1], 'secret-hitler', 'lobby', '{"narratorEnabled":false,"narratorVoicePack":"default"}'::jsonb)
   returning id into v_r7;
   for v_i in 1..7 loop
     insert into public.room_players (room_id, user_id, display_name, is_host, is_ready)
@@ -155,7 +155,7 @@ begin
 
   -- 9p
   insert into public.rooms (code, host_id, game_id, status, settings)
-  values ('910009', v_users[1], 'secret-hitler', 'lobby', '{"timerSeconds":null,"narratorEnabled":false,"narratorVoicePack":"default"}'::jsonb)
+  values ('910009', v_users[1], 'secret-hitler', 'lobby', '{"narratorEnabled":false,"narratorVoicePack":"default"}'::jsonb)
   returning id into v_r9;
   for v_i in 1..9 loop
     insert into public.room_players (room_id, user_id, display_name, is_host, is_ready)
@@ -175,8 +175,13 @@ begin
     perform public.sh_mark_ready(v_r5);
   end loop;
   select * into v_pub from public.sh_public_state where room_id = v_r5;
-  if v_pub.phase <> 'nomination' or v_pub.revealed_roles is not null then
-    raise exception 'T5a FAIL: expected nomination with hidden roles';
+  if v_pub.phase <> 'nomination' or v_pub.revealed_roles is not null or v_pub.deadline_at is not null then
+    raise exception 'T5a FAIL: expected nomination with hidden roles and null deadline_at';
+  end if;
+  -- Decision phases must NOT resolve via sh_resolve_timeout
+  v_res := public.sh_resolve_timeout(v_r5);
+  if (v_res ->> 'resolved')::boolean <> false or (v_res ->> 'reason') <> 'not_transient_phase' then
+    raise exception 'T5a2 FAIL: sh_resolve_timeout should ignore decision phase: %', v_res;
   end if;
 
   v_pres := v_pub.president_id;
@@ -403,7 +408,7 @@ begin
   -- 10. Execution of Leader -> Liberal win + Guest-excluded idempotent stats
   -- =========================================================================
   insert into public.rooms (code, host_id, game_id, status, settings)
-  values ('910010', v_users[1], 'secret-hitler', 'lobby', '{"timerSeconds":null,"narratorEnabled":false,"narratorVoicePack":"default"}'::jsonb)
+  values ('910010', v_users[1], 'secret-hitler', 'lobby', '{"narratorEnabled":false,"narratorVoicePack":"default"}'::jsonb)
   returning id into v_r9;
   -- Include guest user 10
   for v_i in 6..10 loop

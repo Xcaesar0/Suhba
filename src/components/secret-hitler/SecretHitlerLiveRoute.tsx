@@ -12,10 +12,6 @@ import { useToast } from '../../hooks/useToast';
 import { playCue } from '../../lib/feedback';
 import { isSoundEnabled, setSoundEnabledPref } from '../../lib/preferences';
 import {
-  formatSecretHitlerTimerLabel,
-  type SecretHitlerTimerOption,
-} from '../../data/games';
-import {
   SH_BG_IMAGES,
   preloadSecretHitlerAssets,
 } from '../../lib/secretHitlerAssets';
@@ -40,6 +36,12 @@ import {
 } from '../../lib/secretHitlerGame';
 import type { RoomRecord } from '../../lib/rooms';
 import '../../styles/secret-hitler.css';
+
+const TRANSIENT_AUTO_PHASES = new Set<string>([
+  'vote_result',
+  'policy_enacted',
+  'chaos',
+]);
 
 export interface SecretHitlerLiveRouteProps {
   room: RoomRecord;
@@ -159,10 +161,6 @@ export function SecretHitlerLiveRoute({
     }
   }, [sideMenuPlayers, room.kicked_user_ids, currentUserId, showToast]);
 
-  const rawTimer = room.settings?.timerSeconds;
-  const timerSetting: SecretHitlerTimerOption =
-    rawTimer === 30 || rawTimer === 45 || rawTimer === 60 ? rawTimer : null;
-
   const loadPrivateState = useCallback(async () => {
     const res = await shGetMyPrivateState(room.id);
     if (res.ok && res.data) {
@@ -190,7 +188,13 @@ export function SecretHitlerLiveRoute({
 
   const checkAndResolveTimeout = useCallback(
     (target: ShPublicState | null) => {
-      if (!target || !target.deadline_at) return;
+      if (
+        !target ||
+        !TRANSIENT_AUTO_PHASES.has(target.phase) ||
+        !target.deadline_at
+      ) {
+        return;
+      }
       const deadlineMs = Date.parse(target.deadline_at);
       if (Number.isNaN(deadlineMs) || Date.now() < deadlineMs) return;
       if (timeoutFiredVersionRef.current === target.state_version) return;
@@ -362,23 +366,35 @@ export function SecretHitlerLiveRoute({
     return () => window.clearTimeout(id);
   }, [newlyFilled]);
 
-  // Lightweight countdown ticker when deadline_at is active
+  // Lightweight countdown ticker ONLY for transient auto-advance display phases
   useEffect(() => {
-    if (!state?.deadline_at) return;
+    if (
+      !state ||
+      !TRANSIENT_AUTO_PHASES.has(state.phase) ||
+      !state.deadline_at
+    ) {
+      return;
+    }
     setNowMs(Date.now());
     const id = window.setInterval(() => {
       setNowMs(Date.now());
       checkAndResolveTimeout(stateRef.current);
     }, 250);
     return () => window.clearInterval(id);
-  }, [state?.deadline_at, state?.state_version, checkAndResolveTimeout]);
+  }, [state?.phase, state?.deadline_at, state?.state_version, checkAndResolveTimeout]);
 
   const secondsLeft = useMemo(() => {
-    if (!state?.deadline_at) return null;
+    if (
+      !state ||
+      !TRANSIENT_AUTO_PHASES.has(state.phase) ||
+      !state.deadline_at
+    ) {
+      return null;
+    }
     const ms = Date.parse(state.deadline_at) - nowMs;
     if (Number.isNaN(ms)) return null;
     return Math.max(0, Math.ceil(ms / 1000));
-  }, [state?.deadline_at, nowMs]);
+  }, [state?.phase, state?.deadline_at, nowMs]);
 
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -493,7 +509,7 @@ export function SecretHitlerLiveRoute({
     <InGameSideMenu
       role={isHost ? 'host' : 'player'}
       gameName="هتلر السري"
-      gameSummary={`5–10 لاعبين • ${formatSecretHitlerTimerLabel(timerSetting)}`}
+      gameSummary={`5–10 لاعبين • ${room.settings?.narratorEnabled ? 'الراوي مفعّل' : 'الراوي معطّل'}`}
       roomCode={roomCodeFormatted}
       players={sideMenuPlayers}
       soundEnabled={soundEnabled}
@@ -647,7 +663,6 @@ export function SecretHitlerLiveRoute({
         fascistPolicies={state.fascist_policies}
         vetoRejected={state.veto_rejected}
         stateVersion={state.state_version}
-        secondsLeft={secondsLeft}
         busy={busy}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
@@ -666,7 +681,6 @@ export function SecretHitlerLiveRoute({
         fascistPolicies={state.fascist_policies}
         vetoRejected={state.veto_rejected}
         stateVersion={state.state_version}
-        secondsLeft={secondsLeft}
         busy={busy}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
@@ -683,7 +697,6 @@ export function SecretHitlerLiveRoute({
     activeScreen = (
       <SecretHitlerPeekScreen
         cards={privateState.peekedCards}
-        secondsLeft={secondsLeft}
         busy={busy}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}

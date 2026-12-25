@@ -968,7 +968,6 @@ export default function App() {
           gameId={gameId}
           onLeave={() => navigate('/')}
           onStartGame={() => navigate('/game/spy/reveal?role=citizen&host=true')}
-          onOpenGuide={(targetGameId) => navigate(`/games/${targetGameId}`)}
           onOpenSettings={() => {
             // Game Settings Sheet handled inside Lobby
           }}
