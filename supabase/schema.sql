@@ -3084,6 +3084,24 @@ $$;
 ALTER FUNCTION "public"."trg_assign_friend_code"() OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."trg_delete_empty_room"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  if not exists (
+    select 1 from public.room_players where room_id = old.room_id
+  ) then
+    delete from public.rooms where id = old.room_id;
+  end if;
+  return old;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."trg_delete_empty_room"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."trg_record_spy_results"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -3476,6 +3494,10 @@ CREATE UNIQUE INDEX "room_invites_unique_pending" ON "public"."room_invites" USI
 
 
 CREATE OR REPLACE TRIGGER "on_room_player_join_accept_invites" AFTER INSERT ON "public"."room_players" FOR EACH ROW EXECUTE FUNCTION "public"."trg_accept_invites_on_room_join"();
+
+
+
+CREATE OR REPLACE TRIGGER "on_room_player_leave_delete_empty_room" AFTER DELETE ON "public"."room_players" FOR EACH ROW EXECUTE FUNCTION "public"."trg_delete_empty_room"();
 
 
 
@@ -4218,6 +4240,13 @@ GRANT ALL ON FUNCTION "public"."trg_accept_invites_on_room_join"() TO "service_r
 GRANT ALL ON FUNCTION "public"."trg_assign_friend_code"() TO "anon";
 GRANT ALL ON FUNCTION "public"."trg_assign_friend_code"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."trg_assign_friend_code"() TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."trg_delete_empty_room"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."trg_delete_empty_room"() TO "anon";
+GRANT ALL ON FUNCTION "public"."trg_delete_empty_room"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."trg_delete_empty_room"() TO "service_role";
 
 
 
