@@ -24,12 +24,14 @@
 }
 
 .coup-settings-chip--active {
-  background: linear-gradient(180deg, #34d399 0%, #0c9e6c 100%);
-  color: #021a12;
+  background: var(--game-chip-active-bg, linear-gradient(180deg, #34d399 0%, #0c9e6c 100%));
+  color: var(--game-accent-ink, #021a12);
   font-weight: 700;
-  box-shadow:
+  box-shadow: var(
+    --game-chip-active-shadow,
     0px 4px 10px -1px rgba(16, 185, 129, 0.25),
-    inset 0px 1px 1px 0px rgba(255, 255, 255, 0.45);
+    inset 0px 1px 1px 0px rgba(255, 255, 255, 0.45)
+  );
 }
 
 .coup-settings-deck-row {

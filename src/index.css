@@ -2670,7 +2670,7 @@ a:focus:not(:focus-visible),
 
 .switch-game__section-label--live {
   font-size: 11.5px;
-  color: #34d399;
+  color: var(--game-accent-mid, #34d399);
 }
 
 .switch-game__row {
@@ -2694,12 +2694,35 @@ a:focus:not(:focus-visible),
 }
 
 .switch-game__row--active {
-  background: linear-gradient(
-    180deg,
-    rgba(16, 185, 129, 0.16) 0%,
-    rgba(6, 78, 59, 0.08) 100%
+  background: var(
+    --game-switch-row-bg,
+    linear-gradient(180deg, rgba(16, 185, 129, 0.18) 0%, rgba(6, 78, 59, 0.09) 100%)
   );
-  box-shadow: 0px 4px 14px -2px rgba(16, 185, 129, 0.18);
+  box-shadow: 0px 4px 14px -2px var(--game-glow, rgba(16, 185, 129, 0.18));
+}
+
+.switch-game__row--active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(
+    --game-switch-row-rim,
+    linear-gradient(
+      180deg,
+      rgba(110, 231, 183, 0.85) 0%,
+      rgba(16, 185, 129, 0.38) 55%,
+      rgba(6, 78, 59, 0.12) 100%
+    )
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .switch-game__row--idle {
@@ -2721,6 +2744,30 @@ a:focus:not(:focus-visible),
   overflow: hidden;
   flex-shrink: 0;
   background: #141414;
+}
+
+.switch-game__thumb--active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(
+    --game-switch-badge-rim,
+    linear-gradient(
+      180deg,
+      rgba(110, 231, 183, 0.8) 0%,
+      rgba(16, 185, 129, 0.34) 55%,
+      rgba(6, 78, 59, 0.12) 100%
+    )
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .switch-game__thumb-img {
@@ -2752,19 +2799,43 @@ a:focus:not(:focus-visible),
 }
 
 .switch-game__meta--active {
-  color: #c7e0d6;
+  color: var(--game-switch-meta-active, #c7e0d6);
 }
 
 .switch-game__current-badge {
   position: relative;
   padding: 5px 10px;
   border-radius: 99px;
-  background: rgba(16, 185, 129, 0.22);
-  color: #34d399;
+  background: var(--game-switch-badge-bg, rgba(16, 185, 129, 0.22));
+  color: var(--game-switch-badge-text, #6ee7b7);
   font-size: 10.5px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.switch-game__current-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(
+    --game-switch-badge-rim,
+    linear-gradient(
+      180deg,
+      rgba(110, 231, 183, 0.8) 0%,
+      rgba(16, 185, 129, 0.34) 55%,
+      rgba(6, 78, 59, 0.12) 100%
+    )
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .switch-game__pick {
@@ -4097,7 +4168,7 @@ a:focus:not(:focus-visible),
   width: 100%;
 }
 
-/* Hero Banner (Figma 39:181 / 40:181 — mask-composite gradient rim) */
+/* Hero Banner (Figma 39:181 / 40:181 & Section 340:11144 — mask-composite gradient rim) */
 .lobby-hero {
   position: relative;
   width: 100%;
@@ -4105,8 +4176,8 @@ a:focus:not(:focus-visible),
   border-radius: 24px;
   overflow: hidden;
   box-shadow:
-    0px 8px 12px -2px rgba(16, 185, 129, 0.18),
-    0px 4px 0px 0px #041a12;
+    0px 8px 12px -2px var(--game-glow, rgba(16, 185, 129, 0.18)),
+    0px 4px 0px 0px var(--game-lip-dark, #041a12);
   flex-shrink: 0;
 }
 
@@ -4116,11 +4187,14 @@ a:focus:not(:focus-visible),
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(
-    180deg,
-    rgba(110, 231, 183, 0.52) 0%,
-    rgba(16, 185, 129, 0.24) 55%,
-    rgba(6, 78, 59, 0.72) 100%
+  background: var(
+    --game-hero-rim,
+    linear-gradient(
+      180deg,
+      rgba(110, 231, 183, 0.85) 0%,
+      rgba(16, 185, 129, 0.38) 55%,
+      rgba(6, 78, 59, 0.12) 100%
+    )
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -4144,12 +4218,15 @@ a:focus:not(:focus-visible),
 .lobby-hero__scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.1) 0%,
-    rgba(5, 11, 9, 0.35) 40%,
-    rgba(5, 11, 9, 0.85) 72%,
-    rgba(6, 14, 11, 0.96) 100%
+  background: var(
+    --game-hero-scrim,
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.1) 0%,
+      rgba(5, 11, 9, 0.35) 40%,
+      rgba(5, 11, 9, 0.85) 72%,
+      rgba(6, 14, 11, 0.96) 100%
+    )
   );
   pointer-events: none;
   z-index: 1;
@@ -4165,12 +4242,51 @@ a:focus:not(:focus-visible),
   gap: 5px;
   padding: 4px 10px;
   border-radius: var(--radius-full);
-  background-color: rgba(8, 33, 24, 0.84);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  color: #a7f3d0;
+  background-color: var(--game-badge-bg, rgba(8, 33, 24, 0.84));
+  border: 0;
+  color: var(--game-accent-bright, #a7f3d0);
   font-size: 10px;
   font-weight: 600;
   line-height: 1.25;
+}
+
+.lobby-live-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-badge-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.lobby-live-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--game-accent-mid, #34d399);
+  flex-shrink: 0;
+}
+
+.lobby-accent-icon {
+  color: var(--game-accent-soft, #6ee7b7);
+  display: block;
+}
+
+.lobby-accent-icon--bright {
+  color: var(--game-accent-bright, #a7f3d0);
+  display: block;
+}
+
+.lobby-ready-check-icon {
+  color: var(--game-accent, #10b981);
+  display: block;
+  flex-shrink: 0;
 }
 
 .lobby-hero__bottom {
@@ -4205,7 +4321,7 @@ a:focus:not(:focus-visible),
   margin: 0;
   font-size: 11px;
   font-weight: 500;
-  color: #82d9b3;
+  color: var(--game-accent-meta, #82d9b3);
   line-height: 1.35;
   white-space: normal;
 }
@@ -4218,19 +4334,34 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-settings-btn {
+  position: relative;
   width: 32px;
   height: 32px;
   border-radius: 16px;
   padding: 0;
-  border: 1px solid transparent;
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  background-image:
-    linear-gradient(180deg, rgba(15, 35, 28, 0.92) 0%, rgba(10, 22, 18, 0.94) 100%),
-    linear-gradient(180deg, rgba(52, 211, 153, 0.56) 0%, rgba(16, 185, 129, 0.28) 100%);
+  border: 0;
+  background: var(
+    --game-settings-bg,
+    linear-gradient(180deg, rgba(15, 35, 28, 0.92) 0%, rgba(10, 22, 18, 0.94) 100%)
+  );
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.lobby-settings-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-badge-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .lobby-change-btn {
@@ -4371,15 +4502,18 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-mini-btn--emerald {
-  background: linear-gradient(180deg, #1b2e27 0%, #0e1714 100%);
+  background: var(--game-mini-bg, linear-gradient(180deg, #1b2e27 0%, #0e1714 100%));
 }
 
 .lobby-mini-btn--emerald::before {
-  background: linear-gradient(
-    180deg,
-    rgba(110, 231, 183, 0.5) 0%,
-    rgba(16, 185, 129, 0.22) 55%,
-    rgba(16, 185, 129, 0.04) 100%
+  background: var(
+    --game-badge-rim,
+    linear-gradient(
+      180deg,
+      rgba(110, 231, 183, 0.5) 0%,
+      rgba(16, 185, 129, 0.22) 55%,
+      rgba(16, 185, 129, 0.04) 100%
+    )
   );
 }
 
@@ -4410,17 +4544,33 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-ready-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 2px 9px;
   border-radius: var(--radius-full);
-  background-color: #141618;
-  border: 1px solid rgba(52, 211, 153, 0.25);
-  color: #7edab2;
+  background-color: var(--game-pill-bg, rgba(16, 185, 129, 0.22));
+  border: 0;
+  color: var(--game-accent-soft, #6ee7b7);
   font-size: 10.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.lobby-ready-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-invite-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .lobby-players__list {
@@ -4451,11 +4601,27 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-player-row--you {
+  position: relative;
   padding: 8px 10px;
   border-radius: 14px;
-  background-color: rgba(11, 27, 21, 0.92);
-  border: 1px solid rgba(52, 211, 153, 0.22);
+  background-color: var(--game-you-row-bg, rgba(11, 27, 21, 0.92));
+  border: 0;
   margin: 2px 0;
+}
+
+.lobby-player-row--you::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-invite-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .lobby-player-info {
@@ -4485,14 +4651,46 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-avatar--host {
-  background-color: #14382b;
-  border-color: rgba(52, 211, 153, 0.5);
-  color: #6ee7b7;
+  position: relative;
+  border: 0;
+  background: var(--game-host-avatar-bg, linear-gradient(180deg, #194737 0%, #0d261d 100%));
+  color: var(--game-accent-soft, #6ee7b7);
+}
+
+.lobby-avatar--host::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-badge-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .lobby-avatar--you {
-  border-color: rgba(110, 231, 183, 0.5);
-  color: #6ee7b7;
+  position: relative;
+  border: 0;
+  color: var(--game-accent-soft, #6ee7b7);
+}
+
+.lobby-avatar--you::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-badge-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .lobby-player-meta {
@@ -4523,7 +4721,7 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-status--ready {
-  color: #6ee7b7;
+  color: var(--game-accent-soft, #6ee7b7);
 }
 
 .lobby-status--waiting {
@@ -4531,17 +4729,33 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-host-badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
   border-radius: var(--radius-full);
-  background-color: #0b2b21;
-  border: 1px solid rgba(52, 211, 153, 0.42);
-  color: #6ee7b7;
+  background-color: var(--game-host-bg, #0b2b21);
+  border: 0;
+  color: var(--game-accent-soft, #6ee7b7);
   font-size: 10px;
   font-weight: 600;
   flex-shrink: 0;
+}
+
+.lobby-host-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-badge-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .lobby-row-spacer {
@@ -4685,7 +4899,7 @@ a:focus:not(:focus-visible),
   padding: 10px 12px;
   border-radius: 16px;
   border: 0;
-  background: linear-gradient(180deg, #101c17 0%, #0a120f 100%);
+  background: var(--game-invite-bg, linear-gradient(180deg, #101c17 0%, #0a120f 100%));
   text-align: right;
   transition: filter 120ms ease, transform 100ms ease;
 }
@@ -4696,11 +4910,14 @@ a:focus:not(:focus-visible),
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(
-    180deg,
-    rgba(52, 211, 153, 0.36) 0%,
-    rgba(16, 185, 129, 0.18) 60%,
-    rgba(6, 78, 59, 0.36) 100%
+  background: var(
+    --game-invite-rim,
+    linear-gradient(
+      180deg,
+      rgba(52, 211, 153, 0.36) 0%,
+      rgba(16, 185, 129, 0.18) 60%,
+      rgba(6, 78, 59, 0.36) 100%
+    )
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -4722,15 +4939,31 @@ a:focus:not(:focus-visible),
 }
 
 .lobby-invite-row__badge {
+  position: relative;
   width: 34px;
   height: 34px;
   border-radius: 17px;
-  border: 1px solid rgba(52, 211, 153, 0.42);
-  background: linear-gradient(180deg, #1d3a2f 0%, #0e2019 100%);
+  border: 0;
+  background: var(--game-invite-badge-bg, linear-gradient(180deg, #1d3a2f 0%, #0e2019 100%));
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.lobby-invite-row__badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-badge-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .lobby-invite-row__labels {
@@ -4743,18 +4976,19 @@ a:focus:not(:focus-visible),
 .lobby-invite-row__title {
   font-size: 13px;
   font-weight: 700;
-  color: #e5f7ef;
+  color: var(--game-accent-title-tint, #e5f7ef);
 }
 
 .lobby-invite-row__subtitle {
   font-size: 10px;
   font-weight: 400;
-  color: #8ab5a2;
+  color: var(--game-accent-sub-tint, #8ab5a2);
 }
 
 .lobby-invite-row__chevron {
   width: 14px;
   height: 14px;
+  color: var(--game-accent-meta, #82d9b3);
   flex-shrink: 0;
 }
 
@@ -4871,15 +5105,37 @@ a:focus:not(:focus-visible),
   transition: transform 100ms ease, filter 120ms ease;
 }
 
+/* Unified Dark Matte GameSettingsSheet (Figma 340:13656 / 340:14091 / 340:14451) */
+.game-settings-sheet {
+  background: linear-gradient(180deg, #131416 0%, #0b0c0d 55%, #080809 100%);
+}
+
+.game-settings-cta.suhba-cta--default {
+  color: var(--game-accent-ink, #021a12);
+  background-image:
+    var(--game-cta-bg, linear-gradient(180deg, #2bd89a 0%, #10b981 55%, #09875d 100%)),
+    var(--game-badge-rim);
+  box-shadow: var(--game-cta-shadow, var(--shadow-cta-default));
+}
+
+.game-settings-cta.suhba-cta--default:active:not(:disabled) {
+  box-shadow: var(--game-cta-shadow-pressed, var(--shadow-cta-default-pressed));
+}
+
 .settings-chip--active {
   border: 0;
-  color: #021a12;
+  color: var(--game-accent-ink, #021a12);
   font-weight: 700;
-  background: linear-gradient(180deg, #2bd89a 0%, #10b981 55%, #09875d 100%);
-  box-shadow:
+  background: var(
+    --game-chip-active-bg,
+    linear-gradient(180deg, #2bd89a 0%, #10b981 55%, #09875d 100%)
+  );
+  box-shadow: var(
+    --game-chip-active-shadow,
     0px 4px 8px 0px rgba(16, 185, 129, 0.28),
     0px 2px 0px 0px #055039,
-    inset 0px 1px 0.75px 0px rgba(232, 255, 246, 0.45);
+    inset 0px 1px 0.75px 0px rgba(232, 255, 246, 0.45)
+  );
 }
 
 .settings-chip:active {
@@ -4940,9 +5196,26 @@ a:focus:not(:focus-visible),
   transition: transform 100ms ease, opacity 120ms ease;
 }
 
-.settings-step-btn--emerald {
-  background: linear-gradient(180deg, #163b2d 0%, #0b2019 100%);
-  color: #6ee7b7;
+.settings-step-btn--emerald,
+.settings-step-btn--accent {
+  position: relative;
+  background: var(--game-step-bg, linear-gradient(180deg, #163b2d 0%, #0b2019 100%));
+  color: var(--game-accent-soft, #6ee7b7);
+}
+
+.settings-step-btn--accent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--game-badge-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .settings-step-btn:disabled {
@@ -8129,8 +8402,8 @@ a:focus:not(:focus-visible),
 }
 
 .suhba-switch--on {
-  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+  background: var(--game-switch-on-bg, linear-gradient(180deg, #10b981 0%, #059669 100%));
+  box-shadow: var(--game-switch-on-shadow, 0 0 12px rgba(16, 185, 129, 0.35));
   justify-content: flex-end;
 }
 
@@ -11199,26 +11472,282 @@ a:focus:not(:focus-visible),
 
 
 /* --- Lobby Hero Secret Hitler Variant --- */
-.lobby-hero--secret-hitler::before {
-  background: linear-gradient(
-    180deg,
-    rgba(240, 215, 156, 0.52) 0%,
-    rgba(168, 72, 58, 0.3) 55%,
-    rgba(122, 89, 37, 0.18) 100%
-  );
-}
-
 .lobby-hero__art--secret-hitler {
   object-fit: cover;
   object-position: center 22%;
 }
 
-.lobby-hero__scrim--sh {
-  background: linear-gradient(
+/* ============================================================================
+   Per-Game Lobby, SwitchGameSheet & GameSettingsSheet Theme Tokens
+   (Figma Section 340:11144 — Lobby Themes — Per-Game Accents)
+   ============================================================================ */
+[data-game="spy"] {
+  --game-accent: #10b981;
+  --game-accent-mid: #34d399;
+  --game-accent-soft: #6ee7b7;
+  --game-accent-bright: #a7f3d0;
+  --game-accent-meta: #82d9b3;
+  --game-accent-title-tint: #e5f7ef;
+  --game-accent-sub-tint: #8ab5a2;
+  --game-accent-ink: #021a12;
+
+  --game-glow: rgba(16, 185, 129, 0.18);
+  --game-lip-dark: #041a12;
+  --game-hero-rim: linear-gradient(
     180deg,
-    rgba(10, 7, 5, 0.2) 0%,
-    rgba(18, 11, 8, 0.62) 68%,
-    rgba(8, 5, 4, 0.94) 100%
+    rgba(110, 231, 183, 0.85) 0%,
+    rgba(16, 185, 129, 0.38) 55%,
+    rgba(6, 78, 59, 0.12) 100%
   );
+  --game-hero-scrim: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.1) 0%,
+    rgba(5, 11, 9, 0.35) 40%,
+    rgba(5, 11, 9, 0.85) 72%,
+    rgba(6, 14, 11, 0.96) 100%
+  );
+  --game-badge-bg: rgba(8, 33, 24, 0.84);
+  --game-badge-rim: linear-gradient(
+    180deg,
+    rgba(110, 231, 183, 0.8) 0%,
+    rgba(16, 185, 129, 0.34) 55%,
+    rgba(6, 78, 59, 0.12) 100%
+  );
+  --game-settings-bg: linear-gradient(180deg, rgba(15, 35, 28, 0.92) 0%, rgba(10, 22, 18, 0.94) 100%);
+  --game-mini-bg: linear-gradient(180deg, #1b2e27 0%, #0e1714 100%);
+  --game-pill-bg: rgba(16, 185, 129, 0.22);
+  --game-host-bg: #0b2b21;
+  --game-host-avatar-bg: linear-gradient(180deg, #194737 0%, #0d261d 100%);
+  --game-you-row-bg: rgba(11, 27, 21, 0.92);
+  --game-invite-bg: linear-gradient(180deg, #101c17 0%, #0a120f 100%);
+  --game-invite-badge-bg: linear-gradient(180deg, #1d3a2f 0%, #0e2019 100%);
+  --game-invite-rim: linear-gradient(
+    180deg,
+    rgba(110, 231, 183, 0.5) 0%,
+    rgba(16, 185, 129, 0.22) 55%,
+    rgba(6, 78, 59, 0.12) 100%
+  );
+
+  --game-switch-row-bg: linear-gradient(
+    180deg,
+    rgba(16, 185, 129, 0.18) 0%,
+    rgba(6, 78, 59, 0.09) 100%
+  );
+  --game-switch-row-rim: linear-gradient(
+    180deg,
+    rgba(110, 231, 183, 0.85) 0%,
+    rgba(16, 185, 129, 0.38) 55%,
+    rgba(6, 78, 59, 0.12) 100%
+  );
+  --game-switch-badge-bg: rgba(16, 185, 129, 0.22);
+  --game-switch-badge-text: #6ee7b7;
+  --game-switch-badge-rim: linear-gradient(
+    180deg,
+    rgba(110, 231, 183, 0.8) 0%,
+    rgba(16, 185, 129, 0.34) 55%,
+    rgba(6, 78, 59, 0.12) 100%
+  );
+  --game-switch-meta-active: #c7e0d6;
+
+  --game-cta-bg: linear-gradient(180deg, #2bd89a 0%, #10b981 55%, #09875d 100%);
+  --game-cta-lip: #055039;
+  --game-cta-shadow:
+    0px 10px 14px -2px rgba(16, 185, 129, 0.28),
+    0px 7px 10px 0px rgba(0, 0, 0, 0.7),
+    0px 4px 0px 0px #055039,
+    inset 0px 1.5px 1px 0px rgba(232, 255, 246, 0.58);
+  --game-cta-shadow-pressed:
+    0px 5px 8px 0px rgba(16, 185, 129, 0.22),
+    0px 3px 6px 0px rgba(0, 0, 0, 0.7),
+    0px 1px 0px 0px #055039,
+    inset 0px 1px 1px 0px rgba(232, 255, 246, 0.45);
+  --game-chip-active-bg: linear-gradient(180deg, #2bd89a 0%, #10b981 55%, #09875d 100%);
+  --game-chip-active-shadow:
+    0px 4px 8px 0px rgba(16, 185, 129, 0.28),
+    0px 2px 0px 0px #055039,
+    inset 0px 1px 0.75px 0px rgba(232, 255, 246, 0.45);
+  --game-switch-on-bg: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  --game-switch-on-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+  --game-step-bg: linear-gradient(180deg, #163b2d 0%, #0b2019 100%);
+}
+
+[data-game="secret-hitler"] {
+  --game-accent: #c79a4b;
+  --game-accent-mid: #e5bd73;
+  --game-accent-soft: #ebc78a;
+  --game-accent-bright: #f5deb3;
+  --game-accent-meta: #e3c28a;
+  --game-accent-title-tint: #fbf1de;
+  --game-accent-sub-tint: #c2a97e;
+  --game-accent-ink: #1a1004;
+
+  --game-glow: rgba(199, 154, 75, 0.2);
+  --game-lip-dark: #241709;
+  --game-hero-rim: linear-gradient(
+    180deg,
+    rgba(235, 199, 138, 0.85) 0%,
+    rgba(199, 154, 75, 0.38) 55%,
+    rgba(110, 78, 31, 0.12) 100%
+  );
+  --game-hero-scrim: linear-gradient(
+    180deg,
+    rgba(10, 7, 5, 0.16) 0%,
+    rgba(18, 12, 7, 0.45) 42%,
+    rgba(18, 11, 6, 0.86) 74%,
+    rgba(14, 9, 5, 0.96) 100%
+  );
+  --game-badge-bg: rgba(34, 23, 11, 0.86);
+  --game-badge-rim: linear-gradient(
+    180deg,
+    rgba(235, 199, 138, 0.8) 0%,
+    rgba(199, 154, 75, 0.34) 55%,
+    rgba(110, 78, 31, 0.12) 100%
+  );
+  --game-settings-bg: linear-gradient(180deg, rgba(46, 33, 16, 0.92) 0%, rgba(24, 17, 9, 0.94) 100%);
+  --game-mini-bg: linear-gradient(180deg, #332412 0%, #171008 100%);
+  --game-pill-bg: rgba(199, 154, 75, 0.22);
+  --game-host-bg: rgba(42, 29, 13, 0.92);
+  --game-host-avatar-bg: linear-gradient(180deg, #473217 0%, #24180b 100%);
+  --game-you-row-bg: rgba(29, 20, 10, 0.92);
+  --game-invite-bg: linear-gradient(180deg, #1c140b 0%, #120c07 100%);
+  --game-invite-badge-bg: linear-gradient(180deg, #3d2c15 0%, #1f160b 100%);
+  --game-invite-rim: linear-gradient(
+    180deg,
+    rgba(235, 199, 138, 0.52) 0%,
+    rgba(199, 154, 75, 0.22) 55%,
+    rgba(110, 78, 31, 0.12) 100%
+  );
+
+  --game-switch-row-bg: linear-gradient(
+    180deg,
+    rgba(199, 154, 75, 0.18) 0%,
+    rgba(110, 78, 31, 0.09) 100%
+  );
+  --game-switch-row-rim: linear-gradient(
+    180deg,
+    rgba(235, 199, 138, 0.85) 0%,
+    rgba(199, 154, 75, 0.38) 55%,
+    rgba(110, 78, 31, 0.12) 100%
+  );
+  --game-switch-badge-bg: rgba(199, 154, 75, 0.22);
+  --game-switch-badge-text: #ebc78a;
+  --game-switch-badge-rim: linear-gradient(
+    180deg,
+    rgba(235, 199, 138, 0.8) 0%,
+    rgba(199, 154, 75, 0.34) 55%,
+    rgba(110, 78, 31, 0.12) 100%
+  );
+  --game-switch-meta-active: #ebc78a;
+
+  --game-cta-bg: linear-gradient(180deg, #e5bd73 0%, #a87c33 100%);
+  --game-cta-lip: #5e4218;
+  --game-cta-shadow:
+    0px 10px 14px -2px rgba(199, 154, 75, 0.28),
+    0px 7px 10px 0px rgba(0, 0, 0, 0.7),
+    0px 4px 0px 0px #5e4218,
+    inset 0px 1.5px 1px 0px rgba(255, 240, 206, 0.58);
+  --game-cta-shadow-pressed:
+    0px 5px 8px 0px rgba(199, 154, 75, 0.22),
+    0px 3px 6px 0px rgba(0, 0, 0, 0.7),
+    0px 1px 0px 0px #5e4218,
+    inset 0px 1px 1px 0px rgba(255, 240, 206, 0.45);
+  --game-chip-active-bg: linear-gradient(180deg, #e5bd73 0%, #a87c33 100%);
+  --game-chip-active-shadow:
+    0px 4px 8px 0px rgba(199, 154, 75, 0.28),
+    0px 2px 0px 0px #5e4218,
+    inset 0px 1px 0.75px 0px rgba(255, 240, 206, 0.52);
+  --game-switch-on-bg: linear-gradient(180deg, #e5bd73 0%, #c79a4b 100%);
+  --game-switch-on-shadow: 0 0 12px rgba(199, 154, 75, 0.35);
+  --game-step-bg: linear-gradient(180deg, #3d2c15 0%, #1f160b 100%);
+}
+
+[data-game="coup"] {
+  --game-accent: #c855d9;
+  --game-accent-mid: #df7fee;
+  --game-accent-soft: #e8a8f5;
+  --game-accent-bright: #f4d6fb;
+  --game-accent-meta: #e0abf0;
+  --game-accent-title-tint: #f8e8fc;
+  --game-accent-sub-tint: #be97ca;
+  --game-accent-ink: #1a0620;
+
+  --game-glow: rgba(200, 85, 217, 0.2);
+  --game-lip-dark: #250b2b;
+  --game-hero-rim: linear-gradient(
+    180deg,
+    rgba(232, 168, 245, 0.85) 0%,
+    rgba(200, 85, 217, 0.38) 55%,
+    rgba(94, 29, 107, 0.12) 100%
+  );
+  --game-hero-scrim: linear-gradient(
+    180deg,
+    rgba(10, 5, 12, 0.14) 0%,
+    rgba(20, 8, 24, 0.42) 42%,
+    rgba(19, 7, 23, 0.86) 74%,
+    rgba(13, 5, 16, 0.96) 100%
+  );
+  --game-badge-bg: rgba(38, 12, 44, 0.86);
+  --game-badge-rim: linear-gradient(
+    180deg,
+    rgba(232, 168, 245, 0.8) 0%,
+    rgba(200, 85, 217, 0.34) 55%,
+    rgba(94, 29, 107, 0.12) 100%
+  );
+  --game-settings-bg: linear-gradient(180deg, rgba(49, 16, 56, 0.92) 0%, rgba(25, 8, 29, 0.94) 100%);
+  --game-mini-bg: linear-gradient(180deg, #32123a 0%, #17091b 100%);
+  --game-pill-bg: rgba(200, 85, 217, 0.22);
+  --game-host-bg: rgba(45, 14, 52, 0.92);
+  --game-host-avatar-bg: linear-gradient(180deg, #4b1857 0%, #240c2b 100%);
+  --game-you-row-bg: rgba(29, 10, 34, 0.92);
+  --game-invite-bg: linear-gradient(180deg, #1b0a20 0%, #100614 100%);
+  --game-invite-badge-bg: linear-gradient(180deg, #3f164a 0%, #200c26 100%);
+  --game-invite-rim: linear-gradient(
+    180deg,
+    rgba(232, 168, 245, 0.52) 0%,
+    rgba(200, 85, 217, 0.22) 55%,
+    rgba(94, 29, 107, 0.12) 100%
+  );
+
+  --game-switch-row-bg: linear-gradient(
+    180deg,
+    rgba(200, 85, 217, 0.18) 0%,
+    rgba(94, 29, 107, 0.09) 100%
+  );
+  --game-switch-row-rim: linear-gradient(
+    180deg,
+    rgba(232, 168, 245, 0.85) 0%,
+    rgba(200, 85, 217, 0.38) 55%,
+    rgba(94, 29, 107, 0.12) 100%
+  );
+  --game-switch-badge-bg: rgba(200, 85, 217, 0.22);
+  --game-switch-badge-text: #e8a8f5;
+  --game-switch-badge-rim: linear-gradient(
+    180deg,
+    rgba(232, 168, 245, 0.8) 0%,
+    rgba(200, 85, 217, 0.34) 55%,
+    rgba(94, 29, 107, 0.12) 100%
+  );
+  --game-switch-meta-active: #e8a8f5;
+
+  --game-cta-bg: linear-gradient(180deg, #df7fee 0%, #9b30b3 100%);
+  --game-cta-lip: #551664;
+  --game-cta-shadow:
+    0px 10px 14px -2px rgba(200, 85, 217, 0.3),
+    0px 7px 10px 0px rgba(0, 0, 0, 0.7),
+    0px 4px 0px 0px #551664,
+    inset 0px 1.5px 1px 0px rgba(248, 224, 255, 0.58);
+  --game-cta-shadow-pressed:
+    0px 5px 8px 0px rgba(200, 85, 217, 0.22),
+    0px 3px 6px 0px rgba(0, 0, 0, 0.7),
+    0px 1px 0px 0px #551664,
+    inset 0px 1px 1px 0px rgba(248, 224, 255, 0.45);
+  --game-chip-active-bg: linear-gradient(180deg, #df7fee 0%, #9b30b3 100%);
+  --game-chip-active-shadow:
+    0px 4px 8px 0px rgba(200, 85, 217, 0.3),
+    0px 2px 0px 0px #551664,
+    inset 0px 1px 0.75px 0px rgba(248, 224, 255, 0.5);
+  --game-switch-on-bg: linear-gradient(180deg, #df7fee 0%, #9b30b3 100%);
+  --game-switch-on-shadow: 0 0 12px rgba(200, 85, 217, 0.38);
+  --game-step-bg: linear-gradient(180deg, #3f164a 0%, #200c26 100%);
 }
 

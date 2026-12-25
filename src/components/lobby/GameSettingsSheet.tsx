@@ -176,8 +176,9 @@ export function GameSettingsSheet({
       aria-modal="true"
       aria-label={sheetTitle}
       dir="rtl"
+      data-game={gameId}
     >
-      <div className={`auth-sheet rim-card ${isClosing ? 'auth-sheet--closing' : ''}`}>
+      <div className={`auth-sheet game-settings-sheet rim-card ${isClosing ? 'auth-sheet--closing' : ''}`}>
         <div className="auth-sheet__handle-wrap" aria-hidden="true">
           <span className="auth-sheet__handle" />
         </div>
@@ -269,7 +270,7 @@ export function GameSettingsSheet({
                       role="radio"
                       aria-checked={isSelected}
                       className={`coup-settings-chip ${
-                        isSelected ? 'coup-settings-chip--active rim-emerald' : 'rim-button'
+                        isSelected ? 'coup-settings-chip--active' : 'rim-subtle'
                       }`}
                       onClick={() => setResponseTimeoutSec(opt)}
                     >
@@ -334,7 +335,7 @@ export function GameSettingsSheet({
                 <span className="settings-step-value">{spiesCount}</span>
                 <button
                   type="button"
-                  className={`settings-step-btn ${spiesCount < maxSpies ? 'settings-step-btn--emerald rim-emerald' : 'rim-button'}`}
+                  className={`settings-step-btn ${spiesCount < maxSpies ? 'settings-step-btn--accent' : 'rim-button'}`}
                   onClick={() => handleSpiesChange(1)}
                   disabled={spiesCount >= maxSpies}
                   aria-label="زيادة عدد الجواسيس"
@@ -366,7 +367,7 @@ export function GameSettingsSheet({
                 <span className="settings-step-value">{questionRounds}</span>
                 <button
                   type="button"
-                  className="settings-step-btn settings-step-btn--emerald rim-emerald"
+                  className="settings-step-btn settings-step-btn--accent"
                   onClick={() => handleRoundsChange(1)}
                   aria-label="زيادة عدد جولات الأسئلة"
                 >
@@ -380,7 +381,7 @@ export function GameSettingsSheet({
         <PrimaryCTA
           label="حفظ التغييرات"
           variant="default"
-          className="overlay-primary-cta"
+          className="overlay-primary-cta game-settings-cta"
           onClick={handleSave}
         />
       </div>

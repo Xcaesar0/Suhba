@@ -28,19 +28,12 @@ import { InviteFriendsSheet } from '../components/lobby/InviteFriendsSheet';
 import spyIllustration from '../assets/images/spy-hero-v2.webp';
 import soundLobbyIcon from '../assets/icons/sound-lobby.svg';
 import leaveRtlLightIcon from '../assets/icons/leave-rtl-light.svg';
-import dotLiveIcon from '../assets/icons/dot-live.svg';
 import chevronLeftLobbyIcon from '../assets/icons/chevron-left-lobby.svg';
-import chevronLeftInviteIcon from '../assets/icons/chevron-left-invite.svg';
-import slidersLobbyIcon from '../assets/icons/sliders-lobby.svg';
 import shareIcon from '../assets/icons/share.svg';
-import qrLobbyIcon from '../assets/icons/qr-lobby.svg';
 import copyLobbyIcon from '../assets/icons/copy-lobby.svg';
 import checkToastIcon from '../assets/icons/check-toast.svg';
-import crownIcon from '../assets/icons/crown.svg';
 import moreLobbyIcon from '../assets/icons/more-lobby.svg';
-import readyCheckIcon from '../assets/icons/ready-check.svg';
 import waitingDotIcon from '../assets/icons/waiting-dot.svg';
-import userPlusIcon from '../assets/icons/user-plus.svg';
 import userPlusMenuIcon from '../assets/icons/user-plus-menu.svg';
 import crownMenuIcon from '../assets/icons/crown-menu.svg';
 import kickOutIcon from '../assets/icons/kick-out.svg';
@@ -398,7 +391,7 @@ export function Lobby({
   };
 
   return (
-    <div className="lobby-shell" dir="rtl">
+    <div className="lobby-shell" dir="rtl" data-game={selectedGame}>
       <div className="lobby-page">
         {/* Top Bar */}
         <header className="lobby-topbar">
@@ -468,7 +461,7 @@ export function Lobby({
             />
 
             <span className="lobby-live-badge">
-              <img src={dotLiveIcon} alt="" width={6} height={6} aria-hidden="true" />
+              <span className="lobby-live-badge__dot" aria-hidden="true" />
               <span>اللعبة الحالية</span>
             </span>
 
@@ -501,13 +494,21 @@ export function Lobby({
                     }}
                     aria-label="إعدادات اللعبة"
                   >
-                    <img
-                      src={slidersLobbyIcon}
-                      alt=""
-                      width={15}
-                      height={15}
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 15 15"
+                      fill="none"
                       aria-hidden="true"
-                    />
+                      className="lobby-accent-icon--bright"
+                    >
+                      <path
+                        d="M2.5 13.125V8.75M2.5 6.25V1.875M7.5 13.125V7.5M7.5 5V1.875M12.5 13.125V10M12.5 7.5V1.875M0.625 8.75H4.375M5.625 5H9.375M10.625 10H14.375"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeLinecap="round"
+                      />
+                    </svg>
                   </button>
                   <button
                     type="button"
@@ -571,7 +572,36 @@ export function Lobby({
                 }}
                 aria-label="عرض رمز QR"
               >
-                <img src={qrLobbyIcon} alt="" width={15} height={15} aria-hidden="true" />
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 15 15"
+                  fill="none"
+                  aria-hidden="true"
+                  className="lobby-accent-icon"
+                >
+                  <path
+                    d="M2.8125 1.875H5.3125C5.83027 1.875 6.25 2.29473 6.25 2.8125V5.3125C6.25 5.83027 5.83027 6.25 5.3125 6.25H2.8125C2.29473 6.25 1.875 5.83027 1.875 5.3125V2.8125C1.875 2.29473 2.29473 1.875 2.8125 1.875Z"
+                    stroke="currentColor"
+                    strokeWidth="1.1875"
+                  />
+                  <path
+                    d="M9.6875 1.875H12.1875C12.7053 1.875 13.125 2.29473 13.125 2.8125V5.3125C13.125 5.83027 12.7053 6.25 12.1875 6.25H9.6875C9.16973 6.25 8.75 5.83027 8.75 5.3125V2.8125C8.75 2.29473 9.16973 1.875 9.6875 1.875Z"
+                    stroke="currentColor"
+                    strokeWidth="1.1875"
+                  />
+                  <path
+                    d="M2.8125 8.75H5.3125C5.83027 8.75 6.25 9.16973 6.25 9.6875V12.1875C6.25 12.7053 5.83027 13.125 5.3125 13.125H2.8125C2.29473 13.125 1.875 12.7053 1.875 12.1875V9.6875C1.875 9.16973 2.29473 8.75 2.8125 8.75Z"
+                    stroke="currentColor"
+                    strokeWidth="1.1875"
+                  />
+                  <path
+                    d="M12.5 8.75V10.625M8.75 12.5H12.5M8.75 8.75H10.625V10.625H8.75V8.75Z"
+                    stroke="currentColor"
+                    strokeWidth="1.1875"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </button>
               <button
                 type="button"
@@ -656,13 +686,33 @@ export function Lobby({
                                 player.ready ? 'lobby-status--ready' : 'lobby-status--waiting'
                               }`}
                             >
-                              <img
-                                src={player.ready ? readyCheckIcon : waitingDotIcon}
-                                alt=""
-                                width={player.ready ? 11 : 7}
-                                height={player.ready ? 11 : 7}
-                                aria-hidden="true"
-                              />
+                              {player.ready ? (
+                                <svg
+                                  width="11"
+                                  height="11"
+                                  viewBox="0 0 11 11"
+                                  fill="none"
+                                  aria-hidden="true"
+                                  className="lobby-ready-check-icon"
+                                >
+                                  <circle cx="5.5" cy="5.5" r="4.58333" fill="currentColor" />
+                                  <path
+                                    d="M3.4375 5.59167L4.8125 6.96667L7.5625 4.125"
+                                    stroke="var(--game-accent-ink)"
+                                    strokeWidth="1.19167"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              ) : (
+                                <img
+                                  src={waitingDotIcon}
+                                  alt=""
+                                  width={7}
+                                  height={7}
+                                  aria-hidden="true"
+                                />
+                              )}
                               <span>{player.ready ? 'جاهز' : 'غير جاهز'}</span>
                             </span>
                           ) : null}
@@ -672,7 +722,18 @@ export function Lobby({
                       <div className="lobby-player-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {player.isHost && (
                           <span className="lobby-host-badge">
-                            <img src={crownIcon} alt="" width={11} height={11} aria-hidden="true" />
+                            <svg
+                              width="11"
+                              height="11"
+                              viewBox="0 0 11 11"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M1.375 8.25L2.29167 3.20833L4.58333 5.04167L5.5 2.75L6.41667 5.04167L8.70833 3.20833L9.625 8.25H1.375Z"
+                                fill="currentColor"
+                              />
+                            </svg>
                             <span>المضيف</span>
                           </span>
                         )}
@@ -800,7 +861,21 @@ export function Lobby({
             >
               <span className="lobby-invite-row__info">
                 <span className="lobby-invite-row__badge" aria-hidden="true">
-                  <img src={userPlusIcon} alt="" width={16} height={16} />
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    className="lobby-accent-icon"
+                  >
+                    <path
+                      d="M10.6667 14V12.6667C10.6667 11.9594 10.3857 11.2811 9.88562 10.781C9.38552 10.281 8.70724 10 8 10H3.33333C2.62609 10 1.94781 10.281 1.44772 10.781C0.947618 11.2811 0.666666 11.9594 0.666666 12.6667V14M13.3333 5.33333V9.33333M15.3333 7.33333H11.3333M5.66667 7.33333C6.37391 7.33333 7.05219 7.05238 7.55228 6.55228C8.05238 6.05219 8.33333 5.37391 8.33333 4.66667C8.33333 3.95942 8.05238 3.28115 7.55228 2.78105C7.05219 2.28095 6.37391 2 5.66667 2C4.95942 2 4.28115 2.28095 3.78105 2.78105C3.28095 3.28115 3 3.95942 3 4.66667C3 5.37391 3.28095 6.05219 3.78105 6.55228C4.28115 7.05238 4.95942 7.33333 5.66667 7.33333Z"
+                      stroke="currentColor"
+                      strokeWidth="1.26667"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </span>
                 <span className="lobby-invite-row__labels">
                   <span className="lobby-invite-row__title">دعوة صديق</span>
@@ -809,14 +884,22 @@ export function Lobby({
                   </span>
                 </span>
               </span>
-              <img
-                src={chevronLeftInviteIcon}
-                alt=""
-                width={14}
-                height={14}
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
                 aria-hidden="true"
                 className="lobby-invite-row__chevron"
-              />
+              >
+                <path
+                  d="M8.75 10.5L5.25 7L8.75 3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.34167"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           )}
         </main>

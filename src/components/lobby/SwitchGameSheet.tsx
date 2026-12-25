@@ -62,6 +62,7 @@ export function SwitchGameSheet({
       aria-modal="true"
       aria-label="تغيير اللعبة"
       dir="rtl"
+      data-game={currentGameId}
     >
       <div
         className={`switch-game-sheet rim-card ${isClosing ? 'auth-sheet--closing' : ''}`}
@@ -98,7 +99,7 @@ export function SwitchGameSheet({
             type="button"
             className={`switch-game__row ${
               currentGameId === 'coup'
-                ? 'switch-game__row--active rim-emerald'
+                ? 'switch-game__row--active'
                 : 'switch-game__row--idle rim-button'
             }`}
             onClick={() => handlePick('coup')}
@@ -107,7 +108,7 @@ export function SwitchGameSheet({
             <div className="switch-game__row-info">
               <div
                 className={`switch-game__thumb ${
-                  currentGameId === 'coup' ? 'rim-emerald' : 'rim-button'
+                  currentGameId === 'coup' ? 'switch-game__thumb--active' : 'rim-button'
                 }`}
               >
                 <img src={COUP_HERO_IMAGE} alt="" className="switch-game__thumb-img" />
@@ -125,7 +126,7 @@ export function SwitchGameSheet({
             </div>
 
             {currentGameId === 'coup' ? (
-              <span className="switch-game__current-badge rim-emerald">الحالية ✓</span>
+              <span className="switch-game__current-badge">الحالية ✓</span>
             ) : (
               <span className="switch-game__pick">
                 <span>اختيار</span>
@@ -144,7 +145,7 @@ export function SwitchGameSheet({
             type="button"
             className={`switch-game__row ${
               currentGameId === 'spy'
-                ? 'switch-game__row--active rim-emerald'
+                ? 'switch-game__row--active'
                 : 'switch-game__row--idle rim-button'
             }`}
             onClick={() => handlePick('spy')}
@@ -153,7 +154,7 @@ export function SwitchGameSheet({
             <div className="switch-game__row-info">
               <div
                 className={`switch-game__thumb ${
-                  currentGameId === 'spy' ? 'rim-emerald' : 'rim-button'
+                  currentGameId === 'spy' ? 'switch-game__thumb--active' : 'rim-button'
                 }`}
               >
                 <img src={spyIllustration} alt="" className="switch-game__thumb-img" />
@@ -171,7 +172,7 @@ export function SwitchGameSheet({
             </div>
 
             {currentGameId === 'spy' ? (
-              <span className="switch-game__current-badge rim-emerald">الحالية ✓</span>
+              <span className="switch-game__current-badge">الحالية ✓</span>
             ) : (
               <span className="switch-game__pick">
                 <span>اختيار</span>
@@ -190,7 +191,7 @@ export function SwitchGameSheet({
             type="button"
             className={`switch-game__row ${
               currentGameId === 'secret-hitler'
-                ? 'switch-game__row--sh-active'
+                ? 'switch-game__row--active'
                 : 'switch-game__row--idle rim-button'
             }`}
             onClick={() => handlePick('secret-hitler')}
@@ -199,7 +200,7 @@ export function SwitchGameSheet({
             <div className="switch-game__row-info">
               <div
                 className={`switch-game__thumb switch-game__thumb--sh ${
-                  currentGameId === 'secret-hitler' ? 'rim-sh' : 'rim-button'
+                  currentGameId === 'secret-hitler' ? 'switch-game__thumb--active' : 'rim-button'
                 }`}
               >
                 <img
@@ -212,7 +213,7 @@ export function SwitchGameSheet({
                 <span className="switch-game__name">هتلر السري</span>
                 <span
                   className={`switch-game__meta ${
-                    currentGameId === 'secret-hitler' ? 'switch-game__meta--sh-active' : ''
+                    currentGameId === 'secret-hitler' ? 'switch-game__meta--active' : ''
                   }`}
                 >
                   <span dir="ltr">5–10</span> لاعبين • خداع واستنتاج
@@ -221,9 +222,7 @@ export function SwitchGameSheet({
             </div>
 
             {currentGameId === 'secret-hitler' ? (
-              <span className="switch-game__current-badge switch-game__current-badge--sh">
-                الحالية ✓
-              </span>
+              <span className="switch-game__current-badge">الحالية ✓</span>
             ) : (
               <span className="switch-game__pick">
                 <span>اختيار</span>
