@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { AuthUser } from './AuthModal';
 import { Lobby, type LobbyPlayer } from '../pages/Lobby';
 import { LobbyStatusScreen } from './lobby/LobbyStatusScreen';
+import { ConfirmExitModal } from './lobby/ConfirmExitModal';
+import { Toast } from './Toast';
 import type { SideMenuPlayer } from './InGameSideMenu';
 import { SpyReveal } from '../pages/spy/SpyReveal';
 import { SpyQuestioning, type TurnPlayer } from '../pages/spy/SpyQuestioning';
@@ -56,15 +58,26 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { playCue } from '../lib/feedback';
 
 export const KICKED_TOAST_KEY = 'suhbav1_kicked_toast';
+const ROOM_SENTINEL_KEY = 'suhbav1RoomSentinel';
 
-function notifyKickedAndRedirect(onNavigate: (to: string) => void): void {
+function hasRoomSentinel(state: unknown): boolean {
+  return Boolean(
+    state &&
+      typeof state === 'object' &&
+      (state as Record<string, unknown>)[ROOM_SENTINEL_KEY] === true,
+  );
+}
+
+function notifyKickedAndRedirect(
+  onExit: (to: string) => void,
+): void {
   clearStoredActiveRoom();
   try {
     sessionStorage.setItem(KICKED_TOAST_KEY, 'تم طردك من الغرفة');
   } catch {
     // ignore storage errors
   }
-  onNavigate('/');
+  onExit('/');
 }
 
 export interface LiveRoomRouteProps {
@@ -74,7 +87,7 @@ export interface LiveRoomRouteProps {
   initialRoom?: RoomRecord | null;
   initialPlayers?: RoomPlayerRecord[] | null;
   onRequireAuth: (pendingCode: string) => void;
-  onNavigate: (to: string) => void;
+  onNavigate: (to: string, options?: { replace?: boolean }) => void;
 }
 
 function pathForStatus(status: RoomStatus, code: string): string {
@@ -129,6 +142,13 @@ export function LiveRoomRoute({
   const [hasPresenceSync, setHasPresenceSync] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [channelEpoch, setChannelEpoch] = useState(0);
+  const [backExitOpen, setBackExitOpen] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const guardActiveRef = useRef(false);
+  const backExitOpenRef = useRef(false);
+  backExitOpenRef.current = backExitOpen;
+  const latestRoomUrlRef = useRef('');
+  const startInFlightRef = useRef(false);
   const reconnectAttemptRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
   const prevStatusRef = useRef<RoomStatus | null>(null);
@@ -268,7 +288,7 @@ export function LiveRoomRoute({
       }
 
       if (snapshot.room.kicked_user_ids?.includes(userId)) {
-        notifyKickedAndRedirect(onNavigate);
+        notifyKickedAndRedirect((to) => exitRoomCleanly(to));
         return;
       }
 
@@ -286,7 +306,7 @@ export function LiveRoomRoute({
         if (!active) return;
         if (!joined.room) {
           if (snapshot.room.kicked_user_ids?.includes(userId)) {
-            notifyKickedAndRedirect(onNavigate);
+            notifyKickedAndRedirect((to) => exitRoomCleanly(to));
             return;
           }
           clearStoredActiveRoom();
@@ -425,6 +445,93 @@ export function LiveRoomRoute({
       playCue('join');
     }
   }, [loading, players.length, room?.status]);
+  const exitRoomCleanly = (target = '/') => {
+    guardActiveRef.current = false;
+    setBackExitOpen(false);
+    if (hasRoomSentinel(window.history.state)) {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.removeEventListener('popstate', onPopDone);
+        onNavigate(target, { replace: true });
+      };
+      const onPopDone = () => finish();
+      window.addEventListener('popstate', onPopDone, { once: true });
+      window.history.back();
+      window.setTimeout(() => {
+        if (`${window.location.pathname}${window.location.search}` !== target) {
+          finish();
+        }
+      }, 250);
+      return;
+    }
+    onNavigate(target, { replace: true });
+  };
+
+  useEffect(() => {
+    if (!leaveError) return;
+    const t = window.setTimeout(() => setLeaveError(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [leaveError]);
+
+  // Keep latest room URL for restoring the history sentinel on back-button press
+  useEffect(() => {
+    latestRoomUrlRef.current = `${window.location.pathname}${window.location.search}`;
+  }, [currentPath, roomCode, room?.status, room?.game_id]);
+
+  // Mobile Back button guard: push one sentinel history entry and confirm before leaving
+  useEffect(() => {
+    if (!room?.id) return;
+    guardActiveRef.current = true;
+
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    latestRoomUrlRef.current = currentUrl;
+
+    if (!hasRoomSentinel(window.history.state)) {
+      const nextState = {
+        ...(window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : {}),
+        [ROOM_SENTINEL_KEY]: true,
+        roomCode: room.code,
+      };
+      window.history.pushState(nextState, '', currentUrl);
+    }
+
+    const onPopState = (e: PopStateEvent) => {
+      if (!guardActiveRef.current) return;
+      if (hasRoomSentinel(e.state)) return;
+
+      const restoreUrl =
+        latestRoomUrlRef.current || `${window.location.pathname}${window.location.search}`;
+      window.history.pushState(
+        { [ROOM_SENTINEL_KEY]: true, roomCode: room.code },
+        '',
+        restoreUrl,
+      );
+
+      if (backExitOpenRef.current) {
+        return;
+      }
+
+      const openDialog = document.querySelector('[role="dialog"]');
+      if (openDialog) {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        return;
+      }
+
+      setBackExitOpen(true);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, [room?.id, room?.code]);
+
   useEffect(() => {
     if (!room) return;
     const expected =
@@ -435,7 +542,15 @@ export function LiveRoomRoute({
         : pathForStatus(room.status, room.code);
     const expectedPath = expected.split('?')[0];
     if (currentPath !== expectedPath) {
-      onNavigate(expected);
+      latestRoomUrlRef.current = expected;
+      onNavigate(expected, { replace: true });
+      if (guardActiveRef.current && !hasRoomSentinel(window.history.state)) {
+        window.history.replaceState(
+          { [ROOM_SENTINEL_KEY]: true, roomCode: room.code },
+          '',
+          expected,
+        );
+      }
     }
   }, [room?.game_id, room?.status, room?.code, currentPath, onNavigate]);
 
@@ -445,7 +560,7 @@ export function LiveRoomRoute({
     const isBlocked = Boolean(room.kicked_user_ids?.includes(user.id));
     const isRemoved = players.length > 0 && !players.some((p) => p.user_id === user.id);
     if (isBlocked || isRemoved) {
-      notifyKickedAndRedirect(onNavigate);
+      notifyKickedAndRedirect((to) => exitRoomCleanly(to));
     }
   }, [loading, room, players, user?.id, onNavigate]);
 
@@ -550,22 +665,43 @@ export function LiveRoomRoute({
 
   const handleLeave = async () => {
     if (room && user?.id) {
-      await leaveRoom(room.id, user.id);
+      const res = await leaveRoom(room.id, user.id);
+      if (res.error) {
+        setLeaveError(res.error.message || 'تعذر مغادرة الغرفة، حاول مرة أخرى.');
+        return;
+      }
     } else {
       clearStoredActiveRoom();
     }
-    onNavigate('/');
+    exitRoomCleanly('/');
   };
 
   const handleBackToLobby = async () => {
     if (!room) {
-      onNavigate('/');
+      exitRoomCleanly('/');
       return;
     }
     if (isHost) {
       await returnRoomToLobby(room.id);
     }
-    onNavigate(`/lobby?code=${room.code}`);
+    onNavigate(`/lobby?code=${room.code}`, { replace: true });
+  };
+
+  const handleGuardedStartGame = async () => {
+    if (!room || startInFlightRef.current) {
+      return { ok: false, error: 'جارٍ بدء الجولة...' };
+    }
+    startInFlightRef.current = true;
+    try {
+      if (room.game_id === 'coup') {
+        const res = await startCoupRound(room.id);
+        return res.ok ? { ok: true } : { ok: false, error: res.error || 'تعذر بدء الانقلاب' };
+      }
+      const res = await startSpyRound(room, players);
+      return res.error ? { ok: false, error: res.error.message } : { ok: true };
+    } finally {
+      startInFlightRef.current = false;
+    }
   };
 
   if (!user?.id) {
@@ -666,10 +802,46 @@ export function LiveRoomRoute({
   const handleAddFriendLive = (targetId: string) =>
     sendFriendRequest(targetId);
 
+  const isLobbyPhase = room.status === 'lobby';
+  const roomOverlays = (
+    <>
+      <ConfirmExitModal
+        open={backExitOpen}
+        title={isLobbyPhase ? 'هل تريد مغادرة الغرفة؟' : 'هل تريد مغادرة الجولة؟'}
+        subtitle={
+          isLobbyPhase
+            ? 'سيتم إخراجك من غرفة الانتظار.'
+            : 'ستغادر الجولة الحالية وقد لا تتمكن من إكمالها.'
+        }
+        cancelLabel="البقاء"
+        confirmLabel="مغادرة"
+        onCancel={() => setBackExitOpen(false)}
+        onConfirm={() => {
+          setBackExitOpen(false);
+          void handleLeave();
+        }}
+      />
+      {leaveError && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 'max(16px, env(safe-area-inset-top, 0px))',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 10000,
+          }}
+        >
+          <Toast type="error" message={leaveError} />
+        </div>
+      )}
+    </>
+  );
+
   if (room.game_id === 'coup' && room.status !== 'lobby') {
     return (
       <>
         {reconnectingPill}
+        {roomOverlays}
         <Suspense fallback={<div style={{ minHeight: '100dvh', backgroundColor: '#000000' }} />}>
           <CoupLiveRoute
             room={room}
@@ -711,6 +883,7 @@ export function LiveRoomRoute({
     return (
       <>
       {reconnectingPill}
+      {roomOverlays}
       <SpyReveal
         role={isSpy ? 'spy' : 'citizen'}
         isHost={isHost}
@@ -745,6 +918,9 @@ export function LiveRoomRoute({
     const activeAskerId = round.turnOrder[round.currentAskerIndex] ?? round.turnOrder[0];
     const isAsker = activeAskerId === user.id;
     return (
+      <>
+      {reconnectingPill}
+      {roomOverlays}
       <SpyQuestioning
         view={isAsker ? 'asker' : 'player'}
         isHost={isHost}
@@ -779,6 +955,7 @@ export function LiveRoomRoute({
           void handleLeave();
         }}
       />
+      </>
     );
   }
 
@@ -793,6 +970,7 @@ export function LiveRoomRoute({
     return (
       <>
       {reconnectingPill}
+      {roomOverlays}
       <SpyVote
         mode={isTieRevote ? 'tie' : 'normal'}
         isHost={isHost}
@@ -841,6 +1019,9 @@ export function LiveRoomRoute({
           : 'player';
 
     return (
+      <>
+      {reconnectingPill}
+      {roomOverlays}
       <SpyGuess
         role={guessRole}
         caughtName={caughtName}
@@ -873,12 +1054,16 @@ export function LiveRoomRoute({
           void handleLeave();
         }}
       />
+      </>
     );
   }
 
   if (room.status === 'vote_result' && round && round.lastElimination) {
     const eliminatedPlayer = players.find((p) => p.user_id === round.lastElimination!.playerId);
     return (
+      <>
+      {reconnectingPill}
+      {roomOverlays}
       <SpyVoteResult
         elimination={round.lastElimination}
         eliminationAvatarUrl={eliminatedPlayer ? getPlayerAvatar(eliminatedPlayer) : null}
@@ -904,6 +1089,7 @@ export function LiveRoomRoute({
           void handleLeave();
         }}
       />
+      </>
     );
   }
 
@@ -914,6 +1100,9 @@ export function LiveRoomRoute({
       .join('، ');
 
     return (
+      <>
+      {reconnectingPill}
+      {roomOverlays}
       <SpyResults
         winner={round.winner ?? 'citizens'}
         isHost={isHost}
@@ -930,10 +1119,7 @@ export function LiveRoomRoute({
         isGuest={user.mode === 'guest'}
         onAddFriend={handleAddFriendLive}
         onKickPlayer={handleKickLivePlayer}
-        onNewRound={async () => {
-          const res = await startSpyRound(room, players);
-          return res.error ? { ok: false, error: res.error.message } : { ok: true };
-        }}
+        onNewRound={handleGuardedStartGame}
         onBackToLobby={() => {
           void handleBackToLobby();
         }}
@@ -941,12 +1127,14 @@ export function LiveRoomRoute({
           void handleLeave();
         }}
       />
+      </>
     );
   }
 
   return (
     <>
     {reconnectingPill}
+    {roomOverlays}
     <Lobby
       role={isHost ? 'host' : 'player'}
       gameId={room.game_id === 'coup' ? 'coup' : 'spy'}
@@ -996,14 +1184,7 @@ export function LiveRoomRoute({
       onSelectGame={(nextGame) =>
         switchRoomGame(room.id, nextGame, room.settings)
       }
-      onStartGame={async () => {
-        if (room.game_id === 'coup') {
-          const res = await startCoupRound(room.id);
-          return res.ok ? { ok: true } : { ok: false, error: res.error || 'تعذر بدء الانقلاب' };
-        }
-        const res = await startSpyRound(room, players);
-        return res.error ? { ok: false, error: res.error.message } : { ok: true };
-      }}
+      onStartGame={handleGuardedStartGame}
       onLeave={() => {
         void handleLeave();
       }}

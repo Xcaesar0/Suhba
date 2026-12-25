@@ -53,6 +53,8 @@ export function CoupResponseSheet({
   ).length;
   const totalEligible = Math.max(1, eligiblePlayers.length);
 
+  const canChallengeAction = !pendingAction.challengeResolved && !pendingBlock;
+
   const canRespond =
     !isEliminated &&
     !hasPassed &&
@@ -220,15 +222,17 @@ export function CoupResponseSheet({
           >
             <span className="coup-v2-resp-btn__title">صد (السفير)</span>
           </button>
-          <button
-            type="button"
-            className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
-            disabled={!canRespond}
-            onClick={() => onRespond('challenge')}
-          >
-            <span className="coup-v2-resp-btn__title">تحدّى!</span>
-            <span className="coup-v2-resp-btn__sub">أشك أنه يكذب</span>
-          </button>
+          {canChallengeAction && (
+            <button
+              type="button"
+              className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
+              disabled={!canRespond}
+              onClick={() => onRespond('challenge')}
+            >
+              <span className="coup-v2-resp-btn__title">تحدّى!</span>
+              <span className="coup-v2-resp-btn__sub">أشك أنه يكذب</span>
+            </button>
+          )}
           <button
             type="button"
             className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"
@@ -239,8 +243,12 @@ export function CoupResponseSheet({
           </button>
         </div>
       ) : pendingAction.type === 'assassinate' && isTarget ? (
-        /* Assassinate Target 3-Button */
-        <div className="coup-v2-resp-grid coup-v2-resp-grid--3">
+        /* Assassinate Target 3-Button (2-Button when action already challenged) */
+        <div
+          className={`coup-v2-resp-grid ${
+            canChallengeAction ? 'coup-v2-resp-grid--3' : 'coup-v2-resp-grid--2'
+          }`}
+        >
           <button
             type="button"
             className="coup-v2-resp-btn coup-v2-resp-btn--emerald coup-v2-rim"
@@ -249,14 +257,16 @@ export function CoupResponseSheet({
           >
             <span className="coup-v2-resp-btn__title">صد (الكونتيسة)</span>
           </button>
-          <button
-            type="button"
-            className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
-            disabled={!canRespond}
-            onClick={() => onRespond('challenge')}
-          >
-            <span className="coup-v2-resp-btn__title">تحدّى!</span>
-          </button>
+          {canChallengeAction && (
+            <button
+              type="button"
+              className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
+              disabled={!canRespond}
+              onClick={() => onRespond('challenge')}
+            >
+              <span className="coup-v2-resp-btn__title">تحدّى!</span>
+            </button>
+          )}
           <button
             type="button"
             className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"
@@ -267,17 +277,23 @@ export function CoupResponseSheet({
           </button>
         </div>
       ) : (
-        /* Observer 2-Button */
-        <div className="coup-v2-resp-grid coup-v2-resp-grid--2">
-          <button
-            type="button"
-            className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
-            disabled={!canRespond}
-            onClick={() => onRespond('challenge')}
-          >
-            <span className="coup-v2-resp-btn__title">تحدّى!</span>
-            <span className="coup-v2-resp-btn__sub">أشك أنه يكذب</span>
-          </button>
+        /* Observer 2-Button (1-Button when action already challenged) */
+        <div
+          className={`coup-v2-resp-grid ${
+            canChallengeAction ? 'coup-v2-resp-grid--2' : ''
+          }`}
+        >
+          {canChallengeAction && (
+            <button
+              type="button"
+              className="coup-v2-resp-btn coup-v2-resp-btn--amber coup-v2-rim"
+              disabled={!canRespond}
+              onClick={() => onRespond('challenge')}
+            >
+              <span className="coup-v2-resp-btn__title">تحدّى!</span>
+              <span className="coup-v2-resp-btn__sub">أشك أنه يكذب</span>
+            </button>
+          )}
           <button
             type="button"
             className="coup-v2-resp-btn coup-v2-resp-btn--muted coup-v2-rim"

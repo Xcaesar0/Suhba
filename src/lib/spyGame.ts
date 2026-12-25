@@ -124,23 +124,33 @@ export async function startSpyRound(
     winReason: null,
   };
 
-  // Clear stale votes for the upcoming round number before starting
-  await supabase
-    .from('votes')
-    .delete()
-    .eq('room_id', room.id)
-    .eq('round_number', nextRoundNumber);
-
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('rooms')
     .update({
       active_round: activeRound,
       status: 'reveal',
     })
-    .eq('id', room.id);
+    .eq('id', room.id)
+    .in('status', ['lobby', 'results'])
+    .select('id')
+    .maybeSingle();
 
   if (error) {
     return { round: null, error: new Error(error.message) };
+  }
+  if (!data) {
+    return { round: null, error: new Error('الجولة جارية بالفعل') };
+  }
+
+  // Delete old votes for nextRoundNumber only after conditional room transition succeeded
+  const { error: votesDeleteError } = await supabase
+    .from('votes')
+    .delete()
+    .eq('room_id', room.id)
+    .eq('round_number', nextRoundNumber);
+
+  if (votesDeleteError) {
+    return { round: null, error: new Error(votesDeleteError.message) };
   }
 
   return { round: activeRound, error: null };

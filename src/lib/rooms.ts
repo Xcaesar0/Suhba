@@ -263,63 +263,38 @@ export async function joinRoomByCode(
     };
   }
 
-  const { data: roomData, error: roomError } = await supabase
-    .from('rooms')
-    .select('*')
-    .eq('code', code)
-    .maybeSingle();
+  const freshAvatarUrl = await resolveFreshAvatarUrl(user);
 
-  if (roomError) {
-    return { room: null, players: [], error: new Error(roomError.message) };
+  const { data: rpcData, error: rpcError } = await supabase.rpc('join_room', {
+    p_code: code,
+    p_display_name: user.name.trim() || 'لاعب',
+    p_avatar_url: freshAvatarUrl,
+  });
+
+  if (rpcError) {
+    const rawMsg = rpcError.message || 'تعذر الانضمام إلى الغرفة، حاول مرة أخرى.';
+    if (rawMsg.includes('طرد')) {
+      clearStoredActiveRoom();
+    }
+    return { room: null, players: [], error: new Error(rawMsg) };
   }
 
-  if (!roomData) {
-    return {
-      room: null,
-      players: [],
-      error: new Error('لم يتم العثور على غرفة بهذا الرمز.'),
-    };
+  const payload = rpcData as {
+    ok?: boolean;
+    already_member?: boolean;
+    room?: RoomRecord | null;
+    error?: string;
+  } | null;
+
+  if (!payload || payload.ok === false || !payload.room) {
+    const errMsg = payload?.error || 'لم يتم العثور على غرفة بهذا الرمز.';
+    if (errMsg.includes('طرد')) {
+      clearStoredActiveRoom();
+    }
+    return { room: null, players: [], error: new Error(errMsg) };
   }
 
-  const room = roomData as RoomRecord;
-  if (room.kicked_user_ids?.includes(user.id)) {
-    clearStoredActiveRoom();
-    return {
-      room: null,
-      players: [],
-      error: new Error('تم طردك من هذه الغرفة ولا يمكنك إعادة الانضمام'),
-    };
-  }
-
-  const isHost = room.host_id === user.id;
-
-  // Check if player already exists so we preserve their ready state on reconnect
-  const [{ data: existingPlayer }, freshAvatarUrl] = await Promise.all([
-    supabase
-      .from('room_players')
-      .select('id, is_ready')
-      .eq('room_id', room.id)
-      .eq('user_id', user.id)
-      .maybeSingle(),
-    resolveFreshAvatarUrl(user),
-  ]);
-
-  const { error: upsertError } = await supabase.from('room_players').upsert(
-    {
-      room_id: room.id,
-      user_id: user.id,
-      display_name: user.name.trim() || 'لاعب',
-      avatar_url: freshAvatarUrl,
-      is_host: isHost,
-      is_ready: isHost ? true : Boolean(existingPlayer?.is_ready ?? false),
-    },
-    { onConflict: 'room_id,user_id' },
-  );
-
-  if (upsertError) {
-    return { room: null, players: [], error: new Error(upsertError.message) };
-  }
-
+  const room = payload.room;
   setStoredActiveRoom(room.code);
 
   const { data: playersData } = await supabase

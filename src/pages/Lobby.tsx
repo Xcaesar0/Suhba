@@ -5,6 +5,7 @@ import { Toast } from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { isSoundEnabled, setSoundEnabledPref } from '../lib/preferences';
 import { formatRoundsCount, formatSpiesCount } from '../lib/arabic';
+import { getGameDisplayName } from '../lib/social';
 import { playCue } from '../lib/feedback';
 import {
   GameSettingsSheet,
@@ -253,12 +254,13 @@ export function Lobby({
     const raw = roomCode.replace(/\s+/g, '');
     const inviteUrl = `${window.location.origin}/?join=${raw}`;
     const inviterName = currentPlayer?.name?.trim() || 'صديقك';
+    const shareGameName = getGameDisplayName(gameId);
     const shareText = `${inviterName} يدعوك للانضمام إلى الغرفة في صحبة! انضم الآن:\n${inviteUrl}`;
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `صحبة — ${gameTitle}`,
+          title: `صحبة — ${shareGameName}`,
           text: shareText,
           url: inviteUrl,
         });

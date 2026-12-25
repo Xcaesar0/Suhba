@@ -78,6 +78,10 @@ export function CoupLiveRoute({
   const [myCards, setMyCards] = useState<CoupRole[]>([]);
   const [exchangeDrawn, setExchangeDrawn] = useState<CoupRole[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [handError, setHandError] = useState<string | null>(null);
+  const [handRetrying, setHandRetrying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -86,6 +90,8 @@ export function CoupLiveRoute({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const { toast, showToast } = useToast(2800);
 
+  const retryInFlightRef = useRef(false);
+  const handRetryInFlightRef = useRef(false);
   const timeoutFiredVersionRef = useRef<number | null>(null);
   const prevPhaseRef = useRef<string | null>(null);
   const prevVersionRef = useRef<number | null>(null);
@@ -137,8 +143,24 @@ export function CoupLiveRoute({
     if (res.ok && res.data) {
       setMyCards(res.data.cards ?? []);
       setExchangeDrawn(res.data.exchangeDrawnCards ?? null);
+      setHandError(null);
+      return true;
     }
+    setHandError(res.error || 'تعذر تحميل أوراقك، تحقق من الاتصال وحاول مجدداً.');
+    return false;
   }, [room.id]);
+
+  const handleRetryHand = useCallback(async () => {
+    if (handRetryInFlightRef.current) return;
+    handRetryInFlightRef.current = true;
+    setHandRetrying(true);
+    try {
+      await loadHand();
+    } finally {
+      handRetryInFlightRef.current = false;
+      setHandRetrying(false);
+    }
+  }, [loadHand]);
 
   const checkAndResolveTimeout = useCallback(
     (targetState: CoupPublicState | null) => {
@@ -154,14 +176,37 @@ export function CoupLiveRoute({
   );
 
   const resyncAll = useCallback(async () => {
-    const fresh = await fetchCoupPublicState(room.id);
-    if (fresh) {
-      setState(fresh);
-      checkAndResolveTimeout(fresh);
+    try {
+      const fresh = await fetchCoupPublicState(room.id);
+      if (fresh) {
+        setState(fresh);
+        setLoadError(null);
+        checkAndResolveTimeout(fresh);
+        await loadHand();
+      } else if (!stateRef.current) {
+        setLoadError('تعذر تحميل حالة الطاولة، تحقق من اتصالك بالإنترنت وحاول مرة أخرى.');
+      }
+    } catch {
+      if (!stateRef.current) {
+        setLoadError('حدث خطأ أثناء تحميل الطاولة، حاول مرة أخرى.');
+      }
+    } finally {
+      setLoading(false);
     }
-    await loadHand();
-    setLoading(false);
   }, [room.id, loadHand, checkAndResolveTimeout]);
+
+  const handleRetryLoad = useCallback(async () => {
+    if (retryInFlightRef.current) return;
+    retryInFlightRef.current = true;
+    setRetrying(true);
+    setLoadError(null);
+    try {
+      await resyncAll();
+    } finally {
+      retryInFlightRef.current = false;
+      setRetrying(false);
+    }
+  }, [resyncAll]);
 
   // Initial fetch + Realtime subscription
   useEffect(() => {
@@ -171,24 +216,30 @@ export function CoupLiveRoute({
     const unsub = subscribeToCoupRoom(room.id, (nextState) => {
       if (!active) return;
       setState(nextState);
+      setLoadError(null);
       setLoading(false);
     });
 
-    const onVisibilityOrOnline = () => {
+    const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         setNowMs(Date.now());
         void resyncAll();
       }
     };
 
-    document.addEventListener('visibilitychange', onVisibilityOrOnline);
-    window.addEventListener('online', onVisibilityOrOnline);
+    const onOnline = () => {
+      setNowMs(Date.now());
+      void resyncAll();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
 
     return () => {
       active = false;
       unsub();
-      document.removeEventListener('visibilitychange', onVisibilityOrOnline);
-      window.removeEventListener('online', onVisibilityOrOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
     };
   }, [room.id, resyncAll]);
 
@@ -319,6 +370,70 @@ export function CoupLiveRoute({
       }}
     />
   ) : null;
+
+  if (loadError && !state) {
+    return (
+      <div
+        dir="rtl"
+        style={{
+          minHeight: '100dvh',
+          backgroundColor: '#000000',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 20,
+        }}
+      >
+        <div
+          className="rim-card"
+          style={{
+            width: '100%',
+            maxWidth: 360,
+            background: '#0b0b0d',
+            borderRadius: 20,
+            padding: 24,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 14,
+            textAlign: 'center',
+          }}
+        >
+          <h2 style={{ margin: 0, color: '#f4f4f5', fontSize: 18, fontWeight: 700 }}>
+            تعذر تحميل الطاولة
+          </h2>
+          <p style={{ margin: 0, color: '#a1a1aa', fontSize: 14, lineHeight: 1.6 }}>
+            {loadError}
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', marginTop: 4 }}>
+            <button
+              type="button"
+              className="results-secondary-btn rim-emerald"
+              disabled={retrying}
+              onClick={() => {
+                void handleRetryLoad();
+              }}
+              style={{
+                width: '100%',
+                opacity: retrying ? 0.7 : 1,
+                cursor: retrying ? 'wait' : 'pointer',
+              }}
+            >
+              {retrying ? 'جارٍ إعادة المحاولة...' : 'إعادة المحاولة'}
+            </button>
+            <button
+              type="button"
+              className="confirm-exit-btn confirm-exit-btn--leave"
+              onClick={onLeaveRoom}
+              style={{ width: '100%' }}
+            >
+              مغادرة الغرفة
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading || !state) {
     return (
@@ -459,6 +574,57 @@ export function CoupLiveRoute({
       {sideMenuNode}
       <CoupRulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
       <CoupQuickCheatSheet open={cheatOpen} onClose={() => setCheatOpen(false)} />
+
+      {handError && (
+        <div
+          role="alert"
+          className="rim-card"
+          style={{
+            position: 'fixed',
+            top: 'max(14px, env(safe-area-inset-top, 0px))',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            width: 'min(calc(100% - 28px), 360px)',
+            background: 'rgba(18, 10, 10, 0.94)',
+            borderRadius: 14,
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+          }}
+        >
+          <span style={{ color: '#fca5a5', fontSize: 12, fontWeight: 600, lineHeight: 1.4 }}>
+            {handError}
+          </span>
+          <button
+            type="button"
+            className="rim-emerald"
+            disabled={handRetrying}
+            onClick={() => {
+              void handleRetryHand();
+            }}
+            style={{
+              flexShrink: 0,
+              background: '#052e1e',
+              color: '#34d399',
+              fontSize: 12,
+              fontWeight: 700,
+              padding: '6px 10px',
+              borderRadius: 10,
+              border: 'none',
+              cursor: handRetrying ? 'wait' : 'pointer',
+              opacity: handRetrying ? 0.7 : 1,
+            }}
+          >
+            {handRetrying ? '...' : 'إعادة المحاولة'}
+          </button>
+        </div>
+      )}
 
       {toast && (
         <div className="coup-v2-toast-wrap">

@@ -41,6 +41,8 @@ export interface CoupPendingAction {
   claimedRole: CoupRole | null;
   costPaid: number;
   resolved?: boolean;
+  challengeResolved?: boolean;
+  blockWaived?: boolean;
 }
 
 export interface CoupPendingBlock {
@@ -108,6 +110,8 @@ export interface CoupRpcResult<T = unknown> {
 
 function mapCoupError(raw: string): string {
   const msg = raw.toLowerCase();
+  if (msg.includes('coup round already in progress')) return 'الجولة جارية بالفعل';
+  if (msg.includes('this action has already been challenged')) return 'تم تحدي هذا الادعاء بالفعل';
   if (msg.includes('not authenticated')) return 'يرجى تسجيل الدخول أولاً';
   if (msg.includes('only the host')) return 'هذا الإجراء متاح للمضيف فقط';
   if (msg.includes('not your turn')) return 'ليس دورك الآن';

@@ -374,10 +374,14 @@ export default function App() {
 
   const [pathname, search = ''] = locationUrl.split('?');
 
-  const navigate = useCallback((to: string) => {
+  const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
     const current = `${window.location.pathname}${window.location.search}`;
     if (current === to) return;
-    window.history.pushState({}, '', to);
+    if (options?.replace) {
+      window.history.replaceState({}, '', to);
+    } else {
+      window.history.pushState({}, '', to);
+    }
     startTransition(() => {
       setLocationUrl(to);
     });

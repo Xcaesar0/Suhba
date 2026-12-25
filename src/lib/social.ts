@@ -1,6 +1,10 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from './supabase';
 
+export function getGameDisplayName(gameId?: string | null): string {
+  return gameId === 'coup' ? 'الانقلاب' : 'الجاسوس';
+}
+
 export interface SocialProfile {
   id: string;
   display_name: string;
@@ -112,21 +116,19 @@ export async function sendFriendRequest(
     return { friendshipId: null, ok: false, error: error.message };
   }
 
-  // Fire-and-forget background Web Push notification (never blocks friend request)
-  void supabase.functions
-    .invoke('send-push', {
-      body: {
-        userId: targetUserId,
-        title: 'طلب صداقة جديد',
-        body: 'وصلك طلب صداقة جديد في صحبة',
-        url: '/profile/friends',
-        tag: 'suhbav1-friend-request',
-        type: 'invite',
-      },
-    })
-    .catch(() => {
-      // ignore push delivery errors
-    });
+  // Fire-and-forget background Web Push notification (only after row exists)
+  if (data?.id) {
+    void supabase.functions
+      .invoke('send-push', {
+        body: {
+          type: 'friend_request',
+          friendshipId: data.id,
+        },
+      })
+      .catch(() => {
+        // ignore push delivery errors
+      });
+  }
 
   return { friendshipId: data?.id ?? null, ok: true };
 }
@@ -357,7 +359,7 @@ export async function sendRoomInvite(params: {
   playerCount?: number;
 }): Promise<{ inviteId: string | null; ok: boolean; alreadyInvited?: boolean; error?: string }> {
   if (!isSupabaseConfigured || !supabase) {
-    return { inviteId: 'preview-invite', ok: true };
+    return { inviteId: null, ok: true };
   }
 
   const { data, error } = await supabase.rpc('send_room_invite', {
@@ -374,17 +376,15 @@ export async function sendRoomInvite(params: {
 
   const res = data as { ok?: boolean; already_invited?: boolean; invite_id?: string | null } | null;
   const alreadyInvited = Boolean(res?.already_invited);
+  const realInviteId = typeof res?.invite_id === 'string' && res.invite_id.trim() ? res.invite_id : null;
 
-  // Best-effort background push notification (only for fresh invites)
-  if (!alreadyInvited) {
+  // Best-effort background push notification (only for fresh persisted invites)
+  if (!alreadyInvited && realInviteId) {
     void supabase.functions
       .invoke('send-push', {
         body: {
-          userId: params.inviteeId,
-          title: 'دعوة إلى غرفة',
-          body: 'صديقك يدعوك للعب الجاسوس الآن!',
-          url: `/?join=${params.roomCode.replace(/\D/g, '').slice(0, 6)}`,
-          type: 'invite',
+          type: 'room_invite',
+          inviteId: realInviteId,
         },
       })
       .catch(() => {
@@ -393,7 +393,7 @@ export async function sendRoomInvite(params: {
   }
 
   return {
-    inviteId: res?.invite_id ?? null,
+    inviteId: realInviteId,
     ok: true,
     alreadyInvited,
   };
@@ -404,7 +404,7 @@ export async function respondToRoomInvite(
   status: 'accepted' | 'declined',
 ): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseConfigured || !supabase) return { ok: true };
-  if (inviteId === 'preview-invite') return { ok: true };
+  if (!inviteId) return { ok: false, error: 'معرّف الدعوة غير صالح' };
 
   const { error } = await supabase
     .from('room_invites')
@@ -491,7 +491,7 @@ export async function fetchUnifiedNotifications(
   const [invitesRes, friendshipsRes] = await Promise.all([
     supabase
       .from('room_invites')
-      .select('id, room_id, room_code, inviter_id, category_name, player_count, status, created_at, expires_at, read_at')
+      .select('id, room_id, room_code, inviter_id, game_id, category_name, player_count, status, created_at, expires_at, read_at')
       .eq('invitee_id', userId)
       .order('created_at', { ascending: false })
       .limit(20),
@@ -561,7 +561,7 @@ export async function fetchUnifiedNotifications(
       id: `inv_${inv.id}`,
       rawId: inv.id,
       kind: 'room_invite',
-      title: `${senderName} يدعوك للعب الجاسوس`,
+      title: `${senderName} يدعوك للعب ${getGameDisplayName(inv.game_id)}`,
       subtitle: statusLabel
         ? `${relTime} • ${statusLabel}`
         : `${relTime} • غرفة \u200E${spacedCode}\u200E`,
