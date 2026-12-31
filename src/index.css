@@ -9,6 +9,14 @@
   --surface-ready-top: #162822;
   --surface-ready-bottom: #0e1a16;
 
+  /* Finalized Brand Identity Palette */
+  --brand-bg: #0C643D;
+  --brand-dark: #0A3521;
+  --brand-green: #09AE6A;
+  --brand-cream: #FDFEFD;
+  --brand-mint: #A3D5C0;
+  --brand-gold: #F9C325;
+
   /* Emerald Accent Scale */
   --emerald-highlight: #e8fff6;
   --emerald-100: #a7f3d0;
