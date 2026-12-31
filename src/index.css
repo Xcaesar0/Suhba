@@ -414,7 +414,7 @@ a:focus:not(:focus-visible),
   align-items: center;
   justify-content: center;
   margin: 0;
-  padding: 10px 16px env(safe-area-inset-bottom, 0px);
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
   direction: rtl;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
